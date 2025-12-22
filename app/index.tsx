@@ -65,7 +65,7 @@ export default function HomeScreen() {
           <View style={styles.features}>
             <View style={styles.feature}>
               <Users size={20} color={Colors.accent} />
-              <Text style={styles.featureText}>2-20 Players</Text>
+              <Text style={styles.featureText}>1-30 Players</Text>
             </View>
             <View style={styles.feature}>
               <Plus size={20} color={Colors.accent} />

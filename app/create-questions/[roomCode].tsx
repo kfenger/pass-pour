@@ -21,12 +21,14 @@ import { useGame } from '@/contexts/GameContext';
 import { useRoom } from '@/lib/useRoom';
 import { supabase } from '@/lib/supabase';
 import { DrinkIfQuestion } from '@/types/game';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function CreateQuestionsScreen() {
   const router = useRouter();
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
   const { currentPlayer, currentRoom } = useGame();
   const { room } = useRoom(roomCode);
+  const { t } = useLanguage();
   const [questionText, setQuestionText] = useState('');
   const [customQuestions, setCustomQuestions] = useState<DrinkIfQuestion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -144,7 +146,7 @@ export default function CreateQuestionsScreen() {
       console.log('Question added successfully');
     } catch (err: any) {
       console.error('Error adding question:', err);
-      Alert.alert('Error', 'Failed to add question. Please try again.');
+      Alert.alert(t.common.error, 'Failed to add question. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -163,7 +165,7 @@ export default function CreateQuestionsScreen() {
       console.log('Question deleted successfully');
     } catch (err: any) {
       console.error('Error deleting question:', err);
-      Alert.alert('Error', 'Failed to delete question. Please try again.');
+      Alert.alert(t.common.error, 'Failed to delete question. Please try again.');
     }
   };
 
@@ -206,7 +208,7 @@ export default function CreateQuestionsScreen() {
         />
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Loading...</Text>
+            <Text style={styles.loadingText}>{t.common.loading}</Text>
           </View>
         </SafeAreaView>
       </View>
@@ -240,21 +242,21 @@ export default function CreateQuestionsScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.header}>
-              <Text style={styles.title}>Create Questions</Text>
+              <Text style={styles.title}>{t.customQuestions.title}</Text>
               <Text style={styles.subtitle}>
-                Everyone can add questions anonymously!
+                {t.customQuestions.subtitle}
               </Text>
             </View>
 
             <Card style={styles.inputCard}>
-              <Text style={styles.cardTitle}>Add Your Question</Text>
+              <Text style={styles.cardTitle}>{t.customQuestions.addButton}</Text>
               <Text style={styles.cardSubtitle}>
-                Start with &quot;Drink if...&quot; or make your own style
+                {t.customQuestions.subtitle}
               </Text>
               
               <TextInput
                 style={styles.input}
-                placeholder="Drink if you&apos;ve ever..."
+                placeholder={t.customQuestions.placeholder}
                 placeholderTextColor={Colors.textSecondary}
                 value={questionText}
                 onChangeText={setQuestionText}
@@ -273,7 +275,7 @@ export default function CreateQuestionsScreen() {
                 >
                   <Plus size={20} color={Colors.textPrimary} />
                   <Text style={styles.addButtonText}>
-                    {loading ? 'Adding...' : 'Add Question'}
+                    {loading ? t.common.loading : t.customQuestions.addButton}
                   </Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -282,7 +284,7 @@ export default function CreateQuestionsScreen() {
             <Card style={styles.questionsCard}>
               <View style={styles.questionsHeader}>
                 <Text style={styles.questionsTitle}>
-                  Questions ({customQuestions.length})
+                  {customQuestions.length} {t.customQuestions.questionsInBank}
                 </Text>
                 {customQuestions.length < 5 && (
                   <Text style={styles.minQuestionsText}>
@@ -294,7 +296,7 @@ export default function CreateQuestionsScreen() {
               {customQuestions.length === 0 ? (
                 <View style={styles.emptyState}>
                   <Text style={styles.emptyStateText}>
-                    No questions yet. Be the first to add one!
+                    {t.customQuestions.waitingForQuestions}
                   </Text>
                 </View>
               ) : (
@@ -323,7 +325,7 @@ export default function CreateQuestionsScreen() {
           <View style={styles.footer}>
             {currentPlayer.isHost ? (
               <Button
-                title={`Start Game (${customQuestions.length} questions)`}
+                title={`${t.customQuestions.startGame} (${customQuestions.length} ${t.customQuestions.questionsInBank})`}
                 onPress={handleStartGame}
                 variant="primary"
                 disabled={customQuestions.length < 5}
@@ -332,10 +334,10 @@ export default function CreateQuestionsScreen() {
             ) : (
               <View style={styles.waitingContainer}>
                 <Text style={styles.waitingText}>
-                  Waiting for host to start...
+                  {t.customQuestions.waitingForQuestions}
                 </Text>
                 <Text style={styles.waitingSubtext}>
-                  Keep adding questions!
+                  {t.customQuestions.addButton}
                 </Text>
               </View>
             )}

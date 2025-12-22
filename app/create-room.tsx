@@ -29,6 +29,7 @@ function generateRoomCode(): string {
 export default function CreateRoomScreen() {
   const router = useRouter();
   const [playerName, setPlayerName] = useState('');
+  const [customCode, setCustomCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
   const handleCreateRoom = async () => {
@@ -37,7 +38,7 @@ export default function CreateRoomScreen() {
     }
 
     setIsCreating(true);
-    const roomCode = generateRoomCode();
+    const roomCode = customCode.trim().toUpperCase() || generateRoomCode();
     const playerId = Math.random().toString(36).substr(2, 9);
     
     console.log('=== CREATE ROOM START ===');
@@ -164,11 +165,28 @@ export default function CreateRoomScreen() {
                 onChangeText={setPlayerName}
                 autoFocus
                 maxLength={20}
+                returnKeyType="next"
+              />
+              <Text style={styles.hint}>
+                This is how other players will see you
+              </Text>
+            </Card>
+
+            <Card style={styles.card} elevated>
+              <Text style={styles.label}>ROOM CODE (OPTIONAL)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Leave empty for auto-generated code"
+                placeholderTextColor={Colors.textSecondary}
+                value={customCode}
+                onChangeText={setCustomCode}
+                maxLength={6}
+                autoCapitalize="characters"
                 returnKeyType="done"
                 onSubmitEditing={handleCreateRoom}
               />
               <Text style={styles.hint}>
-                This is how other players will see you
+                Create your own code or let us generate one
               </Text>
             </Card>
 

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Image,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -194,15 +193,7 @@ export default function LobbyScreen() {
               <Text style={styles.title}>{t.lobby.title}</Text>
               <View style={styles.codeContainer}>
                 <Text style={styles.codeLabel}>{t.lobby.roomCode}</Text>
-                <View style={styles.codeRow}>
-                  <View style={styles.codeTextContainer}>
-                    <Text style={styles.code}>{roomCode}</Text>
-                  </View>
-                  <Image
-                    source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${roomCode}` }}
-                    style={styles.qrCode}
-                  />
-                </View>
+                <Text style={styles.code}>{roomCode}</Text>
               </View>
             </View>
 
@@ -352,27 +343,14 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 8,
   },
-  codeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 8,
-  },
-  codeTextContainer: {
-    flex: 1,
-    alignItems: 'center',
-  },
+
   code: {
     fontSize: 28,
     fontWeight: '800',
     color: Colors.accent,
     letterSpacing: 4,
   },
-  qrCode: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-  },
+
   playersCard: {
     marginBottom: 20,
   },

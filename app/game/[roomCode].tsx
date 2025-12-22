@@ -16,12 +16,14 @@ import { useGame } from '@/contexts/GameContext';
 import { useRoom } from '@/lib/useRoom';
 import { supabase } from '@/lib/supabase';
 import { DRINK_IF_QUESTIONS, DRINKING_MODE_INFO } from '@/constants/questions';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function GameScreen() {
   const router = useRouter();
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
   const { currentRoom, currentPlayer, setCurrentRoom } = useGame();
   const { room, loading } = useRoom(roomCode);
+  const { t } = useLanguage();
 
   const [cardAnimation] = useState(new Animated.Value(0));
   const [questions, setQuestions] = useState(DRINK_IF_QUESTIONS);
@@ -129,7 +131,7 @@ export default function GameScreen() {
         />
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Loading game...</Text>
+            <Text style={styles.loadingText}>{t.game.loadingGame}</Text>
           </View>
         </SafeAreaView>
       </View>
@@ -179,12 +181,12 @@ export default function GameScreen() {
     if (!isHost || !displayRoom?.id) return;
 
     Alert.alert(
-      'End Game',
-      'Are you sure you want to end the game? All players will return to the lobby.',
+      t.game.endGame,
+      t.game.endGameConfirm,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t.common.cancel, style: 'cancel' },
         {
-          text: 'End Game',
+          text: t.game.endGame,
           style: 'destructive',
           onPress: async () => {
             try {
@@ -202,7 +204,7 @@ export default function GameScreen() {
               router.replace(`/lobby/${roomCode}` as any);
             } catch (err) {
               console.error('Error ending game:', err);
-              Alert.alert('Error', 'Failed to end game. Please try again.');
+              Alert.alert(t.common.error, t.game.errorEndingGame);
             }
           },
         },
@@ -266,7 +268,7 @@ export default function GameScreen() {
                 colors={[Colors.surface, Colors.surfaceLight]}
                 style={styles.cardGradient}
               >
-                <Text style={styles.cardTitle}>Drink If...</Text>
+                <Text style={styles.cardTitle}>{t.game.drinkIf}</Text>
                 <Text style={styles.cardQuestion}>{currentQuestion.text}</Text>
 
                 <View style={styles.categoryBadge}>
@@ -293,7 +295,7 @@ export default function GameScreen() {
                     style={styles.navButtonGradient}
                   >
                     <ChevronLeft size={28} color={Colors.textPrimary} />
-                    <Text style={styles.navButtonText}>Previous</Text>
+                    <Text style={styles.navButtonText}>{t.game.previous}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -310,7 +312,7 @@ export default function GameScreen() {
                     colors={[Colors.surface, Colors.surfaceLight]}
                     style={styles.navButtonGradient}
                   >
-                    <Text style={styles.navButtonText}>Next</Text>
+                    <Text style={styles.navButtonText}>{t.game.next}</Text>
                     <ChevronRight size={28} color={Colors.textPrimary} />
                   </LinearGradient>
                 </TouchableOpacity>
@@ -320,7 +322,7 @@ export default function GameScreen() {
             {!isHost && (
               <View style={styles.waitingHostContainer}>
                 <Text style={styles.waitingHostText}>
-                  Waiting for host to read the question...
+                  {t.game.waitingForHost}
                 </Text>
               </View>
             )}

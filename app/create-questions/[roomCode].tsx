@@ -85,7 +85,7 @@ export default function CreateQuestionsScreen() {
   }, [room?.id, fetchCustomQuestions]);
 
   useEffect(() => {
-    if (!room?.id) return;
+    if (!room?.id || !currentPlayer) return;
 
     const gameChannel = supabase
       .channel(`room_game_state:${room.id}`)
@@ -99,9 +99,21 @@ export default function CreateQuestionsScreen() {
         },
         (payload: any) => {
           console.log('Room update:', payload);
-          if (payload.new?.is_game_started) {
-            console.log('Game started, redirecting to game');
-            router.replace(`/game/${roomCode}` as any);
+          if (payload.new) {
+            if (!currentPlayer.isHost) {
+              if (payload.new.is_game_started) {
+                console.log('Game started, redirecting to game');
+                router.replace(`/game/${roomCode}` as any);
+              } else if (!payload.new.game_mode || !payload.new.drinking_mode) {
+                console.log('Host reset game config, redirecting to lobby');
+                router.replace(`/lobby/${roomCode}` as any);
+              }
+            } else {
+              if (payload.new.is_game_started) {
+                console.log('Game started, redirecting to game');
+                router.replace(`/game/${roomCode}` as any);
+              }
+            }
           }
         }
       )
@@ -110,7 +122,7 @@ export default function CreateQuestionsScreen() {
     return () => {
       gameChannel.unsubscribe();
     };
-  }, [room?.id, roomCode, router]);
+  }, [room?.id, roomCode, router, currentPlayer]);
 
   const handleAddQuestion = async () => {
     if (!questionText.trim() || !room?.id) return;

@@ -72,9 +72,9 @@ export default function ConfigScreen() {
     await updateGameConfig(selectedGameMode, selectedDrinkingMode);
     
     if (selectedGameMode === 'custom-questions') {
-      router.push(`/create-questions/${roomCode}` as any);
+      router.replace(`/create-questions/${roomCode}` as any);
     } else {
-      router.push(`/game/${roomCode}` as any);
+      router.replace(`/game/${roomCode}` as any);
     }
   };
 

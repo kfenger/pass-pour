@@ -101,9 +101,14 @@ export default function GameScreen() {
           if (payload.new) {
             setCurrentRoom(payload.new as any);
             
-            if (!payload.new.is_game_started && !isHost) {
-              console.log('Game ended by host, redirecting to lobby');
-              router.replace(`/lobby/${roomCode}` as any);
+            if (!isHost) {
+              if (!payload.new.is_game_started) {
+                console.log('Game ended by host, redirecting to lobby');
+                router.replace(`/lobby/${roomCode}` as any);
+              } else if (!payload.new.game_mode || !payload.new.drinking_mode) {
+                console.log('Host reset game config, redirecting to lobby');
+                router.replace(`/lobby/${roomCode}` as any);
+              }
             }
           }
         }

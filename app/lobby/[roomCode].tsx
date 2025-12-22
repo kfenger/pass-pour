@@ -64,7 +64,7 @@ export default function LobbyScreen() {
   }, [room, setCurrentRoom]);
 
   useEffect(() => {
-    if (!room?.id) return;
+    if (!room?.id || !currentPlayer) return;
 
     const gameChannel = supabase
       .channel(`room_game_state:${room.id}`)
@@ -78,14 +78,17 @@ export default function LobbyScreen() {
         },
         (payload: any) => {
           console.log('Room update in lobby:', payload);
-          if (payload.new?.game_mode && payload.new?.drinking_mode && !currentPlayer?.isHost) {
-            const gameMode = payload.new.game_mode;
-            console.log('Host started game configuration, redirecting to:', gameMode);
+          if (!currentPlayer.isHost && payload.new) {
+            const { game_mode, drinking_mode, is_game_started } = payload.new;
             
-            if (gameMode === 'custom-questions') {
-              router.replace(`/create-questions/${roomCode}` as any);
-            } else if (payload.new.is_game_started) {
-              router.replace(`/game/${roomCode}` as any);
+            if (game_mode && drinking_mode) {
+              console.log('Host configured game, redirecting to:', game_mode);
+              
+              if (game_mode === 'custom-questions' && !is_game_started) {
+                router.replace(`/create-questions/${roomCode}` as any);
+              } else if (is_game_started) {
+                router.replace(`/game/${roomCode}` as any);
+              }
             }
           }
         }
@@ -95,7 +98,7 @@ export default function LobbyScreen() {
     return () => {
       gameChannel.unsubscribe();
     };
-  }, [room?.id, roomCode, router, currentPlayer?.isHost]);
+  }, [room?.id, roomCode, router, currentPlayer]);
 
   const handleCopyCode = async () => {
     if (roomCode) {

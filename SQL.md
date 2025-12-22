@@ -122,8 +122,28 @@ BEGIN
 END;
 $$;
 
+
 -- =========================
--- AUTOMATIC CLEANUP (CRON)
+-- trigger-funksjon + trigger
+-- =========================
+CREATE OR REPLACE FUNCTION cleanup_on_room_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  PERFORM cleanup_old_game_data();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_cleanup_on_room_insert
+AFTER INSERT ON rooms
+FOR EACH STATEMENT
+EXECUTE FUNCTION cleanup_on_room_insert();
+
+-- =========================
+-- AUTOMATIC CLEANUP (CRON) ikke sikkert det brukes
 -- =========================
 SELECT cron.schedule(
   'cleanup-old-game-rooms',

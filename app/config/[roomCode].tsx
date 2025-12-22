@@ -22,7 +22,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 export default function ConfigScreen() {
   const router = useRouter();
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
-  const { updateGameConfig } = useRoom(roomCode);
+  const { updateGameConfig, startGame } = useRoom(roomCode);
   const { t } = useLanguage();
   
   const [selectedGameMode, setSelectedGameMode] = useState<GameMode>('drink-if');
@@ -75,6 +75,7 @@ export default function ConfigScreen() {
     if (selectedGameMode === 'custom-questions') {
       router.replace(`/create-questions/${roomCode}` as any);
     } else {
+      await startGame();
       router.replace(`/game/${roomCode}` as any);
     }
   };

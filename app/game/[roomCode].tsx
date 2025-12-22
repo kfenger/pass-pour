@@ -15,7 +15,7 @@ import { Colors } from '@/constants/colors';
 import { useGame } from '@/contexts/GameContext';
 import { useRoom } from '@/lib/useRoom';
 import { supabase } from '@/lib/supabase';
-import { DRINK_IF_QUESTIONS, DRINKING_MODE_INFO } from '@/constants/questions';
+import { DRINK_IF_QUESTIONS, MOST_LIKELY_QUESTIONS, NEVER_HAVE_I_QUESTIONS, WOULD_YOU_RATHER_QUESTIONS, DRINKING_MODE_INFO, WouldYouRatherQuestion } from '@/constants/questions';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function GameScreen() {
@@ -23,10 +23,10 @@ export default function GameScreen() {
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
   const { currentRoom, currentPlayer, setCurrentRoom } = useGame();
   const { room, loading } = useRoom(roomCode);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [cardAnimation] = useState(new Animated.Value(0));
-  const [questions, setQuestions] = useState(DRINK_IF_QUESTIONS);
+  const [questions, setQuestions] = useState<any[]>([]);
   const [isHost, setIsHost] = useState(false);
   
   const displayRoom = currentRoom || room;
@@ -47,34 +47,45 @@ export default function GameScreen() {
 
   useEffect(() => {
     const loadQuestions = async () => {
-      if (!room?.id || room.game_mode !== 'custom-questions') return;
+      if (!room?.game_mode) return;
 
-      try {
-        const { data, error } = await supabase
-          .from('custom_questions')
-          .select('*')
-          .eq('room_id', room.id)
-          .order('created_at', { ascending: true });
+      if (room.game_mode === 'custom-questions') {
+        if (!room?.id) return;
+        try {
+          const { data, error } = await supabase
+            .from('custom_questions')
+            .select('*')
+            .eq('room_id', room.id)
+            .order('created_at', { ascending: true });
 
-        if (error) throw error;
+          if (error) throw error;
 
-        if (data && data.length > 0) {
-          const customQuestions = data.map((q: any) => ({
-            id: q.id,
-            text: q.question_text,
-            category: 'everyone' as const,
-            isCustom: true,
-          }));
-          setQuestions(customQuestions);
-          console.log('Loaded custom questions:', customQuestions.length);
+          if (data && data.length > 0) {
+            const customQuestions = data.map((q: any) => ({
+              id: q.id,
+              text: q.question_text,
+              category: 'everyone' as const,
+              isCustom: true,
+            }));
+            setQuestions(customQuestions);
+            console.log('Loaded custom questions:', customQuestions.length);
+          }
+        } catch (err: any) {
+          console.error('Error loading custom questions:', err);
         }
-      } catch (err: any) {
-        console.error('Error loading custom questions:', err);
+      } else if (room.game_mode === 'drink-if') {
+        setQuestions(DRINK_IF_QUESTIONS[language]);
+      } else if (room.game_mode === 'most-likely') {
+        setQuestions(MOST_LIKELY_QUESTIONS[language]);
+      } else if (room.game_mode === 'never-have-i') {
+        setQuestions(NEVER_HAVE_I_QUESTIONS[language]);
+      } else if (room.game_mode === 'would-you-rather') {
+        setQuestions(WOULD_YOU_RATHER_QUESTIONS[language]);
       }
     };
 
     loadQuestions();
-  }, [room?.id, room?.game_mode]);
+  }, [room?.id, room?.game_mode, language]);
 
   useEffect(() => {
     Animated.spring(cardAnimation, {
@@ -268,8 +279,28 @@ export default function GameScreen() {
                 colors={[Colors.surface, Colors.surfaceLight]}
                 style={styles.cardGradient}
               >
-                <Text style={styles.cardTitle}>{t.game.drinkIf}</Text>
-                <Text style={styles.cardQuestion}>{currentQuestion.text}</Text>
+                <Text style={styles.cardTitle}>
+                  {displayRoom.game_mode === 'drink-if' && t.game.drinkIf}
+                  {displayRoom.game_mode === 'most-likely' && t.game.mostLikely}
+                  {displayRoom.game_mode === 'never-have-i' && t.game.neverHaveI}
+                  {displayRoom.game_mode === 'would-you-rather' && t.game.wouldYouRather}
+                  {displayRoom.game_mode === 'custom-questions' && t.game.drinkIf}
+                </Text>
+                {displayRoom.game_mode === 'would-you-rather' ? (
+                  <View style={styles.wouldYouRatherContainer}>
+                    <View style={styles.optionContainer}>
+                      <Text style={styles.optionLabel}>{t.game.optionA}</Text>
+                      <Text style={styles.cardQuestion}>{(currentQuestion as WouldYouRatherQuestion).optionA}</Text>
+                    </View>
+                    <Text style={styles.vsText}>VS</Text>
+                    <View style={styles.optionContainer}>
+                      <Text style={styles.optionLabel}>{t.game.optionB}</Text>
+                      <Text style={styles.cardQuestion}>{(currentQuestion as WouldYouRatherQuestion).optionB}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={styles.cardQuestion}>{currentQuestion.text}</Text>
+                )}
 
                 <View style={styles.categoryBadge}>
                   <Text style={styles.categoryText}>
@@ -557,5 +588,24 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     color: Colors.textSecondary,
+  },
+  wouldYouRatherContainer: {
+    width: '100%',
+    gap: 24,
+  },
+  optionContainer: {
+    alignItems: 'center',
+  },
+  optionLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.accent,
+    marginBottom: 12,
+  },
+  vsText: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.primary,
+    textAlign: 'center',
   },
 });

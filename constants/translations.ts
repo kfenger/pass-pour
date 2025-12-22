@@ -65,12 +65,25 @@ export type Translations = {
   };
   config: {
     title: string;
+    subtitle: string;
     gameMode: string;
     drinkingMode: string;
     startButton: string;
+    gameModes: {
+      drinkIf: { title: string; description: string };
+      customQuestions: { title: string; description: string };
+      mostLikely: { title: string; description: string };
+      neverHaveI: { title: string; description: string };
+      truthOrDare: { title: string; description: string };
+      wouldYouRather: { title: string; description: string };
+      comingSoon: string;
+    };
   };
   game: {
     drinkIf: string;
+    mostLikely: string;
+    neverHaveI: string;
+    wouldYouRather: string;
     endGame: string;
     endGameConfirm: string;
     endGameMessage: string;
@@ -79,6 +92,8 @@ export type Translations = {
     waitingForHost: string;
     loadingGame: string;
     errorEndingGame: string;
+    optionA: string;
+    optionB: string;
   };
   customQuestions: {
     title: string;
@@ -141,13 +156,26 @@ export const translations: Record<Language, Translations> = {
       waitingSoloSub: 'Share the room code to invite more players',
     },
     config: {
-      title: 'Game Configuration',
-      gameMode: 'Select Game Mode',
-      drinkingMode: 'Select Drinking Mode',
+      title: 'Game Setup',
+      subtitle: 'Choose your game mode and style',
+      gameMode: 'GAME MODE',
+      drinkingMode: 'DRINKING MODE',
       startButton: 'Start Game',
+      gameModes: {
+        drinkIf: { title: 'Drink If...', description: 'Answer prompts and match with others' },
+        customQuestions: { title: 'Custom Questions', description: 'Create your own questions together' },
+        mostLikely: { title: 'Most Likely To...', description: 'Vote on who fits the prompt' },
+        neverHaveI: { title: 'Never Have I Ever', description: 'Share secrets and surprises' },
+        truthOrDare: { title: 'Truth or Dare', description: 'Classic party game with a twist' },
+        wouldYouRather: { title: 'Would You Rather', description: 'Choose between two options' },
+        comingSoon: 'Coming Soon',
+      },
     },
     game: {
       drinkIf: 'Drink If...',
+      mostLikely: 'Most Likely To...',
+      neverHaveI: 'Never Have I Ever',
+      wouldYouRather: 'Would You Rather?',
       endGame: 'End Game',
       endGameConfirm: 'Are you sure you want to end the game? All players will return to the lobby.',
       endGameMessage: 'Game ended',
@@ -156,6 +184,8 @@ export const translations: Record<Language, Translations> = {
       waitingForHost: 'Waiting for host to read the question...',
       loadingGame: 'Loading game...',
       errorEndingGame: 'Failed to end game. Please try again.',
+      optionA: 'Option A',
+      optionB: 'Option B',
     },
     customQuestions: {
       title: 'Create Questions',
@@ -216,13 +246,26 @@ export const translations: Record<Language, Translations> = {
       waitingSoloSub: 'Del romkoden for å invitere flere spillere',
     },
     config: {
-      title: 'Spillkonfigurasjon',
-      gameMode: 'Velg Spillmodus',
-      drinkingMode: 'Velg Drikkemodus',
+      title: 'Spilloppsett',
+      subtitle: 'Velg spillmodus og stil',
+      gameMode: 'SPILLMODUS',
+      drinkingMode: 'DRIKKEMODUS',
       startButton: 'Start Spill',
+      gameModes: {
+        drinkIf: { title: 'Drikk Hvis...', description: 'Svar på spørsmål og match med andre' },
+        customQuestions: { title: 'Egne Spørsmål', description: 'Lag dine egne spørsmål sammen' },
+        mostLikely: { title: 'Mest Sannsynlig Til...', description: 'Stem på hvem som passer best' },
+        neverHaveI: { title: 'Jeg Har Aldri', description: 'Del hemmeligheter og overraskelser' },
+        truthOrDare: { title: 'Sannhet eller Konsekvens', description: 'Klassisk partyspill med en vri' },
+        wouldYouRather: { title: 'Ville Du Heller', description: 'Velg mellom to alternativer' },
+        comingSoon: 'Kommer Snart',
+      },
     },
     game: {
       drinkIf: 'Drikk Hvis...',
+      mostLikely: 'Mest Sannsynlig Til...',
+      neverHaveI: 'Jeg Har Aldri',
+      wouldYouRather: 'Ville Du Heller?',
       endGame: 'Avslutt Spill',
       endGameConfirm: 'Er du sikker på at du vil avslutte spillet? Alle spillere vil gå tilbake til lobbyen.',
       endGameMessage: 'Spillet avsluttet',
@@ -231,6 +274,8 @@ export const translations: Record<Language, Translations> = {
       waitingForHost: 'Venter på at vert skal lese spørsmålet...',
       loadingGame: 'Laster spill...',
       errorEndingGame: 'Kunne ikke avslutte spillet. Vennligst prøv igjen.',
+      optionA: 'Alternativ A',
+      optionB: 'Alternativ B',
     },
     customQuestions: {
       title: 'Lag Spørsmål',
@@ -292,12 +337,25 @@ export const translations: Record<Language, Translations> = {
     },
     config: {
       title: 'Configuración del Juego',
-      gameMode: 'Seleccionar Modo de Juego',
-      drinkingMode: 'Seleccionar Modo de Bebida',
+      subtitle: 'Elige tu modo de juego y estilo',
+      gameMode: 'MODO DE JUEGO',
+      drinkingMode: 'MODO DE BEBIDA',
       startButton: 'Iniciar Juego',
+      gameModes: {
+        drinkIf: { title: 'Bebe Si...', description: 'Responde y encuentra coincidencias' },
+        customQuestions: { title: 'Preguntas Personalizadas', description: 'Crea tus propias preguntas juntos' },
+        mostLikely: { title: 'Más Probable Que...', description: 'Vota por quién encaja mejor' },
+        neverHaveI: { title: 'Yo Nunca', description: 'Comparte secretos y sorpresas' },
+        truthOrDare: { title: 'Verdad o Reto', description: 'Juego de fiesta clásico con un giro' },
+        wouldYouRather: { title: 'Preferirías', description: 'Elige entre dos opciones' },
+        comingSoon: 'Próximamente',
+      },
     },
     game: {
       drinkIf: 'Bebe Si...',
+      mostLikely: 'Más Probable Que...',
+      neverHaveI: 'Yo Nunca',
+      wouldYouRather: '¿Preferirías?',
       endGame: 'Terminar Juego',
       endGameConfirm: '¿Estás seguro de que quieres terminar el juego? Todos los jugadores volverán al lobby.',
       endGameMessage: 'Juego terminado',
@@ -306,6 +364,8 @@ export const translations: Record<Language, Translations> = {
       waitingForHost: 'Esperando a que el anfitrión lea la pregunta...',
       loadingGame: 'Cargando juego...',
       errorEndingGame: 'No se pudo terminar el juego. Por favor, inténtalo de nuevo.',
+      optionA: 'Opción A',
+      optionB: 'Opción B',
     },
     customQuestions: {
       title: 'Crear Preguntas',
@@ -367,12 +427,25 @@ export const translations: Record<Language, Translations> = {
     },
     config: {
       title: 'Configuration du Jeu',
-      gameMode: 'Sélectionner le Mode de Jeu',
-      drinkingMode: 'Sélectionner le Mode de Boisson',
+      subtitle: 'Choisissez votre mode de jeu et votre style',
+      gameMode: 'MODE DE JEU',
+      drinkingMode: 'MODE DE BOISSON',
       startButton: 'Démarrer le Jeu',
+      gameModes: {
+        drinkIf: { title: 'Buvez Si...', description: 'Répondez et trouvez des correspondances' },
+        customQuestions: { title: 'Questions Personnalisées', description: 'Créez vos propres questions ensemble' },
+        mostLikely: { title: 'Le Plus Susceptible De...', description: 'Votez pour qui correspond le mieux' },
+        neverHaveI: { title: "Je N'ai Jamais", description: 'Partagez des secrets et des surprises' },
+        truthOrDare: { title: 'Action ou Vérité', description: 'Jeu de fête classique avec une touche' },
+        wouldYouRather: { title: 'Préféreriez-vous', description: 'Choisissez entre deux options' },
+        comingSoon: 'Bientôt Disponible',
+      },
     },
     game: {
       drinkIf: 'Buvez Si...',
+      mostLikely: 'Le Plus Susceptible De...',
+      neverHaveI: "Je N'ai Jamais",
+      wouldYouRather: 'Préféreriez-vous?',
       endGame: 'Terminer le Jeu',
       endGameConfirm: 'Êtes-vous sûr de vouloir terminer le jeu? Tous les joueurs retourneront au lobby.',
       endGameMessage: 'Jeu terminé',
@@ -381,6 +454,8 @@ export const translations: Record<Language, Translations> = {
       waitingForHost: "En attente que l'hôte lise la question...",
       loadingGame: 'Chargement du jeu...',
       errorEndingGame: 'Échec de la fin du jeu. Veuillez réessayer.',
+      optionA: 'Option A',
+      optionB: 'Option B',
     },
     customQuestions: {
       title: 'Créer des Questions',
@@ -441,13 +516,26 @@ export const translations: Record<Language, Translations> = {
       waitingSoloSub: 'Teile den Raumcode, um weitere Spieler einzuladen',
     },
     config: {
-      title: 'Spielkonfiguration',
-      gameMode: 'Spielmodus Auswählen',
-      drinkingMode: 'Trinkmodus Auswählen',
+      title: 'Spieleinrichtung',
+      subtitle: 'Wähle deinen Spielmodus und Stil',
+      gameMode: 'SPIELMODUS',
+      drinkingMode: 'TRINKMODUS',
       startButton: 'Spiel Starten',
+      gameModes: {
+        drinkIf: { title: 'Trink Wenn...', description: 'Antworte und finde Übereinstimmungen' },
+        customQuestions: { title: 'Eigene Fragen', description: 'Erstellt eure eigenen Fragen zusammen' },
+        mostLikely: { title: 'Am Ehesten...', description: 'Stimmt ab, wer am besten passt' },
+        neverHaveI: { title: 'Ich Habe Noch Nie', description: 'Teilt Geheimnisse und Überraschungen' },
+        truthOrDare: { title: 'Wahrheit oder Pflicht', description: 'Klassisches Partyspiel mit einem Twist' },
+        wouldYouRather: { title: 'Würdest Du Lieber', description: 'Wähle zwischen zwei Optionen' },
+        comingSoon: 'Demnächst',
+      },
     },
     game: {
       drinkIf: 'Trink Wenn...',
+      mostLikely: 'Am Ehesten...',
+      neverHaveI: 'Ich Habe Noch Nie',
+      wouldYouRather: 'Würdest Du Lieber?',
       endGame: 'Spiel Beenden',
       endGameConfirm: 'Bist du sicher, dass du das Spiel beenden möchtest? Alle Spieler kehren zur Lobby zurück.',
       endGameMessage: 'Spiel beendet',
@@ -456,6 +544,8 @@ export const translations: Record<Language, Translations> = {
       waitingForHost: 'Warten auf den Host, um die Frage zu lesen...',
       loadingGame: 'Spiel lädt...',
       errorEndingGame: 'Spiel konnte nicht beendet werden. Bitte versuche es erneut.',
+      optionA: 'Option A',
+      optionB: 'Option B',
     },
     customQuestions: {
       title: 'Fragen Erstellen',

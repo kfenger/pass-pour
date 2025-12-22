@@ -15,57 +15,58 @@ import { Button } from '@/components/Button';
 import { useRoom } from '@/lib/useRoom';
 import { DrinkingMode, GameMode } from '@/types/game';
 import { DRINKING_MODE_INFO } from '@/constants/questions';
+import { useLanguage } from '@/contexts/LanguageContext';
 
-const GAME_MODES = [
-  {
-    id: 'drink-if' as GameMode,
-    title: 'Drink If...',
-    description: 'Answer prompts and match with others',
-    emoji: '🍺',
-  },
-  {
-    id: 'custom-questions' as GameMode,
-    title: 'Custom Questions',
-    description: 'Create your own questions together',
-    emoji: '✍️',
-  },
-  {
-    id: 'most-likely' as GameMode,
-    title: 'Most Likely To...',
-    description: 'Vote on who fits the prompt',
-    emoji: '👥',
-    disabled: true,
-  },
-  {
-    id: 'never-have-i' as GameMode,
-    title: 'Never Have I Ever',
-    description: 'Share secrets and surprises',
-    emoji: '🤫',
-    disabled: true,
-  },
-  {
-    id: 'truth-or-dare' as GameMode,
-    title: 'Truth or Dare',
-    description: 'Classic party game with a twist',
-    emoji: '🎭',
-    disabled: true,
-  },
-  {
-    id: 'would-you-rather' as GameMode,
-    title: 'Would You Rather',
-    description: 'Choose between two options',
-    emoji: '🤔',
-    disabled: true,
-  },
-];
+
 
 export default function ConfigScreen() {
   const router = useRouter();
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
   const { updateGameConfig } = useRoom(roomCode);
+  const { t } = useLanguage();
   
   const [selectedGameMode, setSelectedGameMode] = useState<GameMode>('drink-if');
   const [selectedDrinkingMode, setSelectedDrinkingMode] = useState<DrinkingMode>('sips');
+
+  const GAME_MODES = [
+    {
+      id: 'drink-if' as GameMode,
+      title: t.config.gameModes.drinkIf.title,
+      description: t.config.gameModes.drinkIf.description,
+      emoji: '🍺',
+    },
+    {
+      id: 'custom-questions' as GameMode,
+      title: t.config.gameModes.customQuestions.title,
+      description: t.config.gameModes.customQuestions.description,
+      emoji: '✍️',
+    },
+    {
+      id: 'most-likely' as GameMode,
+      title: t.config.gameModes.mostLikely.title,
+      description: t.config.gameModes.mostLikely.description,
+      emoji: '👥',
+    },
+    {
+      id: 'never-have-i' as GameMode,
+      title: t.config.gameModes.neverHaveI.title,
+      description: t.config.gameModes.neverHaveI.description,
+      emoji: '🤫',
+    },
+    {
+      id: 'would-you-rather' as GameMode,
+      title: t.config.gameModes.wouldYouRather.title,
+      description: t.config.gameModes.wouldYouRather.description,
+      emoji: '🤔',
+    },
+    {
+      id: 'truth-or-dare' as GameMode,
+      title: t.config.gameModes.truthOrDare.title,
+      description: t.config.gameModes.truthOrDare.description,
+      emoji: '🎭',
+      disabled: true,
+    },
+  ];
 
   const handleStartGame = async () => {
     console.log('Starting game with config:', { selectedGameMode, selectedDrinkingMode });
@@ -102,14 +103,14 @@ export default function ConfigScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.header}>
-              <Text style={styles.title}>Game Setup</Text>
+              <Text style={styles.title}>{t.config.title}</Text>
               <Text style={styles.subtitle}>
-                Choose your game mode and style
+                {t.config.subtitle}
               </Text>
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>GAME MODE</Text>
+              <Text style={styles.sectionTitle}>{t.config.gameMode}</Text>
               {GAME_MODES.map((mode) => (
                 <TouchableOpacity
                   key={mode.id}
@@ -129,7 +130,7 @@ export default function ConfigScreen() {
                         {mode.description}
                       </Text>
                       {mode.disabled && (
-                        <Text style={styles.comingSoon}>Coming Soon</Text>
+                        <Text style={styles.comingSoon}>{t.config.gameModes.comingSoon}</Text>
                       )}
                     </View>
                   </View>
@@ -143,7 +144,7 @@ export default function ConfigScreen() {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>DRINKING MODE</Text>
+              <Text style={styles.sectionTitle}>{t.config.drinkingMode}</Text>
               {(Object.keys(DRINKING_MODE_INFO) as DrinkingMode[]).map((mode) => {
                 const info = DRINKING_MODE_INFO[mode];
                 return (
@@ -177,7 +178,7 @@ export default function ConfigScreen() {
 
           <View style={styles.footer}>
             <Button
-              title="Start Game"
+              title={t.config.startButton}
               onPress={handleStartGame}
               variant="primary"
               testID="start-game-button"

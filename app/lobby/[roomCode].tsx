@@ -7,19 +7,21 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Share,
+  Image,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeft, Copy, Crown, X } from 'lucide-react-native';
+import { ArrowLeft, Crown, X } from 'lucide-react-native';
 import { Colors } from '@/constants/colors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { PlayerAvatar } from '@/components/PlayerAvatar';
+import { LanguageSelector } from '@/components/LanguageSelector';
 import { useGame } from '@/contexts/GameContext';
 import { useRoom } from '@/lib/useRoom';
 import { supabase } from '@/lib/supabase';
 import { Player } from '@/types/game';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function LobbyScreen() {
   const router = useRouter();
@@ -32,6 +34,7 @@ export default function LobbyScreen() {
   
   const { currentPlayer, setCurrentPlayer, setCurrentRoom } = useGame();
   const { room, players, loading, joinRoom, removePlayer } = useRoom(roomCode);
+  const { t } = useLanguage();
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
@@ -100,17 +103,7 @@ export default function LobbyScreen() {
     };
   }, [room?.id, roomCode, router, currentPlayer]);
 
-  const handleCopyCode = async () => {
-    if (roomCode) {
-      try {
-        await Share.share({
-          message: `Join my Pass & Pour game! Room Code: ${roomCode}`,
-        });
-      } catch (error) {
-        console.log('Share error:', error);
-      }
-    }
-  };
+
 
   const handleStartGame = () => {
     if (!room || !currentPlayer?.isHost) return;
@@ -121,12 +114,12 @@ export default function LobbyScreen() {
 
   const handleLeaveRoom = () => {
     Alert.alert(
-      'Leave Room',
-      'Are you sure you want to leave?',
+      t.lobby.leaveRoom,
+      t.lobby.leaveRoomConfirm,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t.common.cancel, style: 'cancel' },
         {
-          text: 'Leave',
+          text: t.lobby.leaveRoom,
           style: 'destructive',
           onPress: () => {
             console.log('Leaving room');
@@ -141,12 +134,12 @@ export default function LobbyScreen() {
     if (!currentPlayer?.isHost || player.id === currentPlayer.id) return;
     
     Alert.alert(
-      'Remove Player',
-      `Remove ${player.name} from the room?`,
+      t.lobby.removePlayer,
+      t.lobby.removePlayerConfirm.replace('{name}', player.name),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t.common.cancel, style: 'cancel' },
         {
-          text: 'Remove',
+          text: t.lobby.removePlayer,
           style: 'destructive',
           onPress: async () => {
             console.log('Removing player:', player.id);
@@ -166,7 +159,7 @@ export default function LobbyScreen() {
         />
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Loading room...</Text>
+            <Text style={styles.loadingText}>{t.common.loading}</Text>
           </View>
         </SafeAreaView>
       </View>
@@ -189,6 +182,7 @@ export default function LobbyScreen() {
             >
               <ArrowLeft size={24} color={Colors.textPrimary} />
             </TouchableOpacity>
+            <LanguageSelector />
           </View>
 
           <ScrollView 
@@ -197,23 +191,25 @@ export default function LobbyScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.header}>
-              <Text style={styles.title}>Room Lobby</Text>
-              <TouchableOpacity
-                onPress={handleCopyCode}
-                style={styles.codeContainer}
-              >
-                <Text style={styles.codeLabel}>ROOM CODE</Text>
+              <Text style={styles.title}>{t.lobby.title}</Text>
+              <View style={styles.codeContainer}>
+                <Text style={styles.codeLabel}>{t.lobby.roomCode}</Text>
                 <View style={styles.codeRow}>
-                  <Text style={styles.code}>{roomCode}</Text>
-                  <Copy size={20} color={Colors.accent} />
+                  <View style={styles.codeTextContainer}>
+                    <Text style={styles.code}>{roomCode}</Text>
+                  </View>
+                  <Image
+                    source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${roomCode}` }}
+                    style={styles.qrCode}
+                  />
                 </View>
-              </TouchableOpacity>
+              </View>
             </View>
 
             <Card style={styles.playersCard} elevated>
               <View style={styles.playersHeader}>
                 <Text style={styles.playersTitle}>
-                  Players ({players.length}/{room.max_players})
+                  {t.lobby.players} ({players.length}/{room.max_players})
                 </Text>
               </View>
 
@@ -231,12 +227,12 @@ export default function LobbyScreen() {
                         {player.isHost && (
                           <View style={styles.hostBadge}>
                             <Crown size={14} color={Colors.secondary} />
-                            <Text style={styles.hostText}>Host</Text>
+                            <Text style={styles.hostText}>{t.lobby.hostBadge}</Text>
                           </View>
                         )}
                       </View>
                       {player.id === currentPlayer.id && (
-                        <Text style={styles.youText}>You</Text>
+                        <Text style={styles.youText}>{t.lobby.youLabel}</Text>
                       )}
                     </View>
                     {currentPlayer?.isHost && player.id !== currentPlayer.id && (
@@ -254,10 +250,10 @@ export default function LobbyScreen() {
               {players.length === 1 && currentPlayer.isHost && (
                 <View style={styles.waitingContainer}>
                   <Text style={styles.waitingText}>
-                    You can start solo or wait for friends!
+                    {t.lobby.waitingSolo}
                   </Text>
                   <Text style={styles.waitingSubtext}>
-                    Share the room code to invite more players
+                    {t.lobby.waitingSoloSub}
                   </Text>
                 </View>
               )}
@@ -267,7 +263,7 @@ export default function LobbyScreen() {
           <View style={styles.footer}>
             {currentPlayer.isHost && (
               <Button
-                title="Start Game"
+                title={t.lobby.startGame}
                 onPress={handleStartGame}
                 variant="primary"
                 testID="start-game-button"
@@ -276,7 +272,7 @@ export default function LobbyScreen() {
             {!currentPlayer.isHost && (
               <View style={styles.waitingForHostContainer}>
                 <Text style={styles.waitingForHostText}>
-                  Waiting for host to start the game
+                  {t.lobby.waitingForHost}
                 </Text>
               </View>
             )}
@@ -306,6 +302,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 24,
     paddingTop: 16,
   },
@@ -339,7 +338,7 @@ const styles = StyleSheet.create({
   },
   codeContainer: {
     backgroundColor: Colors.surface,
-    paddingHorizontal: 24,
+    paddingHorizontal: 32,
     paddingVertical: 16,
     borderRadius: 16,
     borderWidth: 1,
@@ -356,13 +355,23 @@ const styles = StyleSheet.create({
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
+    marginTop: 8,
+  },
+  codeTextContainer: {
+    flex: 1,
+    alignItems: 'center',
   },
   code: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '800',
     color: Colors.accent,
     letterSpacing: 4,
+  },
+  qrCode: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
   },
   playersCard: {
     marginBottom: 20,

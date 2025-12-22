@@ -47,15 +47,15 @@ export default function GameScreen() {
 
   useEffect(() => {
     const loadQuestions = async () => {
-      if (!room?.game_mode) return;
+      if (!displayRoom?.game_mode) return;
 
-      if (room.game_mode === 'custom-questions') {
-        if (!room?.id) return;
+      if (displayRoom.game_mode === 'custom-questions') {
+        if (!displayRoom?.id) return;
         try {
           const { data, error } = await supabase
             .from('custom_questions')
             .select('*')
-            .eq('room_id', room.id)
+            .eq('room_id', displayRoom.id)
             .order('created_at', { ascending: true });
 
           if (error) throw error;
@@ -73,19 +73,19 @@ export default function GameScreen() {
         } catch (err: any) {
           console.error('Error loading custom questions:', err);
         }
-      } else if (room.game_mode === 'drink-if') {
+      } else if (displayRoom.game_mode === 'drink-if') {
         setQuestions(DRINK_IF_QUESTIONS[language]);
-      } else if (room.game_mode === 'most-likely') {
+      } else if (displayRoom.game_mode === 'most-likely') {
         setQuestions(MOST_LIKELY_QUESTIONS[language]);
-      } else if (room.game_mode === 'never-have-i') {
+      } else if (displayRoom.game_mode === 'never-have-i') {
         setQuestions(NEVER_HAVE_I_QUESTIONS[language]);
-      } else if (room.game_mode === 'would-you-rather') {
+      } else if (displayRoom.game_mode === 'would-you-rather') {
         setQuestions(WOULD_YOU_RATHER_QUESTIONS[language]);
       }
     };
 
     loadQuestions();
-  }, [room?.id, room?.game_mode, language]);
+  }, [displayRoom?.id, displayRoom?.game_mode, language]);
 
   useEffect(() => {
     Animated.spring(cardAnimation, {

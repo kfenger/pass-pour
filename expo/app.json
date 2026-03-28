@@ -25,7 +25,7 @@
       "package": "app.rork.pass_and_pour_party"
     },
     "web": {
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon32x32.png"
     },
     "plugins": [
       [

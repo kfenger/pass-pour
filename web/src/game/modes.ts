@@ -34,7 +34,6 @@ export const MODES: ModeMeta[] = [
   { id: 'bomb', emoji: '💣', color: '#E5B800', min: 0, online: false, scoring: true, app: F },
   { id: 'kings', emoji: '👑', color: '#5E5CE6', min: 0, online: true, scoring: false, app: F },
   { id: 'bus', emoji: '🚌', color: '#D35400', min: 0, online: true, scoring: true, app: F },
-  { id: 'horse', emoji: '🐎', color: '#8B5E3C', min: 2, online: true, scoring: true, app: F },
   { id: 'dice', emoji: '🎲', color: '#2C7BE5', min: 3, online: true, scoring: true, app: F },
   { id: 'spin', emoji: '🍾', color: '#00C7BE', min: 2, online: false, scoring: false, app: F },
   { id: 'custom', emoji: '✍️', color: '#AC8E68', min: 0, online: true, scoring: false, app: F },
@@ -43,11 +42,15 @@ export const MODES: ModeMeta[] = [
   { id: 'jul-quiz', emoji: '❄️', color: '#2471A3', min: 2, online: false, scoring: true, app: 'jul' },
   { id: 'jul-never', emoji: '🎅', color: '#1E8449', min: 0, online: false, scoring: false, app: 'jul' },
   { id: 'jul-likely', emoji: '🦌', color: '#A04000', min: 3, online: false, scoring: false, app: 'jul' },
-  // Casino — virtual chips
-  { id: 'c-updown', emoji: '🃏', color: '#117A65', min: 1, online: false, scoring: false, app: 'casino' },
-  { id: 'c-highcard', emoji: '👑', color: '#7D3C98', min: 2, online: false, scoring: false, app: 'casino' },
-  { id: 'c-redblack', emoji: '🟥', color: '#B03A2E', min: 1, online: false, scoring: false, app: 'casino' },
-  { id: 'c-oddeven', emoji: '🎲', color: '#1F618D', min: 1, online: false, scoring: false, app: 'casino' },
+  // Casino — virtual chips, built for playing together on everyone's phone
+  { id: 'c-roulette', emoji: '🎡', color: '#922B21', min: 1, online: true, scoring: false, app: 'casino' },
+  { id: 'c-blackjack', emoji: '🂡', color: '#1D3557', min: 1, online: true, scoring: false, app: 'casino' },
+  { id: 'c-poker', emoji: '♠️', color: '#0B6E4F', min: 2, online: true, scoring: false, app: 'casino' },
+  { id: 'horse', emoji: '🐎', color: '#8B5E3C', min: 1, online: true, scoring: false, app: 'casino' },
+  { id: 'c-highcard', emoji: '👑', color: '#7D3C98', min: 2, online: true, scoring: false, app: 'casino' },
+  { id: 'c-updown', emoji: '🃏', color: '#117A65', min: 1, online: true, scoring: false, app: 'casino' },
+  { id: 'c-redblack', emoji: '🟥', color: '#B03A2E', min: 1, online: true, scoring: false, app: 'casino' },
+  { id: 'c-oddeven', emoji: '🎲', color: '#1F618D', min: 1, online: true, scoring: false, app: 'casino' },
   // Børsen
   { id: 'borsen', emoji: '📈', color: '#0E6655', min: 3, online: true, scoring: true, app: 'borsen', onlineOnly: true },
 ];
@@ -60,7 +63,7 @@ export const APP_MODES: { id: AppMode; emoji: string; color: string }[] = [
 ];
 
 export const modesFor = (app: AppMode) => MODES.filter((m) => m.app === app);
-export const isCasino = (id: ModeId) => id.startsWith('c-');
+export const isCasino = (id: ModeId) => id.startsWith('c-') || id === 'horse';
 
 
 export const modeMeta = (id: ModeId): ModeMeta => MODES.find((m) => m.id === id) ?? MODES[0];

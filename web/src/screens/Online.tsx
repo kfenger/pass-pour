@@ -606,7 +606,16 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
       )}
       {st.mini ? (
         <>
-          <TableView pub={st.mini} players={st.players} me={snap.myId} isHost={host} online override={host && override} act={(x) => room.act(x, host && override)} />
+          <TableView
+            pub={st.mini}
+            players={st.players}
+            me={snap.myId}
+            isHost={host}
+            online
+            override={host && override}
+            act={(x) => room.act(x, host && override)}
+            holes={st.mini.kind === 'poker' && snap.holes?.hand === st.mini.hands ? snap.holes.cards : null}
+          />
           {host && (
             <div className="row" style={{ justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
               <button className="override-chip" aria-pressed={override} onClick={() => setOverride(!override)}>

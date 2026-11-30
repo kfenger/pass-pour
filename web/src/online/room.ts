@@ -1,5 +1,6 @@
 import type { Level } from '../content/types';
 import type { Card, DrinkMode, Lang, ModeId, Player } from '../game/types';
+import type { PlayingCard } from '../game/engine';
 import { drawCard, newDeck, resolveTruthOrDare, scaleSips, type DrawCtx } from '../game/engine';
 import { PACKS, STRINGS } from '../i18n';
 import { MODES, PLAYER_COLORS } from '../game/modes';
@@ -53,6 +54,8 @@ export interface RoomState {
   borsen: BorsenPub | null;
   /** host's key for encrypted private messages */
   hostDh: PublicJwk | null;
+  /** casino chips, carried over from one casino game to the next */
+  chips: Record<string, number>;
   /** who has to drink right now (shown big on their own phone) */
   alerts: RoomAlert[];
 }
@@ -102,9 +105,13 @@ export interface RoomSnapshot {
   isHost: boolean;
   /** Børsen: my private tips and portfolio */
   borsenView: PrivateView | null;
+  /** Poker: my two hole cards for hand number `hand` */
+  holes: { hand: number; cards: PlayingCard[] } | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const validPlayingCard = (c: unknown) =>
+  isObj(c) && ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].includes(c.rank as string) && ['♠', '♥', '♦', '♣'].includes(c.suit as string);
 const MODE_IDS = new Set(MODES.map((m) => m.id));
 
 /** Strictly validate a state object received from the network. */
@@ -165,6 +172,7 @@ export function validState(v: unknown, code: string): RoomState | null {
     mini,
     borsen: v.borsen === null || v.borsen === undefined ? null : validBorsenPub(v.borsen),
     hostDh: isPublicJwk(v.hostDh) ? v.hostDh : null,
+    chips: isObj(v.chips) && Object.keys(v.chips).length <= 32 && Object.values(v.chips).every((n) => typeof n === 'number' && n >= 0 && n < 1e10) ? (v.chips as Record<string, number>) : {},
     alerts,
   };
 }
@@ -211,7 +219,7 @@ export class RoomSession {
     this.isHost = opts.role === 'host';
     this.hostPin = opts.hostPin;
     this.transport = opts.transport ?? createTransport();
-    this.snapshot = { state: null, error: null, connecting: true, hostSlow: false, myId: opts.me.id, isHost: this.isHost, borsenView: null };
+    this.snapshot = { state: null, error: null, connecting: true, hostSlow: false, myId: opts.me.id, isHost: this.isHost, borsenView: null, holes: null };
     this.init(opts).catch(() => this.fail('connection'));
   }
 
@@ -277,6 +285,7 @@ export class RoomSession {
         mini: null,
         borsen: null,
         hostDh: this.dh.publicJwk,
+        chips: {},
         alerts: [],
       };
       this.emit({ state, connecting: false });
@@ -362,8 +371,15 @@ export class RoomSession {
       const hostDh = this.snapshot.state?.hostDh;
       if (!hostDh || !isObj(body.box)) return;
       const data = await openBox(await sharedKey(this.dh, hostDh), body.box as { iv: string; ct: string }, `${this.code}:${this.me.id}`);
-      const view = validPrivateView(data);
-      if (view) this.emit({ borsenView: view });
+      if (!isObj(data)) return;
+      if (data.k === 'b') {
+        const view = validPrivateView(data.v);
+        if (view) this.emit({ borsenView: view });
+      } else if (data.k === 'p') {
+        const hand = data.hand;
+        const cards = Array.isArray(data.cards) ? data.cards.filter(validPlayingCard).slice(0, 2) : [];
+        if (typeof hand === 'number' && cards.length === 2) this.emit({ holes: { hand, cards: cards as PlayingCard[] } });
+      }
       return;
     }
     if (body.t !== 'state' && body.t !== 'deny' && body.t !== 'closed') return;
@@ -502,6 +518,7 @@ export class RoomSession {
       else {
         this.broadcastState(); // let a reconnecting player catch up right away
         if (this.borsenState) void this.sendPrivate(from);
+        if (this.miniState?.pub.kind === 'poker') void this.sendHoles(from);
       }
       return;
     }
@@ -570,7 +587,7 @@ export class RoomSession {
     this.deck.turn = this.st.players.length ? randInt(cryptoRng, this.st.players.length) : 0;
     this.stopTicker();
     const kind = MINI_OF[mode];
-    this.miniState = kind ? initMini(kind, this.st.players, undefined, opts) : null;
+    this.miniState = kind ? initMini(kind, this.st.players, undefined, { ...opts, chips: this.st.chips }) : null;
     this.update({ mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
     if (mode === 'borsen') {
       this.borsenState = initBorsen(this.borsenPlayers(), this.borsenConfig, Date.now());
@@ -596,9 +613,13 @@ export class RoomSession {
     if (!this.miniState || this.st.phase !== 'playing') return;
     const res = applyMini(this.miniState, action, by, this.st.players, { host: by === HOST || by === this.me.id });
     if (!res) return; // not your turn / not allowed
+    const before = this.miniState;
     this.miniState = res.st;
     const patch = this.withDrinks(res.drinks);
-    this.update({ ...patch, mini: res.st.pub });
+    const chips = 'chips' in res.st.pub && res.st.pub.chips ? { chips: { ...this.st.chips, ...res.st.pub.chips } } : {};
+    this.update({ ...patch, ...chips, mini: res.st.pub });
+    // a new poker hand: everyone gets their own two cards, encrypted
+    if (res.st.pub.kind === 'poker' && before?.pub.kind === 'poker' && res.st.pub.hands !== before.pub.hands) void this.sendHoles();
     const live = (res.st.pub.kind === 'horse' && res.st.pub.phase === 'race') || (res.st.pub.kind === 'opus' && res.st.pub.phase === 'playing');
     if (live) this.startTicker();
     else this.stopTicker();
@@ -709,10 +730,29 @@ export class RoomSession {
       this.emit({ borsenView: view });
       return;
     }
+    await this.sealTo(id, { k: 'b', v: view });
+  }
+
+  /** Encrypt something for one player only and send it. */
+  private async sealTo(id: string, payload: unknown) {
     const dh = this.dhKeys.get(id);
-    if (!dh) return;
-    const box = await seal(await sharedKey(this.dh, dh), view, `${this.code}:${id}`);
+    if (!dh || !this.dh) return;
+    const box = await seal(await sharedKey(this.dh, dh), payload, `${this.code}:${id}`);
     await this.post({ t: 'priv', to: id, box });
+  }
+
+  /** Poker: deal each player their hole cards privately. */
+  private async sendHoles(only?: string) {
+    const st = this.miniState;
+    if (!st || st.pub.kind !== 'poker') return;
+    const hand = st.pub.hands;
+    for (const id of st.pub.order) {
+      if (only && id !== only) continue;
+      const cards = st.priv.holes?.[id];
+      if (!cards) continue;
+      if (id === this.me.id) this.emit({ holes: { hand, cards } });
+      else await this.sealTo(id, { k: 'p', hand, cards });
+    }
   }
 
   next() {

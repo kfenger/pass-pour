@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { addScore, isRed, type PlayingCard } from '../game/engine';
 import {
-  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, initMini, miniOptions, ringLeft, turnPlayer,
+  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, casinoGameOf, initMini, miniOptions, ringLeft, turnPlayer,
   type Drink, type MiniAction, type MiniKind, type MiniPub, type MiniState,
 } from '../game/minigames';
 import { PACKS } from '../i18n';
@@ -11,6 +11,7 @@ import { Avatar, Confetti } from '../ui/kit';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx } from '../feedback';
 import { GameShell, PickPlayer } from './SpecialGames';
+import { BlackjackView, CTurnView, PokerView, RouletteView } from './CasinoTables';
 
 export interface TableProps {
   pub: MiniPub;
@@ -22,6 +23,9 @@ export interface TableProps {
   /** host is acting for a player who left their phone */
   override?: boolean;
   act: (a: MiniAction) => void;
+  /** Poker: my hole cards (online) / everyone's on one phone */
+  holes?: PlayingCard[] | null;
+  localHoles?: Record<string, PlayingCard[]>;
 }
 
 /** Group drinks per player into overlay rows. */
@@ -307,10 +311,14 @@ export function BusView(props: TableProps) {
 
 
 export function HorseView(props: TableProps) {
-  const { t, settings } = useApp();
+  const { t } = useApp();
   const pub = props.pub as Extract<MiniPub, { kind: 'horse' }>;
   const host = !props.online || props.isHost;
-  const myBet = props.me ? pub.bets[props.me] : undefined;
+  const [acting, setActing] = useState<string | null>(props.players[0]?.id ?? null);
+  const who = props.online ? props.me : acting;
+  const mySuit = who ? (pub.bets[who] ?? 0) : 0;
+  const myStake = who ? (pub.stakes[who] ?? 0) : 0;
+  const myChips = who ? (pub.chips[who] ?? 0) : 0;
 
   useEffect(() => {
     if (pub.phase === 'race' && pub.last) sfx.tick();
@@ -318,10 +326,25 @@ export function HorseView(props: TableProps) {
   }, [pub.pos.join(','), pub.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = (id: string) => props.players.find((p) => p.id === id)?.name ?? '';
+  const bet = (suit: number, amount?: number) => {
+    if (!who) return;
+    sfx.tap();
+    props.act({ a: 'bet', suit, ...(amount !== undefined ? { amount } : {}), ...(props.online ? {} : { id: who }) });
+  };
+  const iWon = !!who && pub.backers.includes(who);
 
   return (
     <>
-      {pub.phase === 'done' && (!props.online || (!!props.me && pub.backers.includes(props.me))) && <Confetti />}
+      {pub.phase === 'done' && (props.online ? iWon : pub.backers.length > 0) && <Confetti />}
+      <div className="chip-strip">
+        {props.players.map((p) => (
+          <button key={p.id} className={`chip-player${p.id === who ? ' on' : ''}`} onClick={() => !props.online && setActing(p.id)} disabled={props.online} style={{ opacity: 1 }}>
+            <Avatar name={p.name} color={p.color} />
+            <span className="cp-name">{props.online && p.id === props.me ? t.table.you : p.name}</span>
+            <span key={pub.chips[p.id]} className="cp-chips">🪙 {pub.chips[p.id] ?? 0}</span>
+          </button>
+        ))}
+      </div>
       <div className="card-area" style={{ flexDirection: 'column', gap: 12, justifyContent: 'flex-start', overflowY: 'auto' }}>
         <div className={`track${pub.phase === 'race' ? ' racing' : ''}`} aria-live="polite">
           {SUIT_LIST.map((suit, i) => (
@@ -330,6 +353,12 @@ export function HorseView(props: TableProps) {
               <span className="horse" style={{ left: `calc(${pub.pos[i] / HORSE_FINISH} * (100% - 76px) + 6px)` }}>
                 <span className="runner" aria-hidden="true">🐎</span>
                 <span className={`suit${i === 1 || i === 2 ? ' red' : ''}`}>{suit}</span>
+              </span>
+              <span className="lane-bets">
+                {Object.entries(pub.stakes)
+                  .filter(([id]) => (pub.bets[id] ?? 0) === i)
+                  .map(([id, amt]) => `${name(id)} ${amt}`)
+                  .join(' · ')}
               </span>
             </div>
           ))}
@@ -344,46 +373,38 @@ export function HorseView(props: TableProps) {
         {pub.phase === 'done' && pub.winner !== null && (
           <div className="stack" style={{ gap: 4, textAlign: 'center', width: '100%' }}>
             <div className="result-big good">{t.horse.winner(SUIT_LIST[pub.winner])}</div>
-            <div style={{ fontWeight: 700 }}>{pub.backers.length ? t.horse.giveOut(pub.backers.map(name).join(', ')) : t.horse.nobody}</div>
+            {pub.backers.map((id) => (
+              <div key={id} className="drink-row" style={{ fontWeight: id === props.me ? 900 : 700, color: '#2ecc71' }}>
+                {name(id)}: {t.table.horse.won(pub.payouts[id] ?? 0)}
+              </div>
+            ))}
             {pub.losers.map((l) => (
               <div key={l.id} className="drink-row" style={{ color: l.id === props.me ? 'var(--danger)' : 'var(--text-2)', fontWeight: l.id === props.me ? 800 : 500 }}>
-                {name(l.id)} {SUIT_LIST[pub.bets[l.id] ?? 0]}: {t.penalty(settings.drink, l.n)}
+                {name(l.id)}: {t.table.horse.lost(l.n)}
               </div>
             ))}
           </div>
         )}
 
-        {pub.phase === 'bets' && props.online && props.me && (
+        {pub.phase === 'bets' && who && (
           <div className="pick-panel" style={{ width: '100%' }}>
-            <div className="pick-title">🐎 {t.horse.yourHorse}</div>
+            <div className="pick-title">
+              🐎 {props.online ? t.horse.yourHorse : `${name(who)} — ${t.horse.yourHorse}`}
+            </div>
             <div className="segmented large" style={{ marginTop: 8 }}>
-              {SUIT_LIST.map((s, i) => (
-                <button key={s} aria-pressed={myBet === i} onClick={() => props.act({ a: 'bet', suit: i })} style={{ fontSize: 24, color: i === 1 || i === 2 ? '#e0245e' : undefined }}>
-                  {s}
+              {SUIT_LIST.map((s2, i) => (
+                <button key={s2} aria-pressed={mySuit === i} onClick={() => bet(i)} style={{ fontSize: 24, color: i === 1 || i === 2 ? '#e0245e' : undefined }}>
+                  {s2}
                 </button>
               ))}
             </div>
-          </div>
-        )}
-
-        {pub.phase === 'bets' && (
-          <div className="pick-panel" style={{ width: '100%' }}>
-            <div className="pick-title">🐎 {t.horse.bets}</div>
-            {!props.online && <div className="pick-hint">{t.horse.betsHint}</div>}
-            <div className="pick-grid" style={{ marginTop: props.online ? 8 : 0 }}>
-              {props.players.map((p) => (
-                <button
-                  key={p.id}
-                  className="pick-btn"
-                  disabled={props.online}
-                  style={props.online ? { opacity: 1 } : undefined}
-                  onClick={() => props.act({ a: 'bet', id: p.id, suit: ((pub.bets[p.id] ?? 0) + 1) % 4 })}
-                >
-                  <Avatar name={p.name} color={p.color} />
-                  <span>{p.name}</span>
-                  <span className="n" style={{ fontSize: 22, color: pub.bets[p.id] === 1 || pub.bets[p.id] === 2 ? '#e0245e' : 'var(--text)' }}>
-                    {SUIT_LIST[pub.bets[p.id] ?? 0]}
-                  </span>
+            <div className="pick-title" style={{ marginTop: 12 }}>
+              🪙 {t.table.horse.stake}: {myStake} <small className="small-note">· {t.table.horse.pays}</small>
+            </div>
+            <div className="bet-row" style={{ marginTop: 6 }}>
+              {[0, 10, 25, 50, 100, 250].map((amt) => (
+                <button key={amt} className={`casino-chip${myStake === amt ? ' picked' : ''}`} disabled={amt > myChips} onClick={() => bet(mySuit, amt)}>
+                  {amt || '0'}
                 </button>
               ))}
             </div>
@@ -397,12 +418,12 @@ export function HorseView(props: TableProps) {
               🐎 {t.horse.again}
             </button>
           ) : (
-            <button className="btn btn-primary" onClick={() => props.act({ a: 'start' })} disabled={pub.phase === 'race'}>
+            <button className="btn btn-primary" onClick={() => props.act({ a: 'start' })} disabled={pub.phase === 'race' || !Object.keys(pub.stakes).length}>
               🏁 {pub.phase === 'race' ? t.horse.racing : t.horse.start}
             </button>
           )
         ) : (
-          <p className="hint" style={{ flex: 1 }}>{pub.phase === 'race' ? t.horse.racing : t.online.hostFlips}</p>
+          <p className="hint" style={{ flex: 1 }}>{pub.phase === 'race' ? t.horse.racing : t.table.waitHost}</p>
         )}
       </div>
     </>
@@ -798,17 +819,26 @@ export function TableView(props: TableProps) {
       return <KingsView {...props} />;
     case 'opus':
       return <OpusView {...props} />;
+    case 'roulette':
+      return <RouletteView {...props} pub={props.pub} />;
+    case 'blackjack':
+      return <BlackjackView {...props} pub={props.pub} />;
+    case 'poker':
+      return <PokerView {...props} pub={props.pub} />;
+    case 'ccard':
+      return <CTurnView {...props} pub={props.pub} />;
   }
 }
 
 /* ---------------- one-phone wrapper ---------------- */
 
-const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700, opus: 900 };
+const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700, opus: 900, roulette: 0, blackjack: 0, poker: 0, ccard: 0 };
 
 export function LocalTable({ kind }: { kind: MiniKind }) {
-  const { t, players: real, session, setSession, settings } = useApp();
+  const { t, players: real, session, setSession, settings, chips, setChips } = useApp();
+  const casinoGame = session ? casinoGameOf(session.mode) : undefined;
   const players = useMemo(() => (real.length ? real : [{ id: 'you', name: t.common.you, color: 0 }]), [real, t.common.you]);
-  const [st, setSt] = useState<MiniState>(() => initMini(kind, players, undefined, miniOptions(settings)));
+  const [st, setSt] = useState<MiniState>(() => initMini(kind, players, undefined, { ...miniOptions(settings), chips, casinoGame }));
   const ref = useRef(st);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -822,6 +852,12 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
       if (!res) return;
       ref.current = res.st;
       setSt(res.st);
+      // casino: keep the chip bank and the results leaderboard up to date
+      if ('chips' in res.st.pub && res.st.pub.chips) {
+        const c = res.st.pub.chips;
+        setChips({ ...c });
+        if (sessionRef.current) setSession({ ...sessionRef.current, scores: { ...c } });
+      }
       if (res.drinks.length) {
         let s = sessionRef.current;
         for (const d of res.drinks) if (s && real.some((p) => p.id === d.id)) s = addScore(s, d.id, d.chug ? 5 : d.n);
@@ -845,7 +881,7 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
 
   return (
     <GameShell>
-      <TableView pub={st.pub} players={players} me={null} isHost online={false} act={act} />
+      <TableView pub={st.pub} players={players} me={null} isHost online={false} act={act} localHoles={st.priv.holes} />
       {alert && <DrinkOverlay items={alert} onDone={() => setAlert(null)} />}
     </GameShell>
   );

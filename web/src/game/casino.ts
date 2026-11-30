@@ -3,8 +3,7 @@
  * be unit-tested and later moved online like the table games.
  */
 import type { Player } from './types';
-import { fullDeck, isRed, type PlayingCard } from './engine';
-import { udValue } from './minigames';
+import { fullDeck, isRed, udValue, type PlayingCard } from './engine';
 import { cryptoRng, randInt, type Rng } from './random';
 
 export type CasinoGame = 'updown' | 'redblack' | 'oddeven' | 'highcard';

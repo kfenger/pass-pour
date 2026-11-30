@@ -55,6 +55,9 @@ interface AppValue {
   /** the start-screen mode the player picked (Fest, Christmas, Casino, Børsen) */
   appMode: AppMode;
   setAppMode: (m: AppMode) => void;
+  /** casino chips on this phone, carried over between casino games */
+  chips: Record<string, number>;
+  setChips: (c: Record<string, number>) => void;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -86,6 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [stack, setStack] = useState<Route[]>(initialRoutes);
   const [room, setRoom] = useState<RoomSession | null>(null);
   const [appMode, setAppMode] = useState<AppMode>('fest');
+  const [chips, setChips] = useState<Record<string, number>>({});
   const [dialog, setDialog] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -209,9 +213,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession,
       route: stack[stack.length - 1], push, replace, back, goHome, confirm, toast, drawCtx,
-      room, setRoom, ageOk, setAgeOk, appMode, setAppMode,
+      room, setRoom, ageOk, setAgeOk, appMode, setAppMode, chips, setChips,
     }),
-    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, confirm, toast, drawCtx, room, ageOk, setAgeOk, appMode],
+    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, confirm, toast, drawCtx, room, ageOk, setAgeOk, appMode, chips],
   );
 
   const close = (v: boolean) => {

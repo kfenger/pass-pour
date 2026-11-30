@@ -372,6 +372,10 @@ export function rankValue(c: PlayingCard): number {
   return RANKS.indexOf(c.rank) + 1;
 }
 
+/** Ace-high card value: 2 is lowest (0), Ace is highest (12). */
+const ACE_HIGH = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+export const udValue = (c: PlayingCard) => ACE_HIGH.indexOf(c.rank);
+
 export function isRed(c: PlayingCard): boolean {
   return c.suit === '♥' || c.suit === '♦';
 }

@@ -289,20 +289,20 @@ describe('table games', async () => {
     expect(after.dice[0].holder).not.toBe(after.dice[1].holder);
   });
 
-  it('Horse Race: guests can only bet for themselves; the host runs the race', () => {
+  it('Horse Race (casino): bet chips on a suit; a winning horse pays 4x', () => {
     let st = initMini('horse', players, rng);
-    st = applyMini(st, { a: 'bet', suit: 3 }, 'b', players, o)!.st;
-    expect((st.pub as { bets: Record<string, number> }).bets.b).toBe(3);
-    expect(applyMini(st, { a: 'start' }, 'b', players, o)).toBeNull();
+    st = applyMini(st, { a: 'bet', suit: 3, amount: 100 }, 'b', players, o)!.st;
+    st = applyMini(st, { a: 'bet', suit: 1, amount: 50 }, 'c', players, o)!.st;
+    expect(applyMini(st, { a: 'bet', suit: 1, amount: 5000 }, 'a', players, o)).toBeNull(); // more than you have
+    expect(applyMini(st, { a: 'start' }, 'b', players, o)).toBeNull(); // only the host starts
     st = applyMini(st, { a: 'start' }, 'a', players, { rng, host: true })!.st;
-    let drinks: unknown[] = [];
-    for (let i = 0; i < 60 && (st.pub as { phase: string }).phase === 'race'; i++) {
-      const res = applyMini(st, { a: 'tick' }, HOST, players, o)!;
-      st = res.st;
-      drinks = res.drinks;
-    }
-    expect((st.pub as { phase: string }).phase).toBe('done');
-    expect(drinks.length).toBeGreaterThan(0);
+    const chipsAtStart = (st.pub as { chips: Record<string, number> }).chips;
+    expect(chipsAtStart.b).toBe(900);
+    for (let i = 0; i < 60 && (st.pub as { phase: string }).phase === 'race'; i++) st = applyMini(st, { a: 'tick' }, HOST, players, o)!.st;
+    const pub = st.pub as { phase: string; winner: number; chips: Record<string, number>; payouts: Record<string, number> };
+    expect(pub.phase).toBe('done');
+    const bWon = pub.winner === 3;
+    expect(pub.chips.b).toBe(bWon ? 900 + 400 : 900);
     expect(validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
   });
 
@@ -418,5 +418,111 @@ describe('børsen', async () => {
     expect(B.validBorsenAction({ a: 'reveal' })).toBeNull();
     expect(B.validBorsenAction({ a: 'trade', stock: 'HACK', qty: 1 })).toBeNull();
     expect(B.validBorsenAction({ a: 'trade', stock: 'NORD', qty: 3 })).toEqual({ a: 'trade', stock: 'NORD', qty: 3 });
+  });
+});
+
+describe('casino tables', async () => {
+  const C = await import('../src/game/casinoGames');
+  const M = await import('../src/game/minigames');
+  const rng = seeded(21);
+  const card = (r: string, su = '♠') => ({ rank: r, suit: su }) as never;
+
+  it('poker hand ranking', () => {
+    const rank = (cs: string[]) => C.bestHand(cs.map((c) => card(c.slice(0, -1), c.slice(-1))));
+    expect(rank(['A♠', 'K♠', 'Q♠', 'J♠', '10♠', '2♥', '3♦'])[0]).toBe(8); // royal / straight flush
+    expect(rank(['9♠', '9♥', '9♦', '9♣', '2♠', '3♥', '4♦'])[0]).toBe(7);
+    expect(rank(['9♠', '9♥', '9♦', '4♣', '4♠', '3♥', '2♦'])[0]).toBe(6);
+    expect(rank(['A♥', '2♠', '3♦', '4♣', '5♠', 'K♥', 'Q♦'])).toEqual([4, 5]); // wheel straight
+    expect(C.compareRank(rank(['A♠', 'A♥', 'K♦', 'Q♣', 'J♠', '2♥', '3♦']), rank(['A♦', 'A♣', 'K♠', 'Q♥', '10♠', '2♣', '3♣']))).toBeGreaterThan(0); // kicker
+  });
+
+  it('side pots: an all-in player only wins what they could match', () => {
+    // a all-in for 100, b and c put in 300 each; a has the best hand, b beats c
+    const strength: Record<string, number[]> = { a: [9], b: [5], c: [1] };
+    const won = C.settlePots(['a', 'b', 'c'], { a: 100, b: 300, c: 300 }, new Set(), (id) => strength[id]);
+    expect(won).toEqual({ a: 300, b: 400 });
+    // a folded player's chips go to the winner
+    expect(C.settlePots(['a', 'b'], { a: 50, b: 50 }, new Set(['a']), () => [1])).toEqual({ b: 100 });
+  });
+
+  it('roulette pays the right odds and zero loses outside bets', () => {
+    expect(C.rouletteReturn({ t: 'num', n: 17, amt: 10 }, 17)).toBe(360);
+    expect(C.rouletteReturn({ t: 'red', amt: 10 }, 1)).toBe(20);
+    expect(C.rouletteReturn({ t: 'red', amt: 10 }, 0)).toBe(0);
+    expect(C.rouletteReturn({ t: 'd2', amt: 10 }, 20)).toBe(30);
+    let st = M.initMini('roulette', players, rng);
+    st = M.applyMini(st, { a: 'rbet', t: 'red', amt: 100 }, 'a', players, { rng })!.st;
+    expect(M.applyMini(st, { a: 'rspin' }, 'b', players, { rng })).toBeNull(); // only the host spins
+    st = M.applyMini(st, { a: 'rspin' }, 'a', players, { rng, host: true })!.st;
+    const pub = st.pub as { result: number; chips: Record<string, number> };
+    expect(pub.chips.a).toBe(pub.result !== 0 && C.RED_NUMBERS.has(pub.result) ? 1100 : 900);
+  });
+
+  it('blackjack: bets, turns, dealer to 17, payouts', () => {
+    let st = M.initMini('blackjack', players, rng);
+    st = M.applyMini(st, { a: 'bjbet', amt: 100 }, 'a', players, { rng })!.st;
+    st = M.applyMini(st, { a: 'bjbet', amt: 50 }, 'b', players, { rng })!.st;
+    st = M.applyMini(st, { a: 'bjdeal' }, 'c', players, { rng, host: true })!.st;
+    for (let i = 0; i < 20; i++) {
+      const pub = st.pub as { phase: string; order: string[]; turn: number };
+      if (pub.phase !== 'play') break;
+      const id = pub.order[pub.turn];
+      const other = players.find((p) => p.id !== id)!.id;
+      expect(M.applyMini(st, { a: 'stand' }, other, players, { rng })).toBeNull(); // not your turn
+      st = M.applyMini(st, { a: 'stand' }, id, players, { rng })!.st;
+    }
+    const pub = st.pub as unknown as { phase: string; dealer: never[]; hands: Record<string, { result: string; payout: number }>; chips: Record<string, number> };
+    expect(pub.phase).toBe('done');
+    expect(C.bjValue(pub.dealer).total).toBeGreaterThanOrEqual(17);
+    expect(pub.chips.a).toBe(900 + pub.hands.a.payout);
+    expect(M.validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+  });
+
+  it('poker: a full hand keeps chips constant and only the actor may act', () => {
+    let st = M.initMini('poker', players, rng);
+    st = M.applyMini(st, { a: 'pdeal' }, 'a', players, { rng, host: true })!.st;
+    expect(JSON.stringify(st.pub)).not.toMatch(/holes/);
+    for (let i = 0; i < 60; i++) {
+      const pub = st.pub as { phase: string; order: string[]; toAct: number; currentBet: number; seats: Record<string, { bet: number }> };
+      if (pub.phase === 'showdown') break;
+      const id = pub.order[pub.toAct];
+      const other = pub.order.find((x) => x !== id)!;
+      expect(M.applyMini(st, { a: 'check' }, other, players, { rng })).toBeNull();
+      const toCall = pub.currentBet - pub.seats[id].bet;
+      st = M.applyMini(st, toCall > 0 ? { a: 'call' } : { a: 'check' }, id, players, { rng })!.st;
+    }
+    const pub = st.pub as { phase: string; board: unknown[]; chips: Record<string, number>; winners: unknown[] };
+    expect(pub.phase).toBe('showdown');
+    expect(pub.board).toHaveLength(5);
+    expect(Object.values(pub.chips).reduce((a, b) => a + b, 0)).toBe(3000);
+    expect(pub.winners.length).toBeGreaterThan(0);
+    expect(M.validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+  });
+
+  it('poker: everyone folds to a raise → raiser wins the blinds', () => {
+    let st = M.initMini('poker', players, rng);
+    st = M.applyMini(st, { a: 'pdeal' }, 'a', players, { rng, host: true })!.st;
+    const first = (st.pub as { order: string[]; toAct: number }).order[(st.pub as { toAct: number }).toAct];
+    st = M.applyMini(st, { a: 'raise', to: 60 }, first, players, { rng })!.st;
+    for (let i = 0; i < 3; i++) {
+      const pub = st.pub as { phase: string; order: string[]; toAct: number };
+      if (pub.phase === 'showdown') break;
+      st = M.applyMini(st, { a: 'fold' }, pub.order[pub.toAct], players, { rng })!.st;
+    }
+    const pub = st.pub as { winners: { id: string; amount: number; cat: number }[]; chips: Record<string, number> };
+    expect(pub.winners).toEqual([{ id: first, amount: 90, cat: -1 }]);
+    expect(Object.values(pub.chips).reduce((a, b) => a + b, 0)).toBe(3000);
+  });
+
+  it('turn games online: only the player whose turn it is can bet', () => {
+    let st = M.initMini('ccard', players, rng, { casinoGame: 'redblack' });
+    const turn = M.turnPlayer(st.pub, players)!;
+    const other = players.find((p) => p.id !== turn.id)!;
+    expect(M.applyMini(st, { a: 'cc', move: { a: 'bet', amount: 50 } }, other.id, players, { rng })).toBeNull();
+    st = M.applyMini(st, { a: 'cc', move: { a: 'bet', amount: 50 } }, turn.id, players, { rng })!.st;
+    expect((st.pub as { bet: number }).bet).toBeGreaterThan(0);
+    expect(M.validAction({ a: 'rspin' })).toBeNull(); // host-only moves can't come from phones
+    expect(M.validAction({ a: 'pdeal' })).toBeNull();
+    expect(M.validAction({ a: 'raise', to: 40 })).toEqual({ a: 'raise', to: 40 });
   });
 });

@@ -155,19 +155,6 @@ const EN: Record<ModeId, GameRules> = {
     ],
     drinks: ['Bottom row = 1 sip, next = 2 … top row = 5 sips.', 'Sips are counted automatically.'],
   },
-  horse: {
-    players: '2+ players',
-    needs: 'Nothing',
-    steps: [
-      ['🐎', 'Everyone bets on a horse: ♠ ♥ ♦ or ♣. Tap a player to change their horse.'],
-      ['🃏', 'Start the race. Every card drawn moves the horse of that suit one step.'],
-      ['🏁', 'The first horse past the finish line wins.'],
-    ],
-    drinks: [
-      'Losers drink 1 sip for every step their horse was behind (max 5).',
-      'Players who bet on the winner give out 5 sips together.',
-    ],
-  },
   dice: {
     players: '3+ players, sitting in a circle',
     needs: 'Nothing — the app rolls two dice',
@@ -270,6 +257,51 @@ const EN: Record<ModeId, GameRules> = {
       ['👉', 'Everyone points at who fits best.'],
     ],
     drinks: ['1 sip for every finger pointing at you.'],
+  },
+  horse: {
+    players: '1+ players — best together, each on their own phone',
+    needs: 'Nothing — chips are virtual',
+    steps: [
+      ['🐎', 'Pick a horse (♠ ♥ ♦ ♣) and how many chips to bet.'],
+      ['🏁', 'The host starts the race. Every card drawn moves the horse of that suit one step.'],
+      ['🏆', 'The first horse past the finish line wins.'],
+    ],
+    drinks: ['A winning horse pays 4× your stake.', 'Bets on the other horses are lost.'],
+  },
+  'c-roulette': {
+    players: '1+ players — everyone bets at the same time on their own phone',
+    needs: 'Nothing — chips are virtual',
+    steps: [
+      ['🪙', 'Pick a chip size and tap where to bet: a number, red/black, odd/even, 1–18/19–36 or a dozen.'],
+      ['🎡', 'When everyone is ready, the host spins the wheel (European, one zero).'],
+      ['💰', 'Winning bets are paid out straight away.'],
+    ],
+    drinks: ['Number: pays 35:1.', 'Dozen: pays 2:1.', 'Red/black, odd/even, 1–18/19–36: pays 1:1.', '0 loses every bet except a bet on 0.'],
+  },
+  'c-blackjack': {
+    players: '1–7 players against the dealer (the app)',
+    needs: 'Nothing — chips are virtual',
+    steps: [
+      ['🪙', 'Everyone places a bet on their own phone, then the host deals.'],
+      ['🂡', 'Get closer to 21 than the dealer without going over. Picture cards are 10, an Ace is 1 or 11.'],
+      ['👆', 'On your turn: Hit (another card), Stand, or Double (double the bet, exactly one more card).'],
+      ['🤵', 'The dealer draws until 17 or more.'],
+    ],
+    drinks: ['Win: paid 1:1.', 'Blackjack (Ace + 10-card): paid 3:2.', 'Same total as the dealer: you get your bet back.', 'Over 21 or under the dealer: you lose your bet.'],
+  },
+  'c-poker': {
+    players: '2–10 players, each on their own phone',
+    needs: 'Nothing — chips are virtual',
+    steps: [
+      ['🂠', 'Everyone gets two secret cards — only you see yours, on your own phone.'],
+      ['🪙', 'Blinds 10/20 start the pot. Betting goes around: fold, check, call or raise.'],
+      ['🃏', 'Five shared cards come out in three steps: the flop (3), the turn (1) and the river (1).'],
+      ['🏆', 'The best five-card hand at the showdown wins the pot — or the last player left when everyone else folds.'],
+    ],
+    drinks: [
+      'Hands from best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.',
+      'All-in players can only win what they put in; the rest goes to a side pot.',
+    ],
   },
   'c-updown': {
     players: '1+ players',
@@ -477,16 +509,6 @@ const NO: Record<ModeId, GameRules> = {
     ],
     drinks: ['Nederste rad = 1 slurk, neste = 2 … øverste = 5 slurker.', 'Slurkene telles automatisk.'],
   },
-  horse: {
-    players: '2+ spillere',
-    needs: 'Ingenting',
-    steps: [
-      ['🐎', 'Alle satser på en hest: ♠ ♥ ♦ eller ♣. Trykk på en spiller for å bytte hest.'],
-      ['🃏', 'Start løpet. Hvert kort som trekkes, flytter hesten i samme sort ett steg.'],
-      ['🏁', 'Første hest over målstreken vinner.'],
-    ],
-    drinks: ['Taperne drikker 1 slurk per steg hesten deres lå bak (maks 5).', 'De som satset på vinneren, deler ut 5 slurker sammen.'],
-  },
   dice: {
     players: '3+ spillere i en ring',
     needs: 'Ingenting — appen kaster to terninger',
@@ -589,6 +611,51 @@ const NO: Record<ModeId, GameRules> = {
       ['👉', 'Alle peker på den som passer best.'],
     ],
     drinks: ['1 slurk for hver finger som peker på deg.'],
+  },
+  horse: {
+    players: '1+ spillere — best sammen, hver på sin mobil',
+    needs: 'Ingenting — sjetongene er virtuelle',
+    steps: [
+      ['🐎', 'Velg en hest (♠ ♥ ♦ ♣) og hvor mange sjetonger du satser.'],
+      ['🏁', 'Verten starter løpet. Hvert kort som trekkes, flytter hesten i samme sort ett steg.'],
+      ['🏆', 'Første hest over målstreken vinner.'],
+    ],
+    drinks: ['Vinnerhesten betaler 4× innsatsen.', 'Innsatser på de andre hestene er tapt.'],
+  },
+  'c-roulette': {
+    players: '1+ spillere — alle satser samtidig på sin egen mobil',
+    needs: 'Ingenting — sjetongene er virtuelle',
+    steps: [
+      ['🪙', 'Velg sjetongstørrelse og trykk der du vil satse: et tall, rødt/svart, odde/par, 1–18/19–36 eller et dusin.'],
+      ['🎡', 'Når alle er klare, spinner verten hjulet (europeisk, én null).'],
+      ['💰', 'Vinnende innsatser betales ut med en gang.'],
+    ],
+    drinks: ['Tall: betaler 35:1.', 'Dusin: betaler 2:1.', 'Rødt/svart, odde/par, 1–18/19–36: betaler 1:1.', '0 taper alle innsatser unntatt innsats på 0.'],
+  },
+  'c-blackjack': {
+    players: '1–7 spillere mot dealeren (appen)',
+    needs: 'Ingenting — sjetongene er virtuelle',
+    steps: [
+      ['🪙', 'Alle satser på sin egen mobil, så deler verten ut.'],
+      ['🂡', 'Kom nærmere 21 enn dealeren uten å gå over. Bildekort er 10, ess er 1 eller 11.'],
+      ['👆', 'På din tur: Trekk (ett kort til), Stå, eller Doble (dobbel innsats, nøyaktig ett kort til).'],
+      ['🤵', 'Dealeren trekker til 17 eller mer.'],
+    ],
+    drinks: ['Seier: betales 1:1.', 'Blackjack (ess + tierkort): betales 3:2.', 'Samme sum som dealeren: du får innsatsen tilbake.', 'Over 21 eller under dealeren: du taper innsatsen.'],
+  },
+  'c-poker': {
+    players: '2–10 spillere, hver på sin mobil',
+    needs: 'Ingenting — sjetongene er virtuelle',
+    steps: [
+      ['🂠', 'Alle får to hemmelige kort — bare du ser dine, på din egen mobil.'],
+      ['🪙', 'Blinds 10/20 starter potten. Satsingen går rundt: kast, sjekk, syn eller høy.'],
+      ['🃏', 'Fem felles kort kommer i tre steg: floppen (3), turn (1) og river (1).'],
+      ['🏆', 'Beste femkortshånd på showdown vinner potten — eller sistemann igjen når alle andre har kastet.'],
+    ],
+    drinks: [
+      'Hender fra best til dårligst: straight flush, fire like, hus, flush, straight, tre like, to par, par, høyeste kort.',
+      'All in-spillere kan bare vinne det de selv har satset; resten går til en sidepott.',
+    ],
   },
   'c-updown': {
     players: '1+ spillere',

@@ -8,8 +8,6 @@ import { BombGame, SpinGame } from './screens/SpecialGames';
 import { AgeGate, CustomCards, SettingsScreen, Summary } from './screens/Misc';
 import { OnlineStart, RoomScreen } from './screens/Online';
 import { LocalTable } from './screens/TableGames';
-import { CasinoTable } from './screens/Casino';
-import { isCasino } from './game/modes';
 import { MINI_OF } from './game/minigames';
 import { Classics } from './screens/Misc';
 
@@ -19,10 +17,6 @@ function Play() {
     if (!session) goHome();
   }, [session, goHome]);
   if (!session) return null;
-  if (isCasino(session.mode)) {
-    const game = ({ 'c-updown': 'updown', 'c-highcard': 'highcard', 'c-redblack': 'redblack', 'c-oddeven': 'oddeven' } as const)[session.mode as 'c-updown'];
-    return <CasinoTable key={session.startedAt} game={game} />;
-  }
   const mini = MINI_OF[session.mode];
   if (mini) return <LocalTable key={session.startedAt} kind={mini} />;
   switch (session.mode) {

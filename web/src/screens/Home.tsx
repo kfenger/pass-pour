@@ -93,7 +93,7 @@ export function Home() {
 
       {appMode === 'casino' && <div className="banner casino-banner">🪙 {t.casino.intro}</div>}
 
-      {onlineAvailable() && (appMode === 'fest' || appMode === 'borsen') && (
+      {onlineAvailable() && (appMode === 'fest' || appMode === 'borsen' || appMode === 'casino') && (
         <>
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">

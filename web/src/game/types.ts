@@ -26,6 +26,9 @@ export type ModeId =
   | 'jul-never'
   | 'jul-likely'
   // Casino (chips)
+  | 'c-roulette'
+  | 'c-blackjack'
+  | 'c-poker'
   | 'c-updown'
   | 'c-highcard'
   | 'c-redblack'

@@ -12,9 +12,9 @@ shows the rules and mechanics that belong to it.
 
 | Mode | What it is |
 | --- | --- |
-| 🎉 **Fest** | The general party / drinking mode: Snusboksen, Party Mix, Drink If…, Never Have I Ever, Most Likely To, Would You Rather, Truth or Dare, **Up or Down**, **Opus**, Back to Back, Hot Seat, The Bomb, Ring of Fire, Ride the Bus, Horse Race, Three Man, Spin the Bottle, House Rules, plus a rulebook for real-world classics. Penalty size (mild / normal / double) for the party cards. |
+| 🎉 **Fest** | The general party / drinking mode: Snusboksen, Party Mix, Drink If…, Never Have I Ever, Most Likely To, Would You Rather, Truth or Dare, **Up or Down**, **Opus**, Back to Back, Hot Seat, The Bomb, Ring of Fire, Ride the Bus, Three Man, Spin the Bottle, House Rules, plus a rulebook for real-world classics. Penalty size (mild / normal / double) for the party cards. |
 | 🎄 **Julebord** | Christmas Party: Christmas Mix (challenges, quiz, Santa’s penalty, gifts you can keep and use, Christmas chaos every 7th card), Christmas Quiz, Never Have I Ever: Christmas, Most Likely: Christmas. Snowy theme. |
-| 🎰 **Casino** | Virtual chips only (never real money): Higher or Lower, High Card (pot), Red or Black, Odd or Even (Lucky Seven pays triple), Double or Nothing after a win, random Jackpot / Double Down / Lucky Seven / Bust / House Rule events, final leaderboard with optional party penalties. |
+| 🎰 **Casino** | Virtual chips only (never real money), every table playable online (each phone bets for itself) or on one shared phone: **Roulette** (European wheel, numbers / colours / dozens / odd-even), **Blackjack** (dealer stands on 17, blackjack pays 3:2, double down), **Texas Hold'em Poker** (blinds 10/20, side pots, hole cards end-to-end encrypted to each phone), **Horse Race** (bet chips on a suit, winner pays 4×), High Card, Higher or Lower, Red or Black, Odd or Even. One shared chip bank across all tables, rebuy when you run dry, host deals/spins, leaderboard. |
 | 📈 **Børsen** | Stock-market bluffing for 3–10 players: the market on a TV/laptop, everyone trades on their own phone. Secret insider tips and false rumours, a hidden Insider each round, trading timer, crash / profit / fooled / caught-insider / bankrupt / winner penalties — all adjustable within sensible limits. |
 
 Game details worth knowing:

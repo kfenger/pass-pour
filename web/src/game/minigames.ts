@@ -12,10 +12,15 @@
  * room host deliberately acting for a player who left their phone.
  */
 import type { ModeId, Player } from './types';
-import { fullDeck, rankValue, type PlayingCard } from './engine';
+import { fullDeck, rankValue, udValue, type PlayingCard } from './engine';
 import { cryptoRng, randInt, type Rng } from './random';
+import type { CasinoGame } from './casino';
+import {
+  CHIP_START, REBUY, applyCasino, bankFor, casinoTurn, initCasinoMini, validCasinoMove, validCasinoPub,
+  type CasinoKind, type CasinoMove, type CasinoPub,
+} from './casinoGames';
 
-export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings' | 'opus';
+export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings' | 'opus' | CasinoKind;
 
 export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   dice: 'dice',
@@ -24,7 +29,18 @@ export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   'higher-lower': 'hl',
   kings: 'kings',
   opus: 'opus',
+  'c-roulette': 'roulette',
+  'c-blackjack': 'blackjack',
+  'c-poker': 'poker',
+  'c-updown': 'ccard',
+  'c-redblack': 'ccard',
+  'c-oddeven': 'ccard',
+  'c-highcard': 'ccard',
 };
+
+export const CASINO_KINDS = new Set<MiniKind>(['roulette', 'blackjack', 'poker', 'ccard', 'horse']);
+const CASINO_GAME: Partial<Record<ModeId, CasinoGame>> = { 'c-updown': 'updown', 'c-redblack': 'redblack', 'c-oddeven': 'oddeven', 'c-highcard': 'highcard' };
+export const casinoGameOf = (mode: ModeId) => CASINO_GAME[mode];
 
 export const BUS_ROWS = 5;
 export const HORSE_FINISH = 7;
@@ -79,14 +95,23 @@ export interface HorsePub {
   kind: 'horse';
   /** player id → suit index */
   bets: Record<string, number>;
+  /** player id → chips staked (casino) */
+  stakes: Record<string, number>;
+  chips: Record<string, number>;
   pos: number[];
   phase: 'bets' | 'race' | 'done';
   last: PlayingCard | null;
   winner: number | null;
+  /** chips lost per losing player */
   losers: { id: string; n: number }[];
   backers: string[];
+  /** chips paid out per winning player */
+  payouts: Record<string, number>;
   races: number;
 }
+
+/** A winning horse pays 4× the stake (3 to 1). */
+export const HORSE_PAYS = 4;
 /** Up or Down: one prediction per turn; a miss costs one sip per card in the pile. */
 export interface HlPub {
   kind: 'hl';
@@ -155,13 +180,16 @@ export interface OpusPub {
   events: OpusEvent[];
   seq: number;
 }
-export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub;
+export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub | CasinoPub;
 
 export interface MiniPriv {
   deck: PlayingCard[];
   hidden?: PlayingCard[][];
   /** Ring of Fire: the face-down card in each ring slot */
   slots?: PlayingCard[];
+  /** Blackjack: the dealer's hidden card; Poker: everyone's hole cards */
+  hole?: PlayingCard | null;
+  holes?: Record<string, PlayingCard[]>;
 }
 export interface MiniState {
   pub: MiniPub;
@@ -178,6 +206,10 @@ export interface MiniOptions {
   opusDrop?: number;
   /** Opus: number of dice */
   opusDice?: number;
+  /** Casino: everyone's chips carried over from the last casino game */
+  chips?: Record<string, number>;
+  /** Casino: which turn game (Higher or Lower, Red or Black, …) */
+  casinoGame?: CasinoGame;
 }
 
 /** Game options from the player's settings. */
@@ -185,9 +217,7 @@ export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opu
   return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined };
 }
 
-/** Up or Down card value: 2 is lowest, Ace is highest. */
-const UD_ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-export const udValue = (c: PlayingCard) => UD_ORDER.indexOf(c.rank);
+export { udValue } from './engine';
 
 export type MiniAction =
   | { a: 'roll' }
@@ -195,7 +225,7 @@ export type MiniAction =
   | { a: 'flip'; r: number; i: number }
   | { a: 'retry' }
   | { a: 'newRound' }
-  | { a: 'bet'; suit: number; id?: string }
+  | { a: 'bet'; suit: number; id?: string; amount?: number }
   | { a: 'start' }
   | { a: 'tick' }
   | { a: 'newRace' }
@@ -210,7 +240,8 @@ export type MiniAction =
   | { a: 'opusStart' }
   | { a: 'opusTick' }
   | { a: 'opusDrop' }
-  | { a: 'opusReset' };
+  | { a: 'opusReset' }
+  | CasinoMove;
 
 /** Override actor: one shared phone, or the room host acting for an absent player. */
 export const HOST = 'host';
@@ -254,12 +285,20 @@ export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng
     case 'horse':
       return {
         priv,
-        pub: { kind, bets: Object.fromEntries(players.map((p, i) => [p.id, i % 4])), pos: [0, 0, 0, 0], phase: 'bets', last: null, winner: null, losers: [], backers: [], races: 0 },
+        pub: {
+          kind, bets: Object.fromEntries(players.map((p, i) => [p.id, i % 4])), stakes: {}, chips: bankFor(players, opts.chips),
+          pos: [0, 0, 0, 0], phase: 'bets', last: null, winner: null, losers: [], backers: [], payouts: {}, races: 0,
+        },
       };
     case 'hl':
       return { priv, pub: { kind, pile: [deal(priv, rng)], lastPile: [], turn: start(players, rng), result: null, last: null, pen: 0, flips: 0, sameDouble: !!opts.sameDouble } };
     case 'opus':
       return { priv, pub: opusFresh(players, rng, opts) };
+    case 'roulette':
+    case 'blackjack':
+    case 'poker':
+    case 'ccard':
+      return initCasinoMini(kind, players, rng, { chips: opts.chips, game: opts.casinoGame });
     case 'kings':
       priv.slots = fullDeck(rng);
       return { priv, pub: { kind, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, turn: start(players, rng), count: 0, event: null, breaker: null, drawer: null, round: 1 } };
@@ -286,6 +325,11 @@ function opusFresh(players: Player[], rng: Rng, opts: MiniOptions): OpusPub {
 export function turnPlayer(pub: MiniPub, players: Player[]): Player | null {
   if (!players.length) return null;
   switch (pub.kind) {
+    case 'roulette':
+    case 'blackjack':
+    case 'poker':
+    case 'ccard':
+      return casinoTurn(pub, players);
     case 'dice':
       return at(players, pub.pass ? pub.roller + 1 : pub.roller);
     case 'bus':
@@ -316,6 +360,13 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
   const pub = st.pub;
 
   switch (pub.kind) {
+    case 'roulette':
+    case 'blackjack':
+    case 'poker':
+    case 'ccard': {
+      const res = applyCasino({ pub, priv: st.priv }, act as CasinoMove, by, players, { host, override, rng });
+      return res ? { st: { pub: res.pub, priv: res.priv }, drinks } : null;
+    }
     /* ---------------- Three Man ---------------- */
     case 'dice': {
       if (act.a !== 'roll' || n === 0) return null;
@@ -414,19 +465,43 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
 
     /* ---------------- Horse Race ---------------- */
     case 'horse': {
+      const chips = { ...pub.chips };
+      for (const p of players) chips[p.id] ??= CHIP_START;
       if (act.a === 'bet') {
         if (pub.phase !== 'bets' || !Number.isInteger(act.suit) || act.suit < 0 || act.suit > 3) return null;
         const id = override ? act.id : by;
         if (!id || !players.some((p) => p.id === id)) return null;
-        return { st: { priv, pub: { ...pub, bets: { ...pub.bets, [id]: act.suit } } }, drinks };
+        const stakes = { ...pub.stakes };
+        if (act.amount !== undefined) {
+          const amt = Math.floor(act.amount);
+          if (!(amt >= 0) || amt > chips[id]) return null;
+          if (amt > 0) stakes[id] = amt;
+          else delete stakes[id];
+        }
+        return { st: { priv, pub: { ...pub, chips, stakes, bets: { ...pub.bets, [id]: act.suit } } }, drinks };
+      }
+      if (act.a === 'rebuy') {
+        const id = override ? act.id : by;
+        if (!id || pub.phase === 'race' || (chips[id] ?? 0) >= 10) return null;
+        chips[id] = (chips[id] ?? 0) + REBUY;
+        return { st: { priv, pub: { ...pub, chips } }, drinks };
       }
       if (!host) return null; // only the host runs the race
       if (act.a === 'start') {
         if (pub.phase === 'race') return null;
         const bets = { ...pub.bets };
         players.forEach((p, i) => (bets[p.id] ??= i % 4));
+        // stakes leave the players' chips when the race starts
+        const stakes: Record<string, number> = {};
+        for (const [id, amt] of Object.entries(pub.stakes)) {
+          const pay = Math.min(amt, chips[id] ?? 0);
+          if (pay > 0) {
+            stakes[id] = pay;
+            chips[id] -= pay;
+          }
+        }
         priv.deck = fullDeck(rng);
-        return { st: { priv, pub: { ...pub, bets, pos: [0, 0, 0, 0], phase: 'race', last: null, winner: null, losers: [], backers: [], races: pub.races + 1 } }, drinks };
+        return { st: { priv, pub: { ...pub, bets, stakes, chips, pos: [0, 0, 0, 0], phase: 'race', last: null, winner: null, losers: [], backers: [], payouts: {}, races: pub.races + 1 } }, drinks };
       }
       if (act.a === 'tick') {
         if (pub.phase !== 'race') return null;
@@ -437,18 +512,19 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
         if (pos[s] < HORSE_FINISH) return { st: { priv, pub: { ...pub, pos, last: card } }, drinks };
         const losers: { id: string; n: number }[] = [];
         const backers: string[] = [];
-        for (const p of players) {
-          const bet = pub.bets[p.id] ?? 0;
-          if (bet === s) backers.push(p.id);
-          else losers.push({ id: p.id, n: Math.min(5, Math.max(1, HORSE_FINISH - pos[bet])) });
+        const payouts: Record<string, number> = {};
+        for (const [id, stake] of Object.entries(pub.stakes)) {
+          if ((pub.bets[id] ?? 0) === s) {
+            backers.push(id);
+            payouts[id] = stake * HORSE_PAYS;
+            chips[id] = (chips[id] ?? 0) + payouts[id];
+          } else losers.push({ id, n: stake });
         }
-        for (const l of losers) drinks.push({ id: l.id, n: l.n, why: 'horse' });
-        if (!backers.length) for (const p of players) drinks.push({ id: p.id, n: 1, why: 'nobody' });
-        return { st: { priv, pub: { ...pub, pos, last: card, phase: 'done', winner: s, losers, backers } }, drinks };
+        return { st: { priv, pub: { ...pub, chips, pos, last: card, phase: 'done', winner: s, losers, backers, payouts } }, drinks };
       }
       if (act.a === 'newRace') {
         if (pub.phase !== 'done') return null;
-        return { st: { priv, pub: { ...pub, phase: 'bets', pos: [0, 0, 0, 0], last: null, winner: null, losers: [], backers: [] } }, drinks };
+        return { st: { priv, pub: { ...pub, phase: 'bets', stakes: {}, pos: [0, 0, 0, 0], last: null, winner: null, losers: [], backers: [], payouts: {} } }, drinks };
       }
       return null;
     }
@@ -602,6 +678,11 @@ const cardOrNull = (v: unknown) => (v === null ? true : !!card(v));
 export function validMiniPub(v: unknown): MiniPub | null {
   if (!isObj(v)) return null;
   switch (v.kind) {
+    case 'roulette':
+    case 'blackjack':
+    case 'poker':
+    case 'ccard':
+      return validCasinoPub(v);
     case 'dice': {
       const d = v.d;
       const events = v.events;
@@ -643,11 +724,14 @@ export function validMiniPub(v: unknown): MiniPub | null {
       if (!isObj(v.bets) || Object.keys(v.bets).length > 32 || !Object.entries(v.bets).every(([k, s]) => str(k) && int(s, 0, 3))) return null;
       if (!Array.isArray(v.pos) || v.pos.length !== 4 || !v.pos.every((p) => int(p, 0, HORSE_FINISH))) return null;
       if (!['bets', 'race', 'done'].includes(v.phase as string) || !cardOrNull(v.last) || !(v.winner === null || int(v.winner, 0, 3))) return null;
-      if (!Array.isArray(v.losers) || v.losers.length > 32 || !v.losers.every((l) => isObj(l) && str(l.id) && int(l.n, 0, 10))) return null;
+      if (!Array.isArray(v.losers) || v.losers.length > 32 || !v.losers.every((l) => isObj(l) && str(l.id) && int(l.n, 0, 1e9))) return null;
       if (!Array.isArray(v.backers) || v.backers.length > 32 || !v.backers.every((b) => str(b)) || !int(v.races, 0, 1e7)) return null;
+      const chipMap = (m: unknown) => isObj(m) && Object.keys(m).length <= 32 && Object.entries(m).every(([k, n]) => str(k) && int(n, 0, 1e10));
+      if (!chipMap(v.stakes) || !chipMap(v.chips) || !chipMap(v.payouts)) return null;
       return {
-        kind: 'horse', bets: v.bets as Record<string, number>, pos: v.pos as number[], phase: v.phase as HorsePub['phase'], last: v.last as PlayingCard | null,
-        winner: v.winner as number | null, losers: v.losers as { id: string; n: number }[], backers: v.backers as string[], races: v.races as number,
+        kind: 'horse', bets: v.bets as Record<string, number>, stakes: v.stakes as Record<string, number>, chips: v.chips as Record<string, number>,
+        pos: v.pos as number[], phase: v.phase as HorsePub['phase'], last: v.last as PlayingCard | null, winner: v.winner as number | null,
+        losers: v.losers as { id: string; n: number }[], backers: v.backers as string[], payouts: v.payouts as Record<string, number>, races: v.races as number,
       };
     }
     case 'hl': {
@@ -714,7 +798,7 @@ export function validAction(v: unknown): MiniAction | null {
     case 'flip':
       return int(v.r, 0, 4) && int(v.i, 0, 4) ? { a: 'flip', r: v.r as number, i: v.i as number } : null;
     case 'bet':
-      return int(v.suit, 0, 3) ? { a: 'bet', suit: v.suit as number } : null;
+      return int(v.suit, 0, 3) && (v.amount === undefined || int(v.amount, 0, 1e9)) ? { a: 'bet', suit: v.suit as number, ...(v.amount !== undefined ? { amount: v.amount as number } : {}) } : null;
     case 'guess':
       return v.dir === 'up' || v.dir === 'down' ? { a: 'guess', dir: v.dir } : null;
     case 'draw':
@@ -726,7 +810,9 @@ export function validAction(v: unknown): MiniAction | null {
       return int(v.die, 0, 1) ? { a: v.a, die: v.die as number } : null;
     case 'opusGive':
       return int(v.die, 0, 1) && str(v.id) ? { a: 'opusGive', die: v.die as number, id: v.id as string } : null;
+    case 'rebuy':
+      return { a: 'rebuy' };
     default:
-      return null; // start / tick / newRace are host-only
+      return validCasinoMove(v); // start / tick / newRace are host-only
   }
 }

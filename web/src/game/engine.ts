@@ -149,7 +149,6 @@ const gens: Record<string, Gen> = {
 const MIX_WEIGHTS: [string, number][] = [
   ['drink-if', 15],
   ['never', 12],
-  ['who', 13],
   ['most-likely', 8],
   ['wyr', 9],
   ['challenge', 24],

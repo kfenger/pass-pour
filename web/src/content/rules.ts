@@ -135,13 +135,14 @@ const EN: Record<ModeId, GameRules> = {
   },
   kings: {
     players: '3+ players',
-    needs: 'An empty glass in the middle (the King’s Cup)',
+    needs: 'An empty glass in the middle (the King’s Cup) — with real cards, lay them in an unbroken ring around it',
     steps: [
-      ['🃏', 'Take turns drawing a card.'],
+      ['🃏', 'Take turns drawing a card from the ring.'],
       ['📖', 'Every card has a rule — the app shows it.'],
       ['👑', 'Draw a King? Pour some of your drink into the King’s Cup.'],
+      ['⭕', 'Break the ring (leave a gap between cards) and you drink the King’s Cup. Tap “I broke the ring”.'],
     ],
-    drinks: ['The person who draws the 4th King drinks the King’s Cup.', 'Each card says who drinks.'],
+    drinks: ['The person who draws the 4th King drinks the King’s Cup.', 'Whoever breaks the ring drinks the King’s Cup.', 'Each card says who drinks.'],
   },
   bus: {
     players: '1+ players, one at a time',
@@ -327,13 +328,14 @@ const NO: Record<ModeId, GameRules> = {
   },
   kings: {
     players: '3+ spillere',
-    needs: 'Et tomt glass i midten (kongens beger)',
+    needs: 'Et tomt glass i midten (kongens beger) — med ekte kort legger dere dem i en hel ring rundt det',
     steps: [
-      ['🃏', 'Trekk et kort hver etter tur.'],
+      ['🃏', 'Trekk et kort fra ringen hver etter tur.'],
       ['📖', 'Hvert kort har en regel — appen viser den.'],
       ['👑', 'Trekker du en konge? Hell litt av drikken din i kongens beger.'],
+      ['⭕', 'Bryter du ringen (det blir et hull mellom kortene), drikker du kongens beger. Trykk «Jeg brøt ringen».'],
     ],
-    drinks: ['Den som trekker den 4. kongen, drikker kongens beger.', 'Hvert kort sier hvem som drikker.'],
+    drinks: ['Den som trekker den 4. kongen, drikker kongens beger.', 'Den som bryter ringen, drikker kongens beger.', 'Hvert kort sier hvem som drikker.'],
   },
   bus: {
     players: '1+ spillere, én om gangen',

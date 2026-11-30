@@ -160,3 +160,67 @@ describe('new games', () => {
     for (const lang of ['en', 'no'] as const) for (const m of MODES) expect(RULES[lang][m.id].steps.length).toBeGreaterThan(0);
   });
 });
+
+describe('table games', async () => {
+  const { applyMini, initMini, HOST, validMiniPub, validAction } = await import('../src/game/minigames');
+  const rng = seeded(7);
+
+  it('Three Man: only the roller may roll, and 7 makes the left player drink', () => {
+    let st = initMini('dice', players, rng);
+    expect(applyMini(st, { a: 'roll' }, 'b', players, rng)).toBeNull(); // not Ola's turn
+    for (let i = 0; i < 200; i++) {
+      const res = applyMini(st, { a: 'roll' }, HOST, players, rng)!;
+      const [d1, d2] = (res.st.pub as { d: number[] }).d;
+      const roller = (res.st.pub as { roller: number }).roller;
+      if (d1 + d2 === 7) expect(res.drinks).toContainEqual({ id: players[(roller + 1) % 3].id, n: 1, why: 'seven' });
+      st = res.st;
+    }
+  });
+
+  it('Ride the Bus: face cards bust you, hidden cards stay private', () => {
+    let st = initMini('bus', players, rng);
+    expect(JSON.stringify(st.pub)).not.toMatch(/rank/); // nothing revealed yet
+    let busts = 0;
+    for (let i = 0; i < 100; i++) {
+      const pub = st.pub as { status: string; row: number };
+      const res = pub.status === 'bust' ? applyMini(st, { a: 'retry' }, 'a', players, rng) : pub.status === 'off' ? applyMini(st, { a: 'nextRider' }, HOST, players, rng) : applyMini(st, { a: 'flip', r: pub.row, i: 0 }, HOST, players, rng);
+      if (!res) break;
+      if (res.drinks.length) busts++;
+      st = res.st;
+    }
+    expect(busts).toBeGreaterThan(0);
+  });
+
+  it('Horse Race: guests can only bet for themselves; the host runs the race', () => {
+    let st = initMini('horse', players, rng);
+    st = applyMini(st, { a: 'bet', suit: 3 }, 'b', players, rng)!.st;
+    expect((st.pub as { bets: Record<string, number> }).bets.b).toBe(3);
+    expect(applyMini(st, { a: 'start' }, 'b', players, rng)).toBeNull();
+    st = applyMini(st, { a: 'start' }, HOST, players, rng)!.st;
+    let drinks: unknown[] = [];
+    for (let i = 0; i < 60 && (st.pub as { phase: string }).phase === 'race'; i++) {
+      const res = applyMini(st, { a: 'tick' }, HOST, players, rng)!;
+      st = res.st;
+      drinks = res.drinks;
+    }
+    expect((st.pub as { phase: string }).phase).toBe('done');
+    expect(drinks.length).toBeGreaterThan(0);
+    expect(validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+  });
+
+  it('Ring of Fire: breaking the ring makes that player drink the cup', () => {
+    let st = initMini('kings', players, rng);
+    st = applyMini(st, { a: 'draw' }, 'a', players, rng)!.st;
+    expect((st.pub as { left: number }).left).toBe(51);
+    const res = applyMini(st, { a: 'broke' }, 'c', players, rng)!;
+    expect(res.drinks).toEqual([{ id: 'c', n: 1, chug: true, why: 'ring' }]);
+  });
+
+  it('rejects host-only or malformed actions from guests', () => {
+    expect(validAction({ a: 'start' })).toBeNull();
+    expect(validAction({ a: 'tick' })).toBeNull();
+    expect(validAction({ a: 'flip', r: 9, i: 0 })).toBeNull();
+    expect(validAction({ a: 'bet', suit: 2 })).toEqual({ a: 'bet', suit: 2 });
+    expect(validMiniPub({ kind: 'bus', up: [] })).toBeNull();
+  });
+});

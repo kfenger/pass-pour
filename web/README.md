@@ -21,8 +21,14 @@ the phone (beer pong, flip cup, the thumb game, Thunderstruck, Buzz, 21 …).
   and the Bomb, Bussruten, Hesteløpet, Terningen and Higher or Lower count
   sips by themselves. Other games have no scoreboard.
 - **Two ways to play:** pass one phone around, or **online rooms** where
-  everyone joins on their own phone (QR code / link / 6‑letter code) and votes
-  on their own phone in Most Likely To and Would You Rather.
+  everyone joins on their own phone (QR code / link / 6‑letter code). Online,
+  everyone votes in Most Likely To and Would You Rather, bets on their own
+  horse, rolls the dice / flips their own bus cards / draws from the ring when
+  it's their turn, and whoever has to drink gets a big "DRINK!" on their own
+  phone. The host's phone runs the rules and keeps the deck hidden.
+- **Animations:** cards are dealt out and flipped, dice tumble, horses gallop,
+  a glass drains when someone has to drink, confetti for winners, a shake for
+  losers — short and never in the way.
 - **3 intensity levels:** Chill, Party, Spicy 18+ (needs an extra confirmation).
 - **Sips for 18+**, or **alcohol‑free mode** where every sip becomes a point.
 - Results screen, active "virus" rules, water‑break reminders, resume a game

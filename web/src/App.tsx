@@ -4,10 +4,11 @@ import { Home } from './screens/Home';
 import { Players } from './screens/Players';
 import { Setup } from './screens/Setup';
 import { CardGame } from './screens/CardGame';
-import { BombGame, HigherLowerGame, KingsGame, SpinGame } from './screens/SpecialGames';
+import { BombGame, SpinGame } from './screens/SpecialGames';
 import { AgeGate, CustomCards, SettingsScreen, Summary } from './screens/Misc';
 import { OnlineStart, RoomScreen } from './screens/Online';
-import { BusGame, DiceGame, HorseGame } from './screens/MoreGames';
+import { LocalTable } from './screens/TableGames';
+import { MINI_OF } from './game/minigames';
 import { Classics } from './screens/Misc';
 
 function Play() {
@@ -16,21 +17,13 @@ function Play() {
     if (!session) goHome();
   }, [session, goHome]);
   if (!session) return null;
+  const mini = MINI_OF[session.mode];
+  if (mini) return <LocalTable key={session.startedAt} kind={mini} />;
   switch (session.mode) {
     case 'bomb':
       return <BombGame />;
-    case 'kings':
-      return <KingsGame />;
-    case 'higher-lower':
-      return <HigherLowerGame />;
     case 'spin':
       return <SpinGame />;
-    case 'bus':
-      return <BusGame />;
-    case 'horse':
-      return <HorseGame />;
-    case 'dice':
-      return <DiceGame />;
     default:
       return <CardGame />;
   }

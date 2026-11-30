@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import qrcode from 'qrcode-generator';
 import { useApp } from '../app-context';
 import { MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
@@ -9,6 +9,8 @@ import { loadOnlineName, saveOnlineName } from '../store';
 import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
 import { onlineAvailable } from '../online/transport';
 import { CardView } from '../ui/CardView';
+import { TableView } from './TableGames';
+import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
 import { Close, Copy, Share, Trophy } from '../ui/icons';
 import { sfx } from '../feedback';
@@ -191,7 +193,44 @@ export function RoomScreen() {
     );
   }
 
-  return st.phase === 'lobby' ? <Lobby room={room} snap={snap} onLeave={leave} /> : <OnlineGame room={room} snap={snap} onLeave={leave} />;
+  return (
+    <>
+      {st.phase === 'lobby' ? <Lobby room={room} snap={snap} onLeave={leave} /> : <OnlineGame room={room} snap={snap} onLeave={leave} />}
+      <AlertWatcher snap={snap} />
+    </>
+  );
+}
+
+/**
+ * Watches the room's drink alerts. If it's you, your phone shows a big
+ * "DRINK!" overlay and vibrates; otherwise you get a small note.
+ */
+function AlertWatcher({ snap }: { snap: RoomSnapshot }) {
+  const { t, toast } = useApp();
+  const st = snap.state!;
+  const seen = useRef<number | null>(null);
+  const [mine, setMine] = useState<DrinkItem[] | null>(null);
+  useEffect(() => {
+    const alerts = st.alerts;
+    const max = alerts.reduce((m, a) => Math.max(m, a.seq), 0);
+    if (seen.current === null) {
+      seen.current = max; // don't replay old alerts when joining
+      return;
+    }
+    const fresh = alerts.filter((a) => a.seq > (seen.current ?? 0));
+    if (!fresh.length) return;
+    seen.current = max;
+    const name = (id: string) => st.players.find((p) => p.id === id)?.name ?? '';
+    const forMe = fresh.filter((a) => a.id === snap.myId);
+    const others = fresh.filter((a) => a.id !== snap.myId);
+    // let the game's own animation play first
+    const id = setTimeout(() => {
+      if (forMe.length) setMine([{ name: name(snap.myId), n: forMe.reduce((s, a) => s + a.n, 0), chug: forMe.some((a) => a.chug) }]);
+      else if (others.length) toast(`🍺 ${others.map((a) => `${name(a.id)} ${a.chug ? t.fx.chugShort : t.penalty(st.drink, a.n)}`).join(' · ')}`);
+    }, 800);
+    return () => clearTimeout(id);
+  }, [st.alerts]); // eslint-disable-line react-hooks/exhaustive-deps
+  return mine ? <DrinkOverlay items={mine} personal onDone={() => setMine(null)} /> : null;
 }
 
 function RoomErrorView({ error, onExit }: { error: RoomError; onExit: () => void }) {
@@ -396,7 +435,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <button
             className="btn btn-primary"
             style={{ marginTop: 26 }}
-            disabled={(st.mode === 'truth-dare' && st.players.length < 2) || (st.mode === 'custom' && st.customCount === 0)}
+            disabled={st.players.length < modeMeta(st.mode).min || (st.mode === 'custom' && st.customCount === 0)}
             onClick={() => {
               sfx.success();
               // cards are drawn in the host's language
@@ -488,6 +527,17 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
           ))}
         </div>
       )}
+      {st.mini ? (
+        <>
+          <TableView pub={st.mini} players={st.players} me={snap.myId} isHost={host} online act={(x) => room.act(x)} />
+          {host && (
+            <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center', marginTop: 8 }} onClick={() => room.backToLobby()}>
+              {t.online.endToLobby}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
       <div className="card-area">
         {card && (
           <CardView
@@ -536,6 +586,8 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
         </div>
       ) : (
         <p className="hint">{voting && !myVote ? `👆 ${t.online.vote}` : t.online.hostFlips}</p>
+      )}
+        </>
       )}
       {board && (
         <Sheet title={t.game.scoreboard} onClose={() => setBoard(false)}>

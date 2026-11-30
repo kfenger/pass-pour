@@ -5,6 +5,7 @@ import { PACKS, STRINGS } from '../i18n';
 import { MODES, PLAYER_COLORS } from '../game/modes';
 import { MAX_CUSTOM, cleanCard, cleanName } from '../sanitize';
 import { validCard } from '../store';
+import { HOST, MINI_OF, applyMini, initMini, validAction, validMiniPub, type Drink, type MiniAction, type MiniPub, type MiniState } from '../game/minigames';
 import { type Identity, type PublicJwk, createIdentity, fingerprint, isPublicJwk, sameKey, sign, verify } from './signing';
 import { type Envelope, type Transport, createTransport } from './transport';
 
@@ -44,6 +45,17 @@ export interface RoomState {
   scores: Record<string, number>;
   customCount: number;
   rules: string[];
+  /** table game (Three Man, Ride the Bus, …) — public part only */
+  mini: MiniPub | null;
+  /** who has to drink right now (shown big on their own phone) */
+  alerts: RoomAlert[];
+}
+
+export interface RoomAlert {
+  seq: number;
+  id: string;
+  n: number;
+  chug: boolean;
 }
 
 export type RoomError = 'notFound' | 'kicked' | 'hostLeft' | 'locked' | 'full' | 'connection';
@@ -56,7 +68,8 @@ type Body =
   | { t: 'card'; room: string; ts: number; text: string }
   | { t: 'bye'; room: string; ts: number }
   | { t: 'deny'; room: string; ts: number; to: string; reason: 'locked' | 'full' | 'kicked' }
-  | { t: 'closed'; room: string; ts: number };
+  | { t: 'closed'; room: string; ts: number }
+  | { t: 'act'; room: string; ts: number; action: MiniAction };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type Outgoing = DistributiveOmit<Body, 'room' | 'ts'>;
@@ -102,6 +115,16 @@ export function validState(v: unknown, code: string): RoomState | null {
     const color = typeof p.color === 'number' ? Math.abs(Math.floor(p.color)) % PLAYER_COLORS.length : 0;
     players.push({ id: p.id, name, color });
   }
+  const mini = v.mini === null || v.mini === undefined ? null : validMiniPub(v.mini);
+  if (v.mini && !mini) return null;
+  const alerts: RoomAlert[] = [];
+  if (Array.isArray(v.alerts)) {
+    for (const a of v.alerts.slice(-12)) {
+      if (isObj(a) && typeof a.seq === 'number' && typeof a.id === 'string' && a.id.length <= 64 && typeof a.n === 'number' && a.n >= 0 && a.n <= 20) {
+        alerts.push({ seq: a.seq, id: a.id, n: Math.floor(a.n), chug: a.chug === true });
+      }
+    }
+  }
   const card = v.card === null ? null : validCard(v.card);
   if (v.card !== null && !card) return null;
   const votes: Record<string, string> = {};
@@ -129,6 +152,8 @@ export function validState(v: unknown, code: string): RoomState | null {
     scores,
     customCount: typeof v.customCount === 'number' ? Math.max(0, Math.floor(v.customCount)) : 0,
     rules: Array.isArray(v.rules) ? v.rules.filter((r): r is string => typeof r === 'string').slice(-3).map((r) => r.slice(0, 300)) : [],
+    mini,
+    alerts,
   };
 }
 
@@ -154,6 +179,9 @@ export class RoomSession {
   private lastSeen = new Map<string, number>();
   private banned = new Set<string>();
   private customPool: { by: string; text: string }[] = [];
+  private miniState: MiniState | null = null;
+  private alertSeq = 0;
+  private ticker: ReturnType<typeof setInterval> | null = null;
   private deck = newDeck();
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -224,6 +252,8 @@ export class RoomSession {
         scores: {},
         customCount: 0,
         rules: [],
+        mini: null,
+        alerts: [],
       };
       this.emit({ state, connecting: false });
       this.broadcastState();
@@ -377,6 +407,7 @@ export class RoomSession {
     for (const t of this.timers) clearInterval(t);
     if (this.joinTimer) clearTimeout(this.joinTimer);
     if (this.broadcastTimer) clearTimeout(this.broadcastTimer);
+    this.stopTicker();
     // give the last message a moment to flush
     setTimeout(() => this.transport.close(), 300);
   }
@@ -448,6 +479,11 @@ export class RoomSession {
       case 'card':
         this.hostAddCard(from, cleanCard(body.text));
         break;
+      case 'act': {
+        const action = validAction(body.action);
+        if (action) this.hostApplyMini(action, from);
+        break;
+      }
       case 'bye':
         this.update({ players: this.st.players.filter((p) => p.id !== from) });
         break;
@@ -481,12 +517,65 @@ export class RoomSession {
   start(mode: ModeId) {
     if (!this.isHost) return;
     this.deck = newDeck();
-    this.update({ mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null });
-    this.next();
+    this.stopTicker();
+    const kind = MINI_OF[mode];
+    this.miniState = kind ? initMini(kind, this.st.players) : null;
+    this.update({ mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
+    if (!kind) this.next();
+  }
+
+  /** Table-game action: guests send it to the host, the host applies it. */
+  act(action: MiniAction) {
+    // the host betting / reporting for themself
+    if (this.isHost && (action.a === 'bet' || action.a === 'broke') && !action.id) action = { ...action, id: this.me.id };
+    if (this.isHost) this.hostApplyMini(action, HOST);
+    else void this.post({ t: 'act', action });
+  }
+
+  private hostApplyMini(action: MiniAction, by: string) {
+    if (!this.miniState || this.st.phase !== 'playing') return;
+    const res = applyMini(this.miniState, action, by, this.st.players);
+    if (!res) return; // not your turn / not allowed
+    this.miniState = res.st;
+    const patch = this.withDrinks(res.drinks);
+    this.update({ ...patch, mini: res.st.pub });
+    if (res.st.pub.kind === 'horse') {
+      if (res.st.pub.phase === 'race') this.startTicker();
+      else this.stopTicker();
+    }
+  }
+
+  /** Add drinks to the scoreboard and to the alert list every phone watches. */
+  private withDrinks(drinks: Drink[]): Partial<RoomState> {
+    if (!drinks.length) return {};
+    const merged = new Map<string, { n: number; chug: boolean }>();
+    for (const d of drinks) {
+      const cur = merged.get(d.id) ?? { n: 0, chug: false };
+      cur.n += d.n;
+      cur.chug ||= !!d.chug;
+      merged.set(d.id, cur);
+    }
+    const scores = { ...this.st.scores };
+    const alerts = this.st.alerts.slice();
+    for (const [id, { n, chug }] of merged) {
+      scores[id] = (scores[id] ?? 0) + (chug ? 5 : n);
+      alerts.push({ seq: ++this.alertSeq, id, n, chug });
+    }
+    return { scores, alerts: alerts.slice(-12) };
+  }
+
+  private startTicker() {
+    if (this.ticker) return;
+    this.ticker = setInterval(() => this.hostApplyMini({ a: 'tick' }, HOST), 600);
+  }
+
+  private stopTicker() {
+    if (this.ticker) clearInterval(this.ticker);
+    this.ticker = null;
   }
 
   next() {
-    if (!this.isHost || this.st.phase !== 'playing') return;
+    if (!this.isHost || this.st.phase !== 'playing' || this.miniState) return;
     const last = this.st.card?.kind;
     const card = drawCard(this.st.mode, this.deck, this.ctx(), last);
     const turnId = card.kind === 'td-turn' ? (this.st.players.find((p) => p.name === card.player)?.id ?? null) : null;
@@ -497,8 +586,8 @@ export class RoomSession {
   reveal() {
     if (!this.isHost) return;
     const st = this.st;
-    const scores = { ...st.scores };
-    const bump = (id: string, n: number) => (scores[id] = (scores[id] ?? 0) + n);
+    const drinks: Drink[] = [];
+    const bump = (id: string, n: number) => drinks.push({ id, n, why: 'vote' });
     const counts = new Map<string, number>();
     for (const c of Object.values(st.votes)) counts.set(c, (counts.get(c) ?? 0) + 1);
     if (st.card?.kind === 'most-likely') {
@@ -509,12 +598,14 @@ export class RoomSession {
       const losers = a === b ? ['a', 'b'] : a < b ? ['a'] : ['b'];
       for (const [voter, c] of Object.entries(st.votes)) if (losers.includes(c)) bump(voter, 1);
     }
-    this.update({ revealed: true, scores });
+    this.update({ revealed: true, ...this.withDrinks(drinks) });
   }
 
   backToLobby() {
     if (!this.isHost) return;
-    this.update({ phase: 'lobby', card: null, votes: {}, revealed: false, turnId: null });
+    this.stopTicker();
+    this.miniState = null;
+    this.update({ phase: 'lobby', card: null, votes: {}, revealed: false, turnId: null, mini: null });
   }
 
   kick(id: string) {

@@ -1964,3 +1964,374 @@ textarea.text-field {
   background: linear-gradient(to top, var(--bg) 70%, transparent);
   z-index: 5;
 }
+
+/* ---------- Effects ---------- */
+
+.drink-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 159, 10, 0.35), rgba(0, 0, 0, 0.78) 70%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade 0.25s ease;
+}
+
+.drink-overlay.personal {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 55, 95, 0.5), rgba(0, 0, 0, 0.85) 70%);
+}
+
+.drink-card {
+  text-align: center;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: drink-pop 0.5s var(--spring);
+}
+
+@keyframes drink-pop {
+  from {
+    transform: scale(0.5) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+.glass {
+  width: 110px;
+  height: 143px;
+  filter: drop-shadow(0 12px 30px rgba(255, 159, 10, 0.5));
+  animation: glass-tilt 2.2s ease-in-out forwards;
+  transform-origin: 50% 90%;
+}
+
+.personal .glass {
+  width: 150px;
+  height: 195px;
+}
+
+@keyframes glass-tilt {
+  0% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-22deg) translateY(-6px);
+  }
+  85% {
+    transform: rotate(-28deg) translateY(-8px);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+.glass .liquid,
+.glass .foam {
+  animation: drain 2.1s ease-in forwards;
+}
+
+.glass.chug .liquid,
+.glass.chug .foam {
+  animation-duration: 1.2s;
+}
+
+@keyframes drain {
+  from {
+    transform: translateY(18px);
+  }
+  to {
+    transform: translateY(112px);
+  }
+}
+
+.glass .bubble {
+  animation: bubble 0.9s ease-in infinite;
+}
+
+.glass .b2 {
+  animation-delay: 0.3s;
+}
+
+.glass .b3 {
+  animation-delay: 0.6s;
+}
+
+@keyframes bubble {
+  to {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+
+.drink-title {
+  font-family: var(--font-round);
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.personal .drink-title {
+  font-size: 54px;
+  animation: pulse-text 0.6s ease-in-out 3;
+}
+
+@keyframes pulse-text {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.drink-sub {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.drink-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 19px;
+}
+
+.drink-row {
+  animation: row-in 0.4s var(--spring) backwards;
+}
+
+@keyframes row-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+.drink-tap {
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.turn-banner {
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--fill-2);
+  color: var(--text-2);
+  font-weight: 650;
+  margin: 6px 0;
+}
+
+.turn-banner.mine {
+  background: var(--accent-grad);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  animation: pulse-text 1.2s ease-in-out infinite;
+}
+
+/* deal / flip / shake helpers */
+
+.deal-in {
+  animation: deal-in 0.5s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes deal-in {
+  from {
+    transform: translate(0, -60vh) rotate(-25deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.flip-in {
+  animation: flip-in 0.45s var(--ease);
+}
+
+@keyframes flip-in {
+  0% {
+    transform: rotateY(90deg) scale(1.15);
+  }
+  60% {
+    transform: rotateY(0) scale(1.15);
+  }
+}
+
+.shake {
+  animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-10px) rotate(-2deg);
+  }
+  40%,
+  80% {
+    transform: translateX(10px) rotate(2deg);
+  }
+}
+
+.glow-good {
+  animation: glow-good 0.8s ease;
+}
+
+@keyframes glow-good {
+  40% {
+    box-shadow: 0 0 0 4px #30d158, 0 0 30px rgba(48, 209, 88, 0.7);
+  }
+}
+
+.glow-bad {
+  animation: glow-bad 0.8s ease;
+}
+
+@keyframes glow-bad {
+  40% {
+    box-shadow: 0 0 0 4px var(--danger), 0 0 30px rgba(255, 69, 58, 0.7);
+  }
+}
+
+.drive-off {
+  position: fixed;
+  left: -80px;
+  top: 40%;
+  font-size: 64px;
+  z-index: 35;
+  pointer-events: none;
+  animation: drive 1.8s cubic-bezier(0.5, 0, 0.6, 1) forwards;
+}
+
+@keyframes drive {
+  to {
+    transform: translateX(calc(100vw + 160px));
+  }
+}
+
+.result-big {
+  font-family: var(--font-round);
+  font-size: 26px;
+  font-weight: 900;
+  animation: drink-pop 0.45s var(--spring);
+}
+
+.result-big.good {
+  color: #30d158;
+}
+
+.result-big.bad {
+  color: var(--danger);
+}
+
+/* galloping horses */
+.racing .horse .runner {
+  animation: gallop 0.32s ease-in-out infinite;
+}
+
+@keyframes gallop {
+  50% {
+    transform: scaleX(-1) translateY(-6px) rotate(6deg);
+  }
+}
+
+.lane.win .horse {
+  animation: winner-hop 0.6s ease-in-out 3;
+}
+
+@keyframes winner-hop {
+  50% {
+    transform: translate(0, -70%) scale(1.2);
+  }
+}
+
+.last-card {
+  animation: flip-in 0.35s var(--ease);
+}
+
+/* rolling dice */
+.die.tumble {
+  animation: tumble 0.75s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+@keyframes tumble {
+  0% {
+    transform: translate(-40px, -120px) rotate(-320deg) scale(0.7);
+  }
+  60% {
+    transform: translate(6px, 8px) rotate(14deg) scale(1.05);
+  }
+  80% {
+    transform: translate(0, -6px) rotate(-4deg);
+  }
+}
+
+/* Ring of Fire */
+.ring {
+  position: relative;
+  width: min(80vw, 320px, calc(100dvh - 430px));
+  min-width: 200px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.ring-card {
+  position: absolute;
+  width: 7.5%;
+  aspect-ratio: 5 / 7;
+  border-radius: 3px;
+  background: var(--accent-grad);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transform-origin: center;
+}
+
+.ring-card.gone {
+  opacity: 0;
+  transform: translate(0, -20px) scale(0.4) !important;
+  transition: all 0.45s var(--ease);
+}
+
+.ring-center {
+  position: absolute;
+  inset: 22%;
+  display: grid;
+  place-items: center;
+}
+
+.ring-center .pcard {
+  width: 64%;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+
+.ring-center .pcard .corner {
+  font-size: 16px;
+}
+
+.ring-center .pcard .center {
+  font-size: clamp(30px, 9vw, 48px);
+}
+
+.cup {
+  font-size: 56px;
+  position: relative;
+}
+
+.cup-fill {
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.ring-broken .ring-card:not(.gone) {
+  animation: shake 0.5s ease;
+}
+
+.event-line .result-big {
+  font-size: 20px;
+  line-height: 1.2;
+}

@@ -18,7 +18,23 @@ export type ModeId =
   | 'horse'
   | 'dice'
   | 'spin'
-  | 'custom';
+  | 'custom'
+  | 'opus'
+  // Christmas Party
+  | 'jul-mix'
+  | 'jul-quiz'
+  | 'jul-never'
+  | 'jul-likely'
+  // Casino (chips)
+  | 'c-updown'
+  | 'c-highcard'
+  | 'c-redblack'
+  | 'c-oddeven'
+  // Børsen
+  | 'borsen';
+
+/** The big modes on the start screen. Each has its own games and rules. */
+export type AppMode = 'fest' | 'jul' | 'casino' | 'borsen';
 
 /** sips = drinking (18+), points = alcohol-free: every sip counts as a point */
 export type DrinkMode = 'sips' | 'points';
@@ -39,6 +55,16 @@ export interface Settings {
   sound: boolean;
   haptics: boolean;
   theme: Theme;
+  /** penalty size for party games: 1 = normal, 2 = double (rounded) */
+  penaltyScale: 0.5 | 1 | 2;
+  /** Up or Down: same value costs double */
+  sameDouble: boolean;
+  /** Opus: sips for holding a die at the drop */
+  opusPenalty: number;
+  /** Opus: seconds from the start of the song to the drop */
+  opusDrop: number;
+  /** Opus: number of dice (0 = automatic: 2 dice for more than 6 players) */
+  opusDice: 0 | 1 | 2;
 }
 
 export type Card =
@@ -59,7 +85,13 @@ export type Card =
   | { kind: 'snus'; n: number; text: string }
   | { kind: 'toast'; n: number }
   | { kind: 'who'; text: string }
-  | { kind: 'b2b'; a: string; b: string; text: string };
+  | { kind: 'b2b'; a: string; b: string; text: string }
+  // Christmas Party
+  | { kind: 'xmas'; player: string; text: string }
+  | { kind: 'quiz'; player: string; q: string; a: string }
+  | { kind: 'santa'; player: string; text: string }
+  | { kind: 'santa-pen'; player: string; text: string }
+  | { kind: 'chaos'; text: string };
 
 export type CardKind = Card['kind'];
 
@@ -86,4 +118,9 @@ export interface Session {
   /** Snusboksen: who threw the box last, and who holds it now (player ids) */
   thrower?: string | null;
   holder?: string | null;
+  /** Christmas: who is Santa (player id) and for how many more cards */
+  santa?: string | null;
+  santaLeft?: number;
+  /** Christmas: gifts each player holds */
+  gifts?: Record<string, ('cancel' | 'give' | 'skip' | 'force')[]>;
 }

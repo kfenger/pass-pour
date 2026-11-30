@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { addScore, isRed, type PlayingCard } from '../game/engine';
 import {
-  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, initMini, ringLeft, turnPlayer,
+  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, initMini, miniOptions, ringLeft, turnPlayer,
   type Drink, type MiniAction, type MiniKind, type MiniPub, type MiniState,
 } from '../game/minigames';
 import { PACKS } from '../i18n';
@@ -409,7 +409,7 @@ export function HorseView(props: TableProps) {
   );
 }
 
-/* ---------------- Higher or Lower ---------------- */
+/* ---------------- Up or Down ---------------- */
 
 function MiniCard({ c, i, latest }: { c: PlayingCard; i: number; latest?: boolean }) {
   return (
@@ -431,78 +431,214 @@ export function HlView(props: TableProps) {
   const mine = canAct(turn);
   const lastPlayer = props.players.find((p) => p.id === pub.last);
   const iAmLast = !props.online || pub.last === props.me;
-  const result = useDelayed(pub.result, pub.flips + (pub.over ? 1000 : 0), 380);
+  const result = useDelayed(pub.result, pub.flips, 420);
+  const missed = pub.result === 'wrong' || pub.result === 'same';
+  // after a miss, briefly show the full pile that was cleared, then the new starting card
+  const showCleared = useDelayed(true, pub.flips, 1900) === null && missed && pub.flips > 0;
+  const shownPile = showCleared ? pub.lastPile : pub.pile;
+  const top = shownPile[shownPile.length - 1];
   const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     stripRef.current?.scrollTo({ left: stripRef.current.scrollWidth, behavior: 'smooth' });
-  }, [pub.round.length]);
+  }, [shownPile.length]);
   useEffect(() => {
     if (!pub.flips) return;
     sfx.card();
-    const id = setTimeout(() => (pub.result === 'correct' ? sfx.success() : pub.result === 'passed' ? sfx.tap() : sfx.fail()), 380);
+    const id = setTimeout(() => (pub.result === 'correct' ? sfx.success() : sfx.fail()), 420);
     return () => clearTimeout(id);
   }, [pub.flips]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const roundLabel = pub.over ? t.hl.roundOf(lastPlayer?.name ?? '') : t.hl.roundOf(turn?.name ?? '');
 
   return (
     <>
       <div className="card-area" style={{ flexDirection: 'column', gap: 12, textAlign: 'center' }}>
-        {props.online && turn && <TurnBanner mine={turn.id === props.me} name={turn.name} />}
-        {!props.online && turn && !pub.over && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
+        {props.online && turn ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
 
-        <BigCard card={pub.card} animKey={pub.flips} className={result === 'wrong' ? 'shake glow-bad' : result === 'correct' ? 'glow-good' : ''} />
+        <div className="pile-stack">
+          {shownPile.slice(-4).map((c, i, arr) => (
+            <div key={`${pub.flips}-${shownPile.length - arr.length + i}-${showCleared}`} className="pile-under" style={{ transform: `translate(${(i - arr.length + 1) * 6}px, ${(i - arr.length + 1) * -4}px) rotate(${(i - arr.length + 1) * 3}deg)`, zIndex: i }}>
+              {i === arr.length - 1 ? (
+                <BigCard card={c} animKey={`${pub.flips}-${showCleared}`} className={result === 'wrong' || result === 'same' ? (showCleared ? 'shake glow-bad' : '') : result === 'correct' ? 'glow-good' : ''} />
+              ) : (
+                <BigCard card={c} />
+              )}
+            </div>
+          ))}
+        </div>
 
         <div className="round-strip-wrap">
           <div className="round-label">
-            {roundLabel} · {t.hl.cards(pub.round.length)} · {t.game.streak(pub.streak)}
+            {showCleared ? `🧹 ${t.ud.cleared}` : t.ud.pileCount(shownPile.length)}
+            {top && !showCleared ? ` · ${t.ud.beat(`${top.rank}${top.suit}`)}` : ''}
           </div>
           <div className="round-strip" ref={stripRef}>
-            {pub.round.map((c, i) => (
-              <MiniCard key={`${pub.flips}-${i}`} c={c} i={i} latest={i === pub.round.length - 1} />
+            {shownPile.map((c, i) => (
+              <MiniCard key={`${pub.flips}-${i}-${showCleared}`} c={c} i={i} latest={i === shownPile.length - 1} />
             ))}
           </div>
         </div>
 
         <div style={{ minHeight: 30 }} aria-live="polite">
-          {result === 'correct' && <span className="result-big good">✓ {t.game.correct}</span>}
-          {result === 'same' && (iAmLast ? <span className="result-big bad">{t.game.same}</span> : <span className="small-note">{t.game.same}</span>)}
-          {result === 'wrong' &&
+          {result === 'correct' && lastPlayer && <span className="result-big good">✓ {t.ud.safe(lastPlayer.name)}</span>}
+          {(result === 'wrong' || result === 'same') &&
             (iAmLast ? (
-              <span className="result-big bad">{t.game.wrong(t.penalty(settings.drink, pub.pen))}</span>
+              <span className="result-big bad">
+                {result === 'same' ? t.ud.same : t.ud.miss}
+                {' '}
+                {t.game.wrong(t.penalty(settings.drink, pub.pen)).replace(/^[^!]*! /, '')}
+              </span>
             ) : (
               <span className="small-note">{t.hl.otherWrong(lastPlayer?.name ?? '', t.penalty(settings.drink, pub.pen))}</span>
             ))}
-          {result === 'passed' && <span className="small-note">{t.hl.passed(lastPlayer?.name ?? '')}</span>}
         </div>
       </div>
 
-      {pub.over ? (
-        <div className="round-over">
-          <div className="round-over-title">🏁 {t.hl.roundOver}</div>
-          <div className="round-over-next">{t.hl.next(turn?.name ?? '')}</div>
-          <button className="btn btn-primary" onClick={() => props.act({ a: 'newRound' })} disabled={!mine}>
-            {!mine ? t.fx.waitingFor(turn?.name ?? '') : props.online ? `🃏 ${t.hl.startRound}` : `🃏 ${t.game.yourTurn(turn?.name ?? '')}`}
-          </button>
+      <div className="game-bottom">
+        <button className="btn btn-secondary" onClick={() => props.act({ a: 'guess', dir: 'down' })} disabled={!mine}>
+          ⬇️ {t.ud.down}
+        </button>
+        <button className="btn btn-primary" onClick={() => props.act({ a: 'guess', dir: 'up' })} disabled={!mine}>
+          ⬆️ {t.ud.up}
+        </button>
+      </div>
+      {!mine && turn && <p className="hint">{t.fx.waitingFor(turn.name)}</p>}
+    </>
+  );
+}
+
+/* ---------------- Opus ---------------- */
+
+const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+export function OpusView(props: TableProps) {
+  const { t, settings } = useApp();
+  const pub = props.pub as Extract<MiniPub, { kind: 'opus' }>;
+  const host = !props.online || props.isHost;
+  const [now, setNow] = useState(Date.now());
+  const name = (id?: string) => props.players.find((p) => p.id === id)?.name ?? '';
+  const holderOf = (i: number) => props.players[pub.dice[i].holder % Math.max(1, props.players.length)];
+
+  useEffect(() => {
+    if (pub.phase !== 'playing') return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [pub.phase]);
+  useEffect(() => {
+    const e = pub.events[pub.events.length - 1];
+    if (!e) return;
+    if (e.k === 'drop') sfx.boom();
+    else if (e.k === 'pass' || e.k === 'gave') sfx.success();
+    else if (e.k === 'collision' || e.k === 'dropped') sfx.fail();
+  }, [pub.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const elapsed = pub.startedAt ? Math.max(0, (now - pub.startedAt) / 1000) : 0;
+  const eventText = (e: (typeof pub.events)[number]) => {
+    switch (e.k) {
+      case 'pass':
+        return t.opus.passed(name(e.id), name(e.to));
+      case 'choose':
+        return t.opus.chooseEv(name(e.id));
+      case 'gave':
+        return t.opus.gave(name(e.id), name(e.to));
+      case 'collision':
+        return t.opus.collision(name(e.id));
+      case 'dropped':
+        return t.opus.droppedEv(name(e.id));
+      case 'drop':
+        return '💥 DROP!';
+    }
+  };
+
+  return (
+    <>
+      {pub.phase === 'drop' && (!props.online || (props.me && !pub.losers.includes(props.me))) && <Confetti />}
+      <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center' }}>
+        <div className={`opus-clock${pub.phase === 'playing' ? ' live' : ''}`}>
+          <span className="eq" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          🎵 {pub.phase === 'playing' ? fmtTime(elapsed) : pub.phase === 'drop' ? '💥' : t.opus.ready}
         </div>
-      ) : (
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="game-bottom">
-            <button className="btn btn-secondary" onClick={() => props.act({ a: 'guess', dir: 'down' })} disabled={!mine}>
-              ⬇️ {t.game.lower}
-            </button>
-            <button className="btn btn-primary" onClick={() => props.act({ a: 'guess', dir: 'up' })} disabled={!mine}>
-              ⬆️ {t.game.higher}
-            </button>
+
+        {pub.phase === 'drop' ? (
+          <div className="stack" style={{ gap: 8 }}>
+            <div className="result-big bad" style={{ fontSize: 40 }}>💥 DROP!</div>
+            <div style={{ fontWeight: 700 }}>{t.opus.losers(pub.losers.map(name).join(' & '), t.penalty(settings.drink, pub.penalty))}</div>
           </div>
-          {props.players.length > 1 && (
-            <button className="btn btn-tinted" onClick={() => props.act({ a: 'pass' })} disabled={!mine || pub.round.length < 2}>
-              ✋ {t.hl.stop}
-            </button>
-          )}
+        ) : (
+          <div className="opus-dice">
+            {pub.dice.map((d, i) => {
+              const holder = holderOf(i);
+              const mineDie = !props.online || props.override || holder?.id === props.me;
+              return (
+                <div key={i} className={`opus-die-card${mineDie && pub.phase === 'playing' ? ' mine' : ''}`}>
+                  <div className="opus-holder">
+                    {holder && <Avatar name={holder.name} color={holder.color} />}
+                    <b>{props.online && holder?.id === props.me ? t.opus.youHave : t.opus.has(holder?.name ?? '')}</b>
+                  </div>
+                  <Die value={d.value} animKey={`${i}-${pub.seq}-${d.rolls}`} />
+                  {d.choosing && mineDie ? (
+                    <div className="stack" style={{ gap: 6 }}>
+                      <div style={{ fontWeight: 800 }}>{t.opus.choose}</div>
+                      <div className="pick-grid">
+                        {props.players
+                          .filter((p) => p.id !== holder?.id)
+                          .map((p) => (
+                            <button key={p.id} className="pick-btn" onClick={() => props.act({ a: 'opusGive', die: i, id: p.id })}>
+                              <Avatar name={p.name} color={p.color} />
+                              <span>{p.name}</span>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="stack" style={{ gap: 6 }}>
+                      <button className="btn btn-primary btn-large" disabled={!mineDie || pub.phase !== 'playing'} onClick={() => props.act({ a: 'opusRoll', die: i })}>
+                        🎲 {mineDie ? t.opus.roll : t.fx.waitingFor(holder?.name ?? '')}
+                      </button>
+                      {mineDie && pub.phase === 'playing' && (
+                        <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => props.act({ a: 'opusDropped', die: i })}>
+                          🫳 {t.opus.dropped}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="stack" style={{ gap: 4, minHeight: 50 }} aria-live="polite">
+          {pub.events.slice(-2).map((e, i) => (
+            <div key={`${pub.seq}-${i}`} className="small-note drink-row">{eventText(e)}</div>
+          ))}
         </div>
-      )}
+      </div>
+
+      <div className="game-bottom">
+        {host ? (
+          pub.phase === 'ready' ? (
+            <button className="btn btn-primary" onClick={() => props.act({ a: 'opusStart' })}>
+              ▶️ {t.opus.start}
+            </button>
+          ) : pub.phase === 'playing' ? (
+            <button className="btn btn-danger" onClick={() => props.act({ a: 'opusDrop' })}>
+              💥 {t.opus.dropBtn}
+            </button>
+          ) : (
+            <button className="btn btn-primary" onClick={() => props.act({ a: 'opusReset' })}>
+              🔄 {t.game.playAgain}
+            </button>
+          )
+        ) : (
+          <p className="hint" style={{ flex: 1 }}>{pub.phase === 'ready' ? t.opus.waitHost : ''}</p>
+        )}
+      </div>
+      {pub.phase === 'ready' && <p className="hint">{t.opus.startHint(fmtTime(pub.dropAt))}</p>}
     </>
   );
 }
@@ -660,17 +796,19 @@ export function TableView(props: TableProps) {
       return <HlView {...props} />;
     case 'kings':
       return <KingsView {...props} />;
+    case 'opus':
+      return <OpusView {...props} />;
   }
 }
 
 /* ---------------- one-phone wrapper ---------------- */
 
-const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700 };
+const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700, opus: 900 };
 
 export function LocalTable({ kind }: { kind: MiniKind }) {
-  const { t, players: real, session, setSession } = useApp();
+  const { t, players: real, session, setSession, settings } = useApp();
   const players = useMemo(() => (real.length ? real : [{ id: 'you', name: t.common.you, color: 0 }]), [real, t.common.you]);
-  const [st, setSt] = useState<MiniState>(() => initMini(kind, players));
+  const [st, setSt] = useState<MiniState>(() => initMini(kind, players, undefined, miniOptions(settings)));
   const ref = useRef(st);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -696,13 +834,14 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
     [players, real, setSession, kind],
   );
 
-  // the horse race runs itself
+  // the horse race runs itself; the Opus timer watches for the drop
   const racing = st.pub.kind === 'horse' && st.pub.phase === 'race';
+  const opusLive = st.pub.kind === 'opus' && st.pub.phase === 'playing';
   useEffect(() => {
-    if (!racing) return;
-    const id = setInterval(() => act({ a: 'tick' }), 600);
+    if (!racing && !opusLive) return;
+    const id = setInterval(() => act(racing ? { a: 'tick' } : { a: 'opusTick' }), racing ? 600 : 400);
     return () => clearInterval(id);
-  }, [racing, act]);
+  }, [racing, opusLive, act]);
 
   return (
     <GameShell>

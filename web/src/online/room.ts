@@ -1,13 +1,14 @@
 import type { Level } from '../content/types';
 import type { Card, DrinkMode, Lang, ModeId, Player } from '../game/types';
-import { drawCard, newDeck, resolveTruthOrDare, type DrawCtx } from '../game/engine';
+import { drawCard, newDeck, resolveTruthOrDare, scaleSips, type DrawCtx } from '../game/engine';
 import { PACKS, STRINGS } from '../i18n';
 import { MODES, PLAYER_COLORS } from '../game/modes';
 import { MAX_CUSTOM, cleanCard, cleanName } from '../sanitize';
 import { validCard } from '../store';
 import { cryptoRng, randInt } from '../game/random';
-import { HOST, MINI_OF, applyMini, initMini, validAction, validMiniPub, type Drink, type MiniAction, type MiniPub, type MiniState } from '../game/minigames';
-import { type Identity, type PublicJwk, createIdentity, fingerprint, isPublicJwk, sameKey, sign, verify } from './signing';
+import { HOST, MINI_OF, type MiniOptions, applyMini, initMini, validAction, validMiniPub, type Drink, type MiniAction, type MiniPub, type MiniState } from '../game/minigames';
+import { type DhIdentity, type Identity, type PublicJwk, createDh, createIdentity, fingerprint, isPublicJwk, open as openBox, sameKey, seal, sharedKey, sign, verify } from './signing';
+import { borsenAct, initBorsen, privateView, validBorsenAction, validBorsenPub, validPrivateView, type BorsenAction, type BorsenConfig, type BorsenPub, type BorsenState, type PrivateView } from '../game/borsen';
 import { type Envelope, type Transport, createTransport } from './transport';
 
 export const MAX_ROOM_PLAYERS = 16;
@@ -48,6 +49,10 @@ export interface RoomState {
   rules: string[];
   /** table game (Three Man, Ride the Bus, …) — public part only */
   mini: MiniPub | null;
+  /** Børsen public market state */
+  borsen: BorsenPub | null;
+  /** host's key for encrypted private messages */
+  hostDh: PublicJwk | null;
   /** who has to drink right now (shown big on their own phone) */
   alerts: RoomAlert[];
 }
@@ -62,7 +67,9 @@ export interface RoomAlert {
 export type RoomError = 'notFound' | 'kicked' | 'hostLeft' | 'locked' | 'full' | 'connection';
 
 type Body =
-  | { t: 'hello'; room: string; ts: number; name: string; color: number; key: PublicJwk }
+  | { t: 'hello'; room: string; ts: number; name: string; color: number; key: PublicJwk; dh?: PublicJwk }
+  | { t: 'priv'; room: string; ts: number; to: string; box: { iv: string; ct: string } }
+  | { t: 'bact'; room: string; ts: number; box: { iv: string; ct: string } }
   | { t: 'state'; room: string; ts: number; state: RoomState }
   | { t: 'vote'; room: string; ts: number; cardNo: number; choice: string }
   | { t: 'td'; room: string; ts: number; cardNo: number; choice: 'truth' | 'dare' }
@@ -82,7 +89,7 @@ export interface RoomOptions {
   /** host key fingerprint from an invite link (pins the host for guests) */
   hostPin?: string;
   /** host: initial settings */
-  settings?: { level: Level; drink: DrinkMode; lang: Lang };
+  settings?: { level: Level; drink: DrinkMode; lang: Lang; mode?: ModeId; scale?: number };
   transport?: Transport;
 }
 
@@ -93,6 +100,8 @@ export interface RoomSnapshot {
   hostSlow: boolean;
   myId: string;
   isHost: boolean;
+  /** Børsen: my private tips and portfolio */
+  borsenView: PrivateView | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -154,6 +163,8 @@ export function validState(v: unknown, code: string): RoomState | null {
     customCount: typeof v.customCount === 'number' ? Math.max(0, Math.floor(v.customCount)) : 0,
     rules: Array.isArray(v.rules) ? v.rules.filter((r): r is string => typeof r === 'string').slice(-3).map((r) => r.slice(0, 300)) : [],
     mini,
+    borsen: v.borsen === null || v.borsen === undefined ? null : validBorsenPub(v.borsen),
+    hostDh: isPublicJwk(v.hostDh) ? v.hostDh : null,
     alerts,
   };
 }
@@ -163,6 +174,12 @@ export class RoomSession {
   readonly me: Member;
   readonly isHost: boolean;
   private identity: Identity | null = null;
+  /** key pair for encrypted private messages (Børsen) */
+  private dh: DhIdentity | null = null;
+  private dhKeys = new Map<string, PublicJwk>();
+  private borsenState: BorsenState | null = null;
+  /** host is the market screen and does not play */
+  private hostIsScreen = false;
   private transport: Transport;
   private listeners = new Set<(s: RoomSnapshot) => void>();
   private snapshot: RoomSnapshot;
@@ -181,6 +198,8 @@ export class RoomSession {
   private banned = new Set<string>();
   private customPool: { by: string; text: string }[] = [];
   private miniState: MiniState | null = null;
+  /** host's penalty-size setting for party cards */
+  private scale = 1;
   private alertSeq = 0;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private deck = newDeck();
@@ -192,7 +211,7 @@ export class RoomSession {
     this.isHost = opts.role === 'host';
     this.hostPin = opts.hostPin;
     this.transport = opts.transport ?? createTransport();
-    this.snapshot = { state: null, error: null, connecting: true, hostSlow: false, myId: opts.me.id, isHost: this.isHost };
+    this.snapshot = { state: null, error: null, connecting: true, hostSlow: false, myId: opts.me.id, isHost: this.isHost, borsenView: null };
     this.init(opts).catch(() => this.fail('connection'));
   }
 
@@ -219,6 +238,7 @@ export class RoomSession {
 
   private async init(opts: RoomOptions) {
     this.identity = await createIdentity();
+    this.dh = await createDh();
     await this.transport.open(
       this.code,
       (env) => {
@@ -231,6 +251,7 @@ export class RoomSession {
     if (this.closed) return;
     if (this.isHost) {
       const s = opts.settings ?? { level: 2 as Level, drink: 'sips' as DrinkMode, lang: 'en' as Lang };
+      this.scale = s.scale ?? 1;
       this.keys.set(this.me.id, this.identity.publicJwk);
       const state: RoomState = {
         v: 1,
@@ -240,7 +261,7 @@ export class RoomSession {
         hostKey: this.identity.publicJwk,
         phase: 'lobby',
         locked: false,
-        mode: 'mix',
+        mode: s.mode ?? 'mix',
         level: s.level,
         drink: s.drink,
         lang: s.lang,
@@ -254,13 +275,15 @@ export class RoomSession {
         customCount: 0,
         rules: [],
         mini: null,
+        borsen: null,
+        hostDh: this.dh.publicJwk,
         alerts: [],
       };
       this.emit({ state, connecting: false });
       this.broadcastState();
       this.timers.push(setInterval(() => this.hostTick(), HEARTBEAT_MS));
     } else {
-      await this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk });
+      await this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk, dh: this.dh?.publicJwk });
       this.joinTimer = setTimeout(() => {
         if (!this.snapshot.state) this.fail('notFound');
       }, JOIN_TIMEOUT_MS);
@@ -273,7 +296,7 @@ export class RoomSession {
   private onWake = () => {
     if (document.visibilityState !== 'visible' || this.closed || !this.identity) return;
     if (this.isHost) this.broadcastState();
-    else void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk });
+    else void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk, dh: this.dh?.publicJwk });
   };
 
   /** Public key fingerprint of the host, for invite links. */
@@ -332,6 +355,17 @@ export class RoomSession {
   /* ------------------------------ guest ------------------------------ */
 
   private async guestReceive(from: string, raw: string, sig: string, body: Body) {
+    if (body.t === 'priv') {
+      // an encrypted message only I can read (Børsen tips and portfolio)
+      if (body.to !== this.me.id || !this.pinnedHostKey || from !== this.snapshot.state?.hostId || !this.dh) return;
+      if (!(await verify(this.pinnedHostKey, raw, sig))) return;
+      const hostDh = this.snapshot.state?.hostDh;
+      if (!hostDh || !isObj(body.box)) return;
+      const data = await openBox(await sharedKey(this.dh, hostDh), body.box as { iv: string; ct: string }, `${this.code}:${this.me.id}`);
+      const view = validPrivateView(data);
+      if (view) this.emit({ borsenView: view });
+      return;
+    }
     if (body.t !== 'state' && body.t !== 'deny' && body.t !== 'closed') return;
     if (body.t === 'state') {
       const state = validState(body.state, this.code);
@@ -363,7 +397,7 @@ export class RoomSession {
   }
 
   private guestTick() {
-    void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity!.publicJwk });
+    void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity!.publicJwk, dh: this.dh?.publicJwk });
     if (!this.snapshot.state) return;
     const quiet = Date.now() - this.lastStateAt;
     if (quiet > HOST_GONE_MS) this.fail('hostLeft');
@@ -409,6 +443,7 @@ export class RoomSession {
     if (this.joinTimer) clearTimeout(this.joinTimer);
     if (this.broadcastTimer) clearTimeout(this.broadcastTimer);
     this.stopTicker();
+    this.stopBorsenTimer();
     // give the last message a moment to flush
     setTimeout(() => this.transport.close(), 300);
   }
@@ -460,10 +495,14 @@ export class RoomSession {
         if (this.st.players.length >= MAX_ROOM_PLAYERS) return this.deny(from, 'full');
       }
       this.keys.set(from, body.key);
+      if (isPublicJwk(body.dh)) this.dhKeys.set(from, body.dh);
       this.lastSeen.set(from, Date.now());
       const color = typeof body.color === 'number' ? Math.abs(Math.floor(body.color)) % PLAYER_COLORS.length : 0;
       if (!exists) this.update({ players: [...this.st.players, { id: from, name: uniqueName(name, this.st.players), color }] });
-      else this.broadcastState(); // let a reconnecting player catch up right away
+      else {
+        this.broadcastState(); // let a reconnecting player catch up right away
+        if (this.borsenState) void this.sendPrivate(from);
+      }
       return;
     }
     const key = this.keys.get(from);
@@ -480,6 +519,15 @@ export class RoomSession {
       case 'card':
         this.hostAddCard(from, cleanCard(body.text));
         break;
+      case 'bact': {
+        // an encrypted Børsen action (trades stay secret)
+        const dh = this.dhKeys.get(from);
+        if (!dh || !this.dh || !isObj(body.box)) break;
+        const data = await openBox(await sharedKey(this.dh, dh), body.box as { iv: string; ct: string }, `${this.code}:${from}:act`);
+        const action = validBorsenAction(data);
+        if (action) this.hostBorsen(action, from);
+        break;
+      }
       case 'act': {
         const action = validAction(body.action);
         if (action) this.hostApplyMini(action, from);
@@ -505,7 +553,7 @@ export class RoomSession {
       level: st.level,
       players: st.players,
       custom: this.customPool.map((c) => c.text),
-      penalty: (n) => t.penalty(st.drink, n),
+      penalty: (n) => t.penalty(st.drink, scaleSips(n, this.scale)),
       someone: t.common.someone,
     };
   }
@@ -515,15 +563,22 @@ export class RoomSession {
     this.update(patch);
   }
 
-  start(mode: ModeId) {
+  start(mode: ModeId, opts: MiniOptions = {}) {
     if (!this.isHost) return;
     this.deck = newDeck();
     // a random player starts
     this.deck.turn = this.st.players.length ? randInt(cryptoRng, this.st.players.length) : 0;
     this.stopTicker();
     const kind = MINI_OF[mode];
-    this.miniState = kind ? initMini(kind, this.st.players) : null;
+    this.miniState = kind ? initMini(kind, this.st.players, undefined, opts) : null;
     this.update({ mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
+    if (mode === 'borsen') {
+      this.borsenState = initBorsen(this.borsenPlayers(), this.borsenConfig, Date.now());
+      this.update({ borsen: this.borsenState.pub, card: null });
+      this.startBorsenTimer();
+      void this.sendAllPrivate();
+      return;
+    }
     if (!kind) this.next();
   }
 
@@ -544,10 +599,9 @@ export class RoomSession {
     this.miniState = res.st;
     const patch = this.withDrinks(res.drinks);
     this.update({ ...patch, mini: res.st.pub });
-    if (res.st.pub.kind === 'horse') {
-      if (res.st.pub.phase === 'race') this.startTicker();
-      else this.stopTicker();
-    }
+    const live = (res.st.pub.kind === 'horse' && res.st.pub.phase === 'race') || (res.st.pub.kind === 'opus' && res.st.pub.phase === 'playing');
+    if (live) this.startTicker();
+    else this.stopTicker();
   }
 
   /** Add drinks to the scoreboard and to the alert list every phone watches. */
@@ -571,7 +625,8 @@ export class RoomSession {
 
   private startTicker() {
     if (this.ticker) return;
-    this.ticker = setInterval(() => this.hostApplyMini({ a: 'tick' }, HOST), 600);
+    // horse race: one card per tick; Opus: watch the clock for the drop
+    this.ticker = setInterval(() => this.hostApplyMini(this.miniState?.pub.kind === 'opus' ? { a: 'opusTick' } : { a: 'tick' }, HOST), this.miniState?.pub.kind === 'opus' ? 400 : 600);
   }
 
   private stopTicker() {
@@ -579,8 +634,89 @@ export class RoomSession {
     this.ticker = null;
   }
 
+  /* ---------------- Børsen ---------------- */
+
+  private borsenConfig: Partial<BorsenConfig> = {};
+  private borsenTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** Host settings for Børsen: penalties, rounds, and whether this device is only the market screen. */
+  setBorsen(config: Partial<BorsenConfig>, hostIsScreen: boolean) {
+    this.borsenConfig = config;
+    this.hostIsScreen = hostIsScreen;
+  }
+
+  private borsenPlayers(): Player[] {
+    return this.st.players.filter((p) => !(this.hostIsScreen && p.id === this.me.id));
+  }
+
+  /** A Børsen action: from a phone (encrypted) or from the host. */
+  borsen(action: BorsenAction) {
+    if (this.isHost) {
+      this.hostBorsen(action, this.hostIsScreen ? 'host' : this.me.id);
+      return;
+    }
+    void (async () => {
+      const hostDh = this.snapshot.state?.hostDh;
+      if (!hostDh || !this.dh) return;
+      const box = await seal(await sharedKey(this.dh, hostDh), action, `${this.code}:${this.me.id}:act`);
+      await this.post({ t: 'bact', box });
+    })();
+  }
+
+  /** Market screen controls (reveal, close vote, next round). */
+  borsenHost(action: BorsenAction) {
+    if (this.isHost) this.hostBorsen(action, 'host');
+  }
+
+  private hostBorsen(action: BorsenAction, by: string) {
+    if (!this.borsenState || this.st.phase !== 'playing') return;
+    const res = borsenAct(this.borsenState, action, by, Date.now());
+    if (!res) return;
+    this.borsenState = res.st;
+    this.update({ borsen: res.st.pub, ...this.withDrinks(res.drinks) });
+    // private data changed for: the trader, or everyone on a new round / vote result
+    if (action.a === 'trade') void this.sendPrivate(by);
+    if (action.a === 'next' || action.a === 'closeVote') void this.sendAllPrivate();
+    if (res.st.pub.phase === 'trade') this.startBorsenTimer();
+    else this.stopBorsenTimer();
+  }
+
+  private startBorsenTimer() {
+    if (this.borsenTimer) return;
+    this.borsenTimer = setInterval(() => {
+      const pub = this.borsenState?.pub;
+      if (!pub || pub.phase !== 'trade') return;
+      // trading ends when the timer runs out or everyone pressed "done"
+      if ((pub.endsAt !== null && Date.now() >= pub.endsAt) || (pub.ids.length > 0 && pub.ids.every((id) => pub.ready.includes(id)))) this.hostBorsen({ a: 'reveal' }, 'host');
+    }, 500);
+  }
+
+  private stopBorsenTimer() {
+    if (this.borsenTimer) clearInterval(this.borsenTimer);
+    this.borsenTimer = null;
+  }
+
+  private async sendAllPrivate() {
+    for (const id of this.borsenState?.pub.ids ?? []) await this.sendPrivate(id);
+  }
+
+  /** Send one player their tips + portfolio, encrypted so only they can read it. */
+  private async sendPrivate(id: string) {
+    if (!this.borsenState || !this.dh) return;
+    const view = privateView(this.borsenState, id);
+    if (!view) return;
+    if (id === this.me.id) {
+      this.emit({ borsenView: view });
+      return;
+    }
+    const dh = this.dhKeys.get(id);
+    if (!dh) return;
+    const box = await seal(await sharedKey(this.dh, dh), view, `${this.code}:${id}`);
+    await this.post({ t: 'priv', to: id, box });
+  }
+
   next() {
-    if (!this.isHost || this.st.phase !== 'playing' || this.miniState) return;
+    if (!this.isHost || this.st.phase !== 'playing' || this.miniState || this.borsenState) return;
     const last = this.st.card?.kind;
     const card = drawCard(this.st.mode, this.deck, this.ctx(), last);
     const turnId = card.kind === 'td-turn' ? (this.st.players.find((p) => p.name === card.player)?.id ?? null) : null;
@@ -610,7 +746,9 @@ export class RoomSession {
     if (!this.isHost) return;
     this.stopTicker();
     this.miniState = null;
-    this.update({ phase: 'lobby', card: null, votes: {}, revealed: false, turnId: null, mini: null });
+    this.stopBorsenTimer();
+    this.borsenState = null;
+    this.update({ phase: 'lobby', card: null, votes: {}, revealed: false, turnId: null, mini: null, borsen: null });
   }
 
   kick(id: string) {

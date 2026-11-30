@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../app-context';
-import { modeMeta } from '../game/modes';
+import { isCasino, modeMeta } from '../game/modes';
 import { newSession } from '../game/engine';
 import { LANGS } from '../i18n';
 import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
@@ -43,7 +43,9 @@ export function Summary() {
   const { t, session, setSession, players, settings, goHome, replace } = useApp();
   if (!session) return null;
   const meta = modeMeta(session.mode);
-  const showScores = meta.scoring && players.length > 0;
+  const casino = isCasino(session.mode);
+  const showScores = (meta.scoring || casino) && players.length > 0;
+  const [party, setParty] = useState(false);
   const ranked = players
     .map((p) => ({ ...p, score: session.scores[p.id] ?? 0 }))
     .sort((a, b) => (settings.drink === 'points' ? a.score - b.score : b.score - a.score));
@@ -63,7 +65,7 @@ export function Summary() {
       </div>
       {showScores && (
         <>
-          <h2 className="section-title">{t.game.winner(settings.drink)}</h2>
+          <h2 className="section-title">{casino ? `🪙 ${t.casino.leaderboard}` : t.game.winner(settings.drink)}</h2>
           <div className="podium">
             {ranked.map((p, i) => (
               <div className="cell" key={p.id}>
@@ -71,12 +73,21 @@ export function Summary() {
                 <Avatar name={p.name} color={p.color} />
                 <span className="cell-main cell-title">{p.name}</span>
                 <span className="cell-value">
-                  {p.score} {t.game.sipsLabel(settings.drink)}
+                  {p.score} {casino ? t.casino.chips : t.game.sipsLabel(settings.drink)}
+                  {casino && party && i === ranked.length - 1 && ranked.length > 1 && ` · 🍺 ${t.penalty(settings.drink, 3)}`}
+                  {casino && party && i === ranked.length - 2 && ranked.length > 2 && ` · 🍺 ${t.penalty(settings.drink, 2)}`}
                 </span>
               </div>
             ))}
           </div>
         </>
+      )}
+      {casino && showScores && (
+        <div className="group" style={{ marginTop: 12 }}>
+          <Cell icon="🍺" iconBg="#FF9F0A" title={t.casino.partyPenalties} sub={t.casino.partyHint}>
+            <Switch label={t.casino.partyPenalties} checked={party} onChange={setParty} />
+          </Cell>
+        </div>
       )}
       <div className="spacer" />
       <div className="stack" style={{ marginTop: 28 }}>

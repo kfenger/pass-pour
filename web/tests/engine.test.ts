@@ -216,23 +216,77 @@ describe('table games', async () => {
     expect(busts).toBeGreaterThan(0);
   });
 
-  it('Higher or Lower: a wrong guess ends the round and passes the turn', () => {
+  it('Up or Down: play moves on every turn; a miss costs one sip per card in the pile', () => {
     let st = initMini('hl', players, rng);
-    for (let i = 0; i < 50; i++) {
+    let checked = 0;
+    for (let i = 0; i < 80 && checked < 5; i++) {
       const turn = turnPlayer(st.pub, players)!;
+      const before = st.pub as { pile: unknown[] };
       const res = applyMini(st, { a: 'guess', dir: 'up' }, turn.id, players, o)!;
       st = res.st;
-      const pub = st.pub as { over: boolean; result: string; round: unknown[] };
-      if (pub.result === 'wrong') {
-        expect(pub.over).toBe(true);
-        expect(turnPlayer(st.pub, players)!.id).not.toBe(turn.id);
-        expect(applyMini(st, { a: 'guess', dir: 'up' }, turnPlayer(st.pub, players)!.id, players, o)).toBeNull(); // must start a new round first
-        const fresh = applyMini(st, { a: 'newRound' }, turnPlayer(st.pub, players)!.id, players, o)!;
-        expect((fresh.st.pub as { round: unknown[] }).round).toHaveLength(1);
-        return;
-      }
-      expect(pub.round.length).toBeGreaterThan(1);
+      const pub = st.pub as { result: string; pen: number; pile: unknown[]; lastPile: unknown[] };
+      expect(turnPlayer(st.pub, players)!.id).not.toBe(turn.id); // next player either way
+      if (pub.result === 'wrong' || pub.result === 'same') {
+        expect(pub.pen).toBe(before.pile.length + 1);
+        expect(pub.lastPile).toHaveLength(before.pile.length + 1);
+        expect(pub.pile).toHaveLength(1); // a new starting card
+        expect(res.drinks).toEqual([{ id: turn.id, n: pub.pen, why: pub.result }]);
+        checked++;
+      } else expect(pub.pile).toHaveLength(before.pile.length + 1);
     }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('Up or Down: optional double penalty for the same value', () => {
+    const st = initMini('hl', players, rng, { sameDouble: true });
+    expect((st.pub as { sameDouble: boolean }).sameDouble).toBe(true);
+  });
+
+  it('Opus: roll until a 6, pass left; first-roll 6 lets you choose; holders at the drop lose', () => {
+    let st = initMini('opus', players, rng, { opusDice: 1, opusDrop: 60, opusPenalty: 4 });
+    expect(applyMini(st, { a: 'opusRoll', die: 0 }, HOST, players, o)).toBeNull(); // not started
+    st = applyMini(st, { a: 'opusStart' }, HOST, players, { rng, now: 0 })!.st;
+    let passes = 0;
+    let chooses = 0;
+    for (let i = 0; i < 400; i++) {
+      const pub = st.pub as { dice: { holder: number; choosing: boolean }[] };
+      const d = pub.dice[0];
+      const holder = players[d.holder];
+      const other = players.find((p) => p.id !== holder.id)!;
+      expect(applyMini(st, { a: 'opusRoll', die: 0 }, other.id, players, { rng, now: 1 })).toBeNull(); // not your die
+      if (d.choosing) {
+        chooses++;
+        st = applyMini(st, { a: 'opusGive', die: 0, id: other.id }, holder.id, players, { rng, now: 1 })!.st;
+        expect((st.pub as typeof pub).dice[0].holder).toBe(players.indexOf(other));
+        continue;
+      }
+      const res = applyMini(st, { a: 'opusRoll', die: 0 }, holder.id, players, { rng, now: 1 })!;
+      if ((res.st.pub as typeof pub).dice[0].holder !== d.holder) {
+        passes++;
+        expect((res.st.pub as typeof pub).dice[0].holder).toBe((d.holder + 1) % players.length);
+      }
+      st = res.st;
+    }
+    expect(passes).toBeGreaterThan(5);
+    expect(chooses).toBeGreaterThan(0);
+    expect(applyMini(st, { a: 'opusTick' }, HOST, players, { rng, now: 30_000 })).toBeNull(); // not yet
+    const drop = applyMini(st, { a: 'opusTick' }, HOST, players, { rng, now: 60_000 })!;
+    const holder = players[(st.pub as { dice: { holder: number }[] }).dice[0].holder];
+    expect(drop.drinks).toEqual([{ id: holder.id, n: 4, why: 'opus' }]);
+    expect(validMiniPub(JSON.parse(JSON.stringify(drop.st.pub)))).not.toBeNull();
+  });
+
+  it('Opus: two dice on one player = penalty, and the die moves on', () => {
+    let st = initMini('opus', players, rng, { opusDice: 2 });
+    st = applyMini(st, { a: 'opusStart' }, HOST, players, { rng, now: 0 })!.st;
+    const pub = st.pub as { dice: { holder: number; fresh: boolean; choosing: boolean; value: number; rolls: number }[] };
+    // force die 0 to choose, then give it to the holder of die 1
+    pub.dice[0] = { ...pub.dice[0], choosing: true };
+    const target = players[pub.dice[1].holder];
+    const res = applyMini(st, { a: 'opusGive', die: 0, id: target.id }, HOST, players, { rng, now: 1 })!;
+    expect(res.drinks).toEqual([{ id: target.id, n: 1, why: 'collision' }]);
+    const after = res.st.pub as typeof pub;
+    expect(after.dice[0].holder).not.toBe(after.dice[1].holder);
   });
 
   it('Horse Race: guests can only bet for themselves; the host runs the race', () => {
@@ -272,5 +326,97 @@ describe('table games', async () => {
     expect(validAction({ a: 'draw', slot: 99 })).toBeNull();
     expect(validAction({ a: 'bet', suit: 2 })).toEqual({ a: 'bet', suit: 2 });
     expect(validMiniPub({ kind: 'bus', up: [] })).toBeNull();
+  });
+});
+
+describe('casino', async () => {
+  const { initCasino, casinoAct, START_CHIPS } = await import('../src/game/casino');
+  const rng = seeded(11);
+
+  it('bets, wins or loses chips, and Double or Nothing only after a win', () => {
+    let st = initCasino('redblack', players, rng);
+    expect(Object.values(st.chips)).toEqual([START_CHIPS, START_CHIPS, START_CHIPS]);
+    for (let i = 0; i < 60; i++) {
+      const me = players[st.turn];
+      const before = st.chips[me.id];
+      st = casinoAct(st, { a: 'bet', amount: 50 }, players, rng)!;
+      if (st.phase === 'guess') {
+        expect(casinoAct(st, { a: 'double' }, players, rng)).toBeNull();
+        st = casinoAct(st, { a: 'guess', choice: 'red' }, players, rng)!;
+      }
+      if (st.phase === 'won') st = casinoAct(st, { a: 'collect' }, players, rng)!;
+      expect(st.chips[me.id]).not.toBe(Number.NaN);
+      void before;
+      st = casinoAct(st, { a: 'next' }, players, rng)!;
+    }
+    const total = Object.values(st.chips).reduce((a, b) => a + b, 0);
+    expect(total).not.toBe(3 * START_CHIPS); // chips moved around
+  });
+
+  it('High Card: everyone pays the ante and the highest card takes the pot', () => {
+    const st = casinoAct(initCasino('highcard', players, rng), { a: 'deal' }, players, rng)!;
+    expect(st.pot).toBe(150);
+    expect(st.winners.length).toBeGreaterThan(0);
+    const total = Object.values(st.chips).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThanOrEqual(3 * START_CHIPS - 2); // nothing lost except rounding on a split
+  });
+});
+
+describe('christmas', async () => {
+  const { JUL } = await import('../src/content/jul');
+  it('mixes challenges, quiz, Santa and chaos every 7th card', () => {
+    let s = newSession('jul-mix', players);
+    const c = { ...ctx(), jul: JUL.en };
+    for (let i = 0; i < 30; i++) s = advance(s, c, 0);
+    const kinds = new Set(s.history.map((h) => h.kind));
+    expect(kinds.has('xmas')).toBe(true);
+    expect(kinds.has('quiz')).toBe(true);
+    expect(s.history[6].kind).toBe('chaos');
+    expect(JSON.stringify(s.history)).not.toMatch(/\{(p|p2|n\d|santa)\}/);
+  });
+
+  it('has the same amount of Christmas content in both languages', () => {
+    const shape = (j: typeof JUL.en) => [j.challenges.length, j.quiz.length, j.never.length, j.likely.length, j.chaos.length];
+    expect(shape(JUL.no)).toEqual(shape(JUL.en));
+  });
+});
+
+describe('børsen', async () => {
+  const B = await import('../src/game/borsen');
+  const rng = seeded(5);
+
+  it('runs rounds: trade, reveal (crash sips), vote, next — and keeps tips private', () => {
+    let st = B.initBorsen(players, { rounds: 3 }, 0, rng);
+    const insider = st.priv.insider;
+    const view = B.privateView(st, insider)!;
+    expect(view.insider).toBe(true);
+    expect(view.tips).toHaveLength(5);
+    const other = players.find((p) => p.id !== insider)!;
+    expect(B.privateView(st, other.id)!.tips).toHaveLength(2);
+    expect(JSON.stringify(st.pub)).not.toContain('"insider":"'); // not public before the vote
+    // a guest cannot reveal; the host can
+    expect(B.borsenAct(st, { a: 'reveal' }, other.id, 1, rng)).toBeNull();
+    st = B.borsenAct(st, { a: 'trade', stock: 'TROLL', qty: 5 }, other.id, 1, rng)!.st;
+    expect(st.priv.portfolios[other.id].shares.TROLL).toBe(5);
+    expect(st.priv.portfolios[other.id].cash).toBe(1000 - 5 * 60);
+    const rev = B.borsenAct(st, { a: 'reveal' }, 'host', 2, rng)!;
+    st = rev.st;
+    const lost = Object.entries(st.pub.deltas).filter(([, d]) => d < 0).map(([id]) => id);
+    for (const id of lost) expect(rev.drinks.some((d) => d.id === id)).toBe(true);
+    for (const p of players) if (p.id !== insider) st = B.borsenAct(st, { a: 'vote', target: insider }, p.id, 3, rng)!.st;
+    const closed = B.borsenAct(st, { a: 'closeVote' }, 'host', 4, rng)!;
+    expect(closed.st.pub.caught).toBe(true);
+    expect(closed.drinks).toContainEqual({ id: insider, n: 3, why: 'vote' });
+    st = B.borsenAct(closed.st, { a: 'next' }, 'host', 5, rng)!.st;
+    expect(st.pub.round).toBe(2);
+    expect(st.pub.phase).toBe('trade');
+    expect(B.validBorsenPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+  });
+
+  it('clamps settings to reasonable limits and rejects host-only actions from phones', () => {
+    expect(B.clampConfig({ rounds: 99, crash: 50, tradeSec: 1 })).toMatchObject({ rounds: 8, crash: 3, tradeSec: 45 });
+    expect(B.validBorsenAction({ a: 'reveal' })).toBeNull();
+    expect(B.validBorsenAction({ a: 'trade', stock: 'HACK', qty: 1 })).toBeNull();
+    expect(B.validBorsenAction({ a: 'trade', stock: 'NORD', qty: 3 })).toEqual({ a: 'trade', stock: 'NORD', qty: 3 });
   });
 });

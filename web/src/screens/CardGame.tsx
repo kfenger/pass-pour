@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context';
-import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
+import { addScore, advance, forcedChallenge, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
+import { GIFTS, type GiftType } from '../content/jul';
 import { modeMeta } from '../game/modes';
 import type { Player, Session } from '../game/types';
 import { CardView } from '../ui/CardView';
@@ -15,7 +16,7 @@ export function addMany(s: Session, entries: [string, number][]): Session {
 }
 
 /** Top bar shared by every game: close, title, rules (i) and scoreboard. */
-export function GameTop({ onEnd, onBoard }: { onEnd: () => void; onBoard?: () => void }) {
+export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?: () => void; extra?: React.ReactNode }) {
   const { t, session } = useApp();
   const [rules, setRules] = useState(false);
   if (!session) return null;
@@ -30,6 +31,7 @@ export function GameTop({ onEnd, onBoard }: { onEnd: () => void; onBoard?: () =>
         <span>{t.modes[session.mode].name}</span>
       </div>
       <div className="row" style={{ gap: 8 }}>
+        {extra}
         <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[session.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
           i
         </button>
@@ -50,6 +52,7 @@ export function CardGame() {
   const [dir, setDir] = useState<1 | -1>(1);
   const [board, setBoard] = useState(false);
   const [event, setEvent] = useState<string | null>(null);
+  const [giftsOpen, setGiftsOpen] = useState(false);
   useWakeLock();
 
   // Draw the first card when a new session starts.
@@ -144,10 +147,74 @@ export function CardGame() {
   };
 
   const showPick = card?.kind === 'snus' && latest && players.length > 0;
+  const jul = session.mode.startsWith('jul-');
+  const santa = players.find((p) => p.id === session.santa);
+  const giftCount = Object.values(session.gifts ?? {}).reduce((a, g) => a + g.length, 0);
+
+  /** Christmas: a challenge or quiz answer was judged. */
+  const judge = (ok: boolean) => {
+    if (card?.kind !== 'xmas' && card?.kind !== 'quiz') return;
+    const p = players.find((x) => x.name === card.player);
+    let s2 = session;
+    let msg: string | null = null;
+    if (!ok && p) {
+      s2 = addScore(s2, p.id, 2);
+      msg = t.scoring.counted(p.name, 2);
+    } else if (ok && p) {
+      msg = card.kind === 'quiz' ? t.jul.rightGive(p.name, t.penalty(settings.drink, 1)) : null;
+      // a won challenge may bring a gift
+      if (card.kind === 'xmas' && Math.random() < 0.45) {
+        const gift = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+        const gifts = { ...(s2.gifts ?? {}) };
+        gifts[p.id] = [...(gifts[p.id] ?? []), gift].slice(-10);
+        s2 = { ...s2, gifts };
+        msg = t.jul.gotGift(p.name, t.jul.giftNames[gift]);
+        sfx.success();
+      }
+    }
+    step(s2);
+    if (msg) setEvent(msg);
+  };
+
+  const julPanel =
+    jul && latest && card && players.length > 0
+      ? card.kind === 'xmas'
+        ? (
+          <div className="game-bottom">
+            <button className="btn btn-danger" onClick={() => judge(false)}>✗ {t.jul.failed}</button>
+            <button className="btn btn-primary" onClick={() => judge(true)}>✓ {t.jul.did}</button>
+          </div>
+        )
+        : card.kind === 'quiz'
+          ? <QuizPanel key={session.history.length} answer={card.a} onJudge={judge} />
+          : card.kind === 'santa-pen'
+            ? (
+              <PickPlayerPanel
+                title={t.jul.santaPick(card.player)}
+                players={players.filter((p) => p.id !== session.santa)}
+                onPick={(p) => {
+                  step(addScore(session, p.id, 2));
+                  setEvent(t.scoring.counted(p.name, 2));
+                }}
+              />
+            )
+            : null
+      : null;
 
   return (
     <div className="game">
-      <GameTop onEnd={end} onBoard={meta.scoring ? () => setBoard(true) : undefined} />
+      <GameTop
+        onEnd={end}
+        onBoard={meta.scoring ? () => setBoard(true) : undefined}
+        extra={
+          jul && players.length > 0 ? (
+            <button className="icon-btn gift-btn" onClick={() => setGiftsOpen(true)} aria-label={t.jul.gifts}>
+              🎁{giftCount > 0 && <span className="gift-count">{giftCount}</span>}
+            </button>
+          ) : undefined
+        }
+      />
+      {santa && (session.santaLeft ?? 0) > 0 && <div className="santa-badge">🎅 {t.jul.santaBadge(santa.name, session.santaLeft ?? 0)}</div>}
 
       {session.rules.length > 0 && (
         <div className="rules-bar" aria-label={t.cardTitle.activeRules}>
@@ -167,7 +234,7 @@ export function CardGame() {
             drink={settings.drink}
             animKey={`${session.startedAt}-${session.pos}-${session.history.length}`}
             dir={dir}
-            onSwipe={showPick || finished ? undefined : (d) => (d === 1 ? next() : prev())}
+            onSwipe={showPick || finished || julPanel ? undefined : (d) => (d === 1 ? next() : prev())}
             onTruthOrDare={(choice) => {
               if (card.kind !== 'td-turn') return;
               sfx.card();
@@ -181,7 +248,9 @@ export function CardGame() {
 
       {event && <p className="event-line" aria-live="polite">{event}</p>}
 
-      {showPick ? (
+      {julPanel ? (
+        julPanel
+      ) : showPick ? (
         <div className="pick-panel">
           <div className="pick-title">🫳 {t.snus.gotIt}</div>
           <div className="pick-hint">{t.snus.gotItHint}</div>
@@ -229,7 +298,121 @@ export function CardGame() {
       )}
 
       {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
+      {giftsOpen && (
+        <GiftSheet
+          onClose={() => setGiftsOpen(false)}
+          onUse={(owner, gift, target) => {
+            const gifts = { ...(session.gifts ?? {}) };
+            const list = [...(gifts[owner.id] ?? [])];
+            list.splice(list.indexOf(gift), 1);
+            gifts[owner.id] = list;
+            let s2: Session = { ...session, gifts };
+            const used = t.jul.used(owner.name, t.jul.giftNames[gift]);
+            setGiftsOpen(false);
+            if (gift === 'cancel') s2 = addScore(s2, owner.id, -2);
+            if (gift === 'give' && target) s2 = addScore(s2, target.id, 2);
+            if (gift === 'force' && target) {
+              const forced = forcedChallenge(s2, drawCtx(), target);
+              const history = [...s2.history.slice(0, s2.pos + 1), forced];
+              s2 = { ...s2, history, pos: history.length - 1 };
+              setDir(1);
+              setSession(s2);
+              setEvent(used);
+              return;
+            }
+            if (gift === 'skip') {
+              step(s2);
+              setEvent(used);
+              return;
+            }
+            setSession(s2);
+            setEvent(used);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function QuizPanel({ answer, onJudge }: { answer: string; onJudge: (ok: boolean) => void }) {
+  const { t } = useApp();
+  const [shown, setShown] = useState(false);
+  return shown ? (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="quiz-answer">
+        <span>{t.jul.answer}:</span> <b>{answer}</b>
+      </div>
+      <div className="game-bottom">
+        <button className="btn btn-danger" onClick={() => onJudge(false)}>✗ {t.jul.wrong}</button>
+        <button className="btn btn-primary" onClick={() => onJudge(true)}>✓ {t.jul.right}</button>
+      </div>
+    </div>
+  ) : (
+    <div className="game-bottom">
+      <button className="btn btn-primary" onClick={() => setShown(true)}>👀 {t.jul.showAnswer}</button>
+    </div>
+  );
+}
+
+function PickPlayerPanel({ title, players, onPick }: { title: string; players: Player[]; onPick: (p: Player) => void }) {
+  return (
+    <div className="pick-panel">
+      <div className="pick-title">{title}</div>
+      <div className="pick-grid" style={{ marginTop: 8 }}>
+        {players.map((p) => (
+          <button key={p.id} className="pick-btn" onClick={() => onPick(p)}>
+            <Avatar name={p.name} color={p.color} />
+            <span>{p.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GiftSheet({ onClose, onUse }: { onClose: () => void; onUse: (owner: Player, gift: GiftType, target?: Player) => void }) {
+  const { t, players, session } = useApp();
+  const [pending, setPending] = useState<{ owner: Player; gift: GiftType } | null>(null);
+  const card = session?.history[session.pos];
+  const holders = players.filter((p) => (session?.gifts?.[p.id] ?? []).length > 0);
+  return (
+    <Sheet title={`🎁 ${t.jul.gifts}`} onClose={onClose}>
+      {pending ? (
+        <PickPlayerPanel title={`${t.jul.giftNames[pending.gift]} — ${t.jul.pickTarget}`} players={players.filter((p) => p.id !== pending.owner.id)} onPick={(p) => onUse(pending.owner, pending.gift, p)} />
+      ) : holders.length === 0 ? (
+        <div className="empty">{t.jul.noGifts}</div>
+      ) : (
+        <div className="stack">
+          {holders.map((p) => (
+            <div key={p.id} className="group">
+              <div className="cell">
+                <Avatar name={p.name} color={p.color} />
+                <b className="cell-main">{p.name}</b>
+              </div>
+              {(session?.gifts?.[p.id] ?? []).map((g, i) => {
+                const skipOk = g !== 'skip' || ((card?.kind === 'xmas' || card?.kind === 'quiz') && card.player === p.name);
+                return (
+                  <div className="cell" key={i}>
+                    <span className="cell-icon" style={{ background: '#C0392B' }}>🎁</span>
+                    <span className="cell-main">
+                      <div className="cell-title">{t.jul.giftNames[g]}</div>
+                      <div className="cell-sub">{t.jul.giftHelp[g]}</div>
+                    </span>
+                    <button
+                      className="btn btn-tinted btn-small"
+                      disabled={!skipOk}
+                      onClick={() => (g === 'give' || g === 'force' ? setPending({ owner: p, gift: g }) : onUse(p, g))}
+                    >
+                      {t.jul.use}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </Sheet>
   );
 }
 

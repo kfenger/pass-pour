@@ -1,4 +1,5 @@
 import type { ContentPack, Level, Tiered } from '../content/types';
+import type { JulPack } from '../content/jul';
 import type { Card, Deck, ModeId, Player, Session } from './types';
 import { type Rng, cryptoRng, pick, randInt, shuffle } from './random';
 
@@ -11,6 +12,8 @@ export interface DrawCtx {
   penalty: (n: number) => string;
   /** used when there are no named players */
   someone: string;
+  /** Christmas Party content */
+  jul?: JulPack;
   rng?: Rng;
 }
 
@@ -38,6 +41,11 @@ export function tier(t: Tiered, level: Level): string[] {
   if (level >= 2) out.push(...t[2]);
   if (level >= 3) out.push(...t[3]);
   return out;
+}
+
+/** Penalty size setting: mild halves (at least 1), double doubles. */
+export function scaleSips(n: number, scale: number): number {
+  return scale === 2 ? n * 2 : scale === 0.5 ? Math.max(1, Math.ceil(n / 2)) : n;
 }
 
 export function newDeck(): Deck {
@@ -214,6 +222,75 @@ export function resolveTruthOrDare(
   return { kind: 'dare', player: playerName, text: fill(fromBag(deck, 'dare', tier(ctx.pack.dare, ctx.level), rng), ctx, me, p2) };
 }
 
+/** Christmas Party cards. Chaos comes every 7th card; Santa lasts 10 cards. */
+function drawJul(s: Session, ctx: DrawCtx, rng: Rng): Card {
+  const jul = ctx.jul!;
+  const deck = s.deck;
+  const mode = s.mode;
+  if (mode === 'jul-quiz') {
+    const p = nextPlayer(deck, ctx.players);
+    const i = fromBagIndex(deck, 'julQuiz', jul.quiz.length, rng);
+    return { kind: 'quiz', player: p?.name ?? ctx.someone, q: jul.quiz[i][0], a: jul.quiz[i][1] };
+  }
+  if (mode === 'jul-never') return { kind: 'never', text: fromBag(deck, 'julNever', jul.never, rng) };
+  if (mode === 'jul-likely') return { kind: 'most-likely', text: fromBag(deck, 'julLikely', jul.likely, rng) };
+  // Christmas Mix
+  const drawn = s.history.length + 1;
+  if (drawn % 7 === 0) return { kind: 'chaos', text: fill(fromBag(deck, 'julChaos', jul.chaos, rng), ctx, null, null) };
+  const santa = ctx.players.find((p) => p.id === s.santa) ?? null;
+  const options: [string, number][] = [
+    ['xmas', 32],
+    ['quiz', 14],
+    ['never', 12],
+    ['likely', 10],
+    [santa ? 'santa-pen' : 'santa', santa ? 9 : ctx.players.length >= 2 ? 7 : 0],
+  ];
+  const last = s.history[s.history.length - 1]?.kind;
+  const pool = options.filter(([k, w]) => w > 0 && k !== last && !(k === 'santa-pen' && last === 'santa'));
+  let roll = rng() * pool.reduce((a, [, w]) => a + w, 0);
+  let pickK = pool[pool.length - 1][0];
+  for (const [k, w] of pool) {
+    roll -= w;
+    if (roll < 0) {
+      pickK = k;
+      break;
+    }
+  }
+  switch (pickK) {
+    case 'quiz': {
+      const p = nextPlayer(deck, ctx.players);
+      const i = fromBagIndex(deck, 'julQuiz', jul.quiz.length, rng);
+      return { kind: 'quiz', player: p?.name ?? ctx.someone, q: jul.quiz[i][0], a: jul.quiz[i][1] };
+    }
+    case 'never':
+      return { kind: 'never', text: fromBag(deck, 'julNever', jul.never, rng) };
+    case 'likely':
+      return { kind: 'most-likely', text: fromBag(deck, 'julLikely', jul.likely, rng) };
+    case 'santa': {
+      const p = otherPlayer(ctx.players, null, rng);
+      return { kind: 'santa', player: p?.name ?? ctx.someone, text: fill(jul.santaNew, ctx, p, null) };
+    }
+    case 'santa-pen':
+      return { kind: 'santa-pen', player: santa?.name ?? ctx.someone, text: fill(jul.santaPenalty.replace('{santa}', santa?.name ?? ctx.someone), ctx, null, null) };
+    default: {
+      const p = nextPlayer(deck, ctx.players);
+      const p2 = otherPlayer(ctx.players, p, rng);
+      return { kind: 'xmas', player: p?.name ?? ctx.someone, text: fill(fromBag(deck, 'julChallenge', jul.challenges, rng), ctx, p, p2) };
+    }
+  }
+}
+
+/** Christmas challenge card for a specific player (used by the "force a challenge" gift). */
+export function forcedChallenge(s: Session, ctx: DrawCtx, target: Player, rng: Rng = cryptoRng): Card {
+  const p2 = otherPlayer(ctx.players, target, rng);
+  return { kind: 'xmas', player: target.name, text: fill(fromBag(s.deck, 'julChallenge', ctx.jul!.challenges, rng), ctx, target, p2) };
+}
+
+function fromBagIndex(deck: Deck, key: string, size: number, rng: Rng): number {
+  const pool = Array.from({ length: size }, (_, i) => String(i));
+  return Number(fromBag(deck, key, pool, rng));
+}
+
 /** Move forward: re-show a card the group went back from, or draw a new one. */
 export function advance(s: Session, ctx: DrawCtx, waterEvery: number): Session {
   const next: Session = {
@@ -232,6 +309,9 @@ export function advance(s: Session, ctx: DrawCtx, waterEvery: number): Session {
   if (next.mode === 'snus' && asked > 0 && asked % 10 === 0 && last?.kind === 'snus') {
     // Snusboksen: everyone toasts after every 10th question
     card = { kind: 'toast', n: asked / 10 };
+  } else if (next.mode.startsWith('jul-') && ctx.jul) {
+    card = drawJul(next, ctx, ctx.rng ?? cryptoRng);
+    next.sinceWater += 1;
   } else if (next.mode !== 'snus' && waterEvery > 0 && next.sinceWater >= waterEvery) {
     card = { kind: 'water' };
     next.sinceWater = 0;
@@ -241,6 +321,14 @@ export function advance(s: Session, ctx: DrawCtx, waterEvery: number): Session {
   }
   if (card.kind === 'rule') next.rules = [...next.rules, card.text].slice(-3);
   if (card.kind === 'snus' || card.kind === 'b2b') next.asked = asked + 1;
+  // Christmas: Santa lasts 10 cards
+  if (card.kind === 'santa') {
+    next.santa = ctx.players.find((p) => p.name === card.player)?.id ?? null;
+    next.santaLeft = 10;
+  } else if (next.santa) {
+    next.santaLeft = (next.santaLeft ?? 0) - 1;
+    if (next.santaLeft <= 0) next.santa = null;
+  }
   next.history.push(card);
   // Keep the saved session small: only the last 60 cards are kept for "back".
   if (next.history.length > 60) next.history.splice(0, next.history.length - 60);

@@ -46,6 +46,11 @@ export const defaultSettings = (): Settings => ({
   sound: true,
   haptics: true,
   theme: 'system',
+  penaltyScale: 1,
+  sameDouble: false,
+  opusPenalty: 5,
+  opusDrop: 223,
+  opusDice: 0,
 });
 
 export function loadSettings(): Settings {
@@ -61,6 +66,11 @@ export function loadSettings(): Settings {
     sound: typeof v.sound === 'boolean' ? v.sound : d.sound,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : d.haptics,
     theme: v.theme === 'dark' || v.theme === 'light' || v.theme === 'system' ? v.theme : d.theme,
+    penaltyScale: v.penaltyScale === 0.5 || v.penaltyScale === 2 ? v.penaltyScale : 1,
+    sameDouble: v.sameDouble === true,
+    opusPenalty: typeof v.opusPenalty === 'number' && v.opusPenalty >= 1 && v.opusPenalty <= 10 ? Math.round(v.opusPenalty) : d.opusPenalty,
+    opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 ? Math.round(v.opusDrop) : d.opusDrop,
+    opusDice: v.opusDice === 1 || v.opusDice === 2 ? v.opusDice : 0,
   };
 }
 export const saveSettings = (s: Settings) => write(KEYS.settings, s);
@@ -99,7 +109,7 @@ export const saveOnlineName = (n: string) => write(KEYS.name, cleanName(n));
 
 const CARD_KINDS = new Set<Card['kind']>([
   'drink-if', 'never', 'most-likely', 'wyr', 'td-turn', 'truth', 'dare', 'challenge', 'rule', 'category', 'custom', 'hot-seat', 'spin', 'water',
-  'snus', 'toast', 'who', 'b2b',
+  'snus', 'toast', 'who', 'b2b', 'xmas', 'quiz', 'santa', 'santa-pen', 'chaos',
 ]);
 
 export function validCard(c: unknown): Card | null {
@@ -115,6 +125,12 @@ export function validCard(c: unknown): Card | null {
     }
     case 'b2b':
       return { kind: 'b2b', a: s('a', 40), b: s('b', 40), text: s('text') };
+    case 'xmas':
+    case 'santa':
+    case 'santa-pen':
+      return { kind: c.kind, player: s('player', 40), text: s('text') };
+    case 'quiz':
+      return { kind: 'quiz', player: s('player', 40), q: s('q'), a: s('a', 200) };
     case 'wyr':
       return { kind: 'wyr', a: s('a'), b: s('b') };
     case 'td-turn':
@@ -131,6 +147,16 @@ export function validCard(c: unknown): Card | null {
     default:
       return { kind: c.kind as 'drink-if', text: s('text') };
   }
+}
+
+function validGifts(v: unknown): Session['gifts'] {
+  const out: NonNullable<Session['gifts']> = {};
+  if (!isObj(v)) return out;
+  for (const [k, list] of Object.entries(v)) {
+    if (!Array.isArray(list)) continue;
+    out[k.slice(0, 64)] = list.filter((g): g is 'cancel' | 'give' | 'skip' | 'force' => g === 'cancel' || g === 'give' || g === 'skip' || g === 'force').slice(0, 10);
+  }
+  return out;
 }
 
 export function loadSession(): Session | null {
@@ -163,6 +189,9 @@ export function loadSession(): Session | null {
     asked: typeof v.asked === 'number' && v.asked >= 0 ? Math.floor(v.asked) : 0,
     thrower: typeof v.thrower === 'string' ? v.thrower.slice(0, 64) : null,
     holder: typeof v.holder === 'string' ? v.holder.slice(0, 64) : null,
+    santa: typeof v.santa === 'string' ? v.santa.slice(0, 64) : null,
+    santaLeft: typeof v.santaLeft === 'number' ? Math.max(0, Math.min(20, Math.floor(v.santaLeft))) : 0,
+    gifts: validGifts(v.gifts),
     startedAt: typeof v.startedAt === 'number' ? v.startedAt : Date.now(),
   };
 }

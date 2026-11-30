@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../app-context';
-import { MODES } from '../game/modes';
+import { APP_MODES, modeMeta, modesFor } from '../game/modes';
 import { onlineAvailable } from '../online/transport';
 import { Gear, Users, Share } from '../ui/icons';
 import { Sheet } from '../ui/kit';
@@ -25,7 +25,9 @@ const isStandalone = () =>
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function Home() {
-  const { t, push, players, session, custom, room, back } = useApp();
+  const { t, push, players, session, custom, room, back, appMode } = useApp();
+  const appMeta = APP_MODES.find((m) => m.id === appMode)!;
+  const games = modesFor(appMode).filter((m) => m.id !== 'custom' && !m.onlineOnly);
   const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
@@ -36,7 +38,7 @@ export function Home() {
     return () => window.removeEventListener('appinstalled', onInstalled);
   }, []);
 
-  const resumable = session && session.history.length > 0;
+  const resumable = session && session.history.length > 0 && modeMeta(session.mode).app === appMode;
 
   return (
     <main className="screen">
@@ -54,10 +56,12 @@ export function Home() {
       </div>
 
       <div className="hero">
-        <img className="hero-logo" src="./icons/icon-192.png" alt="" width={64} height={64} />
+        <span className="hero-logo mode-logo" style={{ ['--tile' as string]: appMeta.color }} aria-hidden="true">
+          {appMeta.emoji}
+        </span>
         <div>
-          <h1 className="brand">{t.appName}</h1>
-          <div className="brand-sub">{t.tagline}</div>
+          <h1 className="brand">{t.start[appMode].name}</h1>
+          <div className="brand-sub">{t.start[appMode].sub}</div>
         </div>
       </div>
 
@@ -75,7 +79,7 @@ export function Home() {
       {resumable && (
         <button className="resume" onClick={() => push({ name: 'play' })}>
           <span style={{ fontSize: 30 }} aria-hidden="true">
-            {MODES.find((m) => m.id === session.mode)?.emoji}
+            {modeMeta(session.mode).emoji}
           </span>
           <span style={{ flex: 1 }}>
             <b>{t.home.resume}</b>
@@ -85,11 +89,15 @@ export function Home() {
         </button>
       )}
 
-      {onlineAvailable() && (
+      {appMode === 'borsen' && <BorsenIntro />}
+
+      {appMode === 'casino' && <div className="banner casino-banner">🪙 {t.casino.intro}</div>}
+
+      {onlineAvailable() && (appMode === 'fest' || appMode === 'borsen') && (
         <>
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
-            <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create' })}>
+            <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create', mode: appMode === 'borsen' ? 'borsen' : undefined })}>
               <span className="room-ico create" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
@@ -113,12 +121,14 @@ export function Home() {
         </>
       )}
 
+      {games.length > 0 && (
       <h2 className="section-title">
         {t.home.games} · {t.home.passPlaySub}
       </h2>
+      )}
       <div className="mode-grid">
-        {MODES.filter((m) => m.id !== 'custom').map((m, i) => (
-          <div key={m.id} className={`tile-wrap${i < 2 ? ' wide' : ''}`}>
+        {games.map((m, i) => (
+          <div key={m.id} className={`tile-wrap${(appMode === 'fest' ? i < 2 : i === 0) ? ' wide' : ''}`}>
             <button
               className="mode-tile"
               style={{ ['--tile' as string]: m.color }}
@@ -139,6 +149,8 @@ export function Home() {
             </button>
           </div>
         ))}
+        {appMode === 'fest' && (
+        <>
         <button className="mode-tile wide" style={{ ['--tile' as string]: '#AC8E68' }} onClick={() => push({ name: 'custom' })}>
           <span className="mode-emoji" aria-hidden="true">✍️</span>
           <span>
@@ -153,6 +165,8 @@ export function Home() {
             <div className="mode-blurb">{t.rules.classicsSub}</div>
           </span>
         </button>
+        </>
+        )}
       </div>
 
       {canInstall && (
@@ -211,13 +225,8 @@ export function Home() {
 
 /* ------------------------------ Start: choose a mode ------------------------------ */
 
-const APP_MODES = [
-  { id: 'party', emoji: '🎉', color: '#FF7A45', active: true },
-  { id: 'casino', emoji: '🎰', color: '#5E5CE6', active: false },
-] as const;
-
 export function StartScreen() {
-  const { t, push } = useApp();
+  const { t, push, setAppMode } = useApp();
   return (
     <main className="screen start">
       <div className="row" style={{ justifyContent: 'flex-end', minHeight: 44 }}>
@@ -234,11 +243,11 @@ export function StartScreen() {
         {APP_MODES.map((m, i) => (
           <button
             key={m.id}
-            className={`app-mode deal-in${m.active ? '' : ' soon'}`}
+            className={`app-mode deal-in mode-${m.id}`}
             style={{ ['--tile' as string]: m.color, ['--i' as string]: i * 2 }}
-            disabled={!m.active}
             onClick={() => {
               sfx.success();
+              setAppMode(m.id);
               push({ name: 'home' });
             }}
           >
@@ -247,7 +256,7 @@ export function StartScreen() {
               <span className="app-mode-name">{t.start[m.id].name}</span>
               <span className="app-mode-sub">{t.start[m.id].sub}</span>
             </span>
-            {m.active ? <span className="app-mode-go" aria-hidden="true">›</span> : <span className="badge-soon">{t.start.soon}</span>}
+            <span className="app-mode-go" aria-hidden="true">›</span>
           </button>
         ))}
         <p className="footnote" style={{ textAlign: 'center' }}>{t.start.more}</p>
@@ -255,5 +264,20 @@ export function StartScreen() {
       <div className="spacer" />
       <p className="footnote" style={{ textAlign: 'center', marginTop: 24 }}>{t.settings.responsible}</p>
     </main>
+  );
+}
+
+/** Børsen needs a big shared screen plus everyone's phone. */
+function BorsenIntro() {
+  const { t } = useApp();
+  return (
+    <div className="borsen-intro">
+      <div className="borsen-steps">
+        <div>📺<span>{t.borsen.introTv}</span></div>
+        <div>📱<span>{t.borsen.introPhones}</span></div>
+        <div>🤫<span>{t.borsen.introSecret}</span></div>
+      </div>
+      {!onlineAvailable() && <div className="banner">{t.online.unavailable}</div>}
+    </div>
   );
 }

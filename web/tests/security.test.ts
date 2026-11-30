@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanText } from '../src/sanitize';
 import { validState } from '../src/online/room';
-import { createIdentity, fingerprint, sign, verify } from '../src/online/signing';
+import { createDh, createIdentity, fingerprint, open, seal, sharedKey, sign, verify } from '../src/online/signing';
 
 describe('sanitize', () => {
   it('strips control and bidi-override characters and caps length', () => {
@@ -49,5 +49,17 @@ describe('room state validation', () => {
   it('cleans player names coming from the network', async () => {
     const s = validState({ ...(await good()), players: [{ id: 'h', name: '  Bob‮  ', color: 99 }] }, 'ABCDEF');
     expect(s?.players[0]).toEqual({ id: 'h', name: 'Bob', color: 99 % 10 });
+  });
+});
+
+describe('private messages', () => {
+  it('only the intended player can read a sealed message', async () => {
+    const host = await createDh();
+    const alice = await createDh();
+    const eve = await createDh();
+    const box = await seal(await sharedKey(host, alice.publicJwk), { tip: 'TROLL up' }, 'ROOM:alice');
+    expect(await open(await sharedKey(alice, host.publicJwk), box, 'ROOM:alice')).toEqual({ tip: 'TROLL up' });
+    expect(await open(await sharedKey(eve, host.publicJwk), box, 'ROOM:alice')).toBeNull(); // someone else
+    expect(await open(await sharedKey(alice, host.publicJwk), box, 'ROOM:eve')).toBeNull(); // replayed to another player
   });
 });

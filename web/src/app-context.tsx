@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ModeId, Player, Session, Settings } from './game/types';
+import type { AppMode, ModeId, Player, Session, Settings } from './game/types';
+import { scaleSips } from './game/engine';
+import { JUL } from './content/jul';
 import { STRINGS, type Strings, PACKS } from './i18n';
 import * as store from './store';
 import { configureFeedback } from './feedback';
@@ -17,7 +19,7 @@ export type Route =
   | { name: 'settings' }
   | { name: 'custom' }
   | { name: 'classics' }
-  | { name: 'online'; tab: 'create' | 'join'; code?: string; pin?: string }
+  | { name: 'online'; tab: 'create' | 'join'; code?: string; pin?: string; mode?: ModeId }
   | { name: 'room' };
 
 interface ConfirmOpts {
@@ -50,6 +52,9 @@ interface AppValue {
   setRoom: (r: RoomSession | null) => void;
   ageOk: 'drinks' | null;
   setAgeOk: (v: 'drinks') => void;
+  /** the start-screen mode the player picked (Fest, Christmas, Casino, Børsen) */
+  appMode: AppMode;
+  setAppMode: (m: AppMode) => void;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -80,6 +85,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ageOk, setAgeOkState] = useState(store.loadAgeOk);
   const [stack, setStack] = useState<Route[]>(initialRoutes);
   const [room, setRoom] = useState<RoomSession | null>(null);
+  const [appMode, setAppMode] = useState<AppMode>('fest');
   const [dialog, setDialog] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -192,19 +198,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       level: settings.level,
       players,
       custom,
-      penalty: (n) => t.penalty(settings.drink, n),
+      penalty: (n) => t.penalty(settings.drink, scaleSips(n, settings.penaltyScale)),
       someone: t.common.someone,
+      jul: JUL[settings.lang],
     }),
-    [settings.lang, settings.level, settings.drink, players, custom, t],
+    [settings.lang, settings.level, settings.drink, settings.penaltyScale, players, custom, t],
   );
 
   const value = useMemo<AppValue>(
     () => ({
       t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession,
       route: stack[stack.length - 1], push, replace, back, goHome, confirm, toast, drawCtx,
-      room, setRoom, ageOk, setAgeOk,
+      room, setRoom, ageOk, setAgeOk, appMode, setAppMode,
     }),
-    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, confirm, toast, drawCtx, room, ageOk, setAgeOk],
+    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, confirm, toast, drawCtx, room, ageOk, setAgeOk, appMode],
   );
 
   const close = (v: boolean) => {

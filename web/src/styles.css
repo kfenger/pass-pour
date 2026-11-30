@@ -2880,3 +2880,847 @@ textarea.text-field {
     opacity: 1 !important;
   }
 }
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper b {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+
+/* ---------- Opus ---------- */
+
+.opus-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8e2de2, #4a00e0);
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.opus-clock .eq {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 16px;
+}
+
+.opus-clock .eq i {
+  width: 3px;
+  height: 30%;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.opus-clock.live .eq i {
+  animation: eq 0.6s ease-in-out infinite alternate;
+}
+
+.opus-clock.live .eq i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.opus-clock.live .eq i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.opus-clock.live .eq i:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes eq {
+  to {
+    height: 100%;
+  }
+}
+
+.opus-dice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.opus-die-card {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.opus-die-card.mine {
+  box-shadow: 0 0 0 3px #8e2de2, 0 0 30px rgba(142, 45, 226, 0.45);
+}
+
+.opus-holder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.opus-die-card .die {
+  width: clamp(76px, 22vw, 100px);
+}
+
+/* Up or Down pile */
+.pile-stack {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.pile-under {
+  grid-area: 1 / 1;
+}
+
+/* mode logos on the game list */
+.mode-logo {
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  background: var(--tile);
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.15));
+}
+
+.casino-banner {
+  background: color-mix(in srgb, #117a65 22%, transparent);
+}
+
+.borsen-intro {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px;
+}
+
+.borsen-steps {
+  display: grid;
+  gap: 10px;
+}
+
+.borsen-steps div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 26px;
+}
+
+.borsen-steps span {
+  font-size: 15px;
+}
+
+/* ---------- Christmas ---------- */
+
+.santa-badge {
+  align-self: center;
+  margin: 4px 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #c0392b 25%, transparent);
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+}
+
+.gift-btn {
+  position: relative;
+  font-size: 18px;
+}
+
+.gift-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.quiz-answer {
+  text-align: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #2471a3 22%, transparent);
+  font-size: 18px;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.theme-jul {
+  --accent-1: #f4d03f;
+  --accent-2: #e74c3c;
+  --accent-3: #b03a2e;
+  --accent: #e74c3c;
+  --accent-grad: linear-gradient(135deg, #f4d03f 0%, #e74c3c 50%, #1e8449 100%);
+  --glow: radial-gradient(60% 40% at 50% 0%, rgba(231, 76, 60, 0.25), transparent 70%);
+}
+
+.theme-casino {
+  --accent-1: #f4d03f;
+  --accent-2: #d4ac0d;
+  --accent-3: #117a65;
+  --accent: #d4ac0d;
+  --accent-grad: linear-gradient(135deg, #f7dc6f 0%, #d4ac0d 50%, #9a7d0a 100%);
+  --glow: radial-gradient(60% 40% at 50% 0%, rgba(17, 122, 101, 0.35), transparent 70%);
+}
+
+.theme-borsen {
+  --accent-1: #58d68d;
+  --accent-2: #17a589;
+  --accent-3: #0e6655;
+  --accent: #17a589;
+  --accent-grad: linear-gradient(135deg, #58d68d 0%, #17a589 50%, #0e6655 100%);
+  --glow: radial-gradient(60% 40% at 50% 0%, rgba(23, 165, 137, 0.25), transparent 70%);
+}
+
+/* gentle snowfall in Christmas mode */
+.snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.snow i {
+  position: absolute;
+  top: -10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  to {
+    transform: translate(30px, 105vh);
+  }
+}
+
+/* ---------- Casino ---------- */
+
+.chip-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  scrollbar-width: none;
+}
+
+.chip-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.chip-player.on {
+  background: linear-gradient(135deg, #f7dc6f, #d4ac0d);
+  color: #1c1c1e;
+}
+
+.chip-player.broke {
+  opacity: 0.45;
+}
+
+.chip-player .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.cp-chips {
+  font-variant-numeric: tabular-nums;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.felt {
+  flex: 1;
+  min-height: 0;
+  border-radius: 28px;
+  background: radial-gradient(120% 90% at 50% 30%, #1e8449, #0b3d2e 75%);
+  box-shadow: inset 0 0 0 6px #6e2c00, inset 0 0 0 8px #d4ac0d, inset 0 0 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  margin-bottom: 12px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.casino-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.casino-bet {
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.casino-msg {
+  min-height: 34px;
+  text-align: center;
+}
+
+.casino-msg .result-big.good {
+  color: #f7dc6f;
+}
+
+.casino-event {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  animation: drink-pop 0.5s var(--spring);
+  z-index: 2;
+}
+
+.casino-rule {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.bet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.casino-chip {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 16px;
+  color: #fff;
+  background: radial-gradient(circle, #c0392b 52%, transparent 53%), repeating-conic-gradient(#fff 0 12deg, #c0392b 12deg 30deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(255, 255, 255, 0.4);
+  transition: transform 0.15s var(--spring);
+}
+
+.casino-chip:nth-child(2) {
+  background: radial-gradient(circle, #1f618d 52%, transparent 53%), repeating-conic-gradient(#fff 0 12deg, #1f618d 12deg 30deg);
+}
+
+.casino-chip:nth-child(3) {
+  background: radial-gradient(circle, #117a65 52%, transparent 53%), repeating-conic-gradient(#fff 0 12deg, #117a65 12deg 30deg);
+}
+
+.casino-chip:nth-child(4) {
+  background: radial-gradient(circle, #1c1c1e 52%, transparent 53%), repeating-conic-gradient(#fff 0 12deg, #1c1c1e 12deg 30deg);
+}
+
+.casino-chip:nth-child(5) {
+  background: radial-gradient(circle, #7d3c98 52%, transparent 53%), repeating-conic-gradient(#fff 0 12deg, #7d3c98 12deg 30deg);
+}
+
+.casino-chip.all {
+  width: auto;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f7dc6f, #d4ac0d);
+  color: #1c1c1e;
+}
+
+.casino-chip:active:not(:disabled) {
+  transform: scale(0.9) rotate(20deg);
+}
+
+.casino-red {
+  background: #c0392b;
+  color: #fff;
+}
+
+.casino-black {
+  background: #1c1c1e;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.hc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.hc-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 16px;
+}
+
+.hc-seat.win {
+  background: rgba(247, 220, 111, 0.2);
+  box-shadow: 0 0 0 2px #f7dc6f;
+}
+
+.hc-seat .cp-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Børsen ---------- */
+
+.app:has(.borsen-screen) {
+  max-width: 1280px;
+}
+
+.borsen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .borsen {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+  .borsen:has(> :only-child) {
+    grid-template-columns: 1fr;
+  }
+  .market-title {
+    font-size: 40px !important;
+  }
+  .stock-row {
+    font-size: 22px;
+    min-height: 74px !important;
+  }
+  .stock-price {
+    font-size: 30px !important;
+  }
+}
+
+.market {
+  background: radial-gradient(120% 80% at 50% 0%, #0e3b33, #071a17 70%);
+  border-radius: 26px;
+  padding: 18px;
+  color: #eafaf1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.market-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.market-title {
+  font-family: var(--font-round);
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.market-sub {
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+.market-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-timer span {
+  font-size: 11px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.market-timer b {
+  font-size: 26px;
+}
+
+.market-timer.small b {
+  font-size: 18px;
+}
+
+.market-timer.hurry {
+  background: rgba(231, 76, 60, 0.35);
+  animation: pulse-text 1s ease-in-out infinite;
+}
+
+.stock-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  animation: deal-in 0.5s var(--spring) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+.stock-row.up {
+  background: rgba(46, 204, 113, 0.15);
+}
+
+.stock-row.down {
+  background: rgba(231, 76, 60, 0.15);
+}
+
+.stock-emoji {
+  font-size: 26px;
+}
+
+.stock-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stock-name small {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.spark {
+  width: 90px;
+  height: 32px;
+}
+
+.stock-price {
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+  text-align: right;
+  animation: drink-pop 0.5s var(--spring);
+}
+
+.stock-change {
+  position: absolute;
+  right: 12px;
+  top: -10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 13px;
+  animation: drink-pop 0.5s var(--spring) backwards;
+}
+
+.stock-row.up .stock-change {
+  background: #2ecc71;
+  color: #062b17;
+}
+
+.stock-row.down .stock-change {
+  background: #e74c3c;
+  color: #fff;
+}
+
+.market-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.market-note {
+  text-align: center;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.market-insider {
+  text-align: center;
+  padding: 12px;
+  border-radius: 16px;
+  font-weight: 900;
+  font-size: 20px;
+  animation: drink-pop 0.5s var(--spring);
+}
+
+.market-insider small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.market-insider.caught {
+  background: rgba(46, 204, 113, 0.2);
+}
+
+.market-insider.escaped {
+  background: rgba(241, 196, 15, 0.2);
+}
+
+.leader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leader-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.leader-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.leader-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.leader-delta {
+  font-weight: 800;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.leader-delta.up {
+  color: #2ecc71;
+}
+
+.leader-delta.down {
+  color: #e74c3c;
+}
+
+.market-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.trader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trader-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tips {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tips.insider {
+  box-shadow: 0 0 0 3px #f1c40f, 0 0 26px rgba(241, 196, 15, 0.35);
+}
+
+.insider-banner {
+  font-weight: 800;
+  color: #f1c40f;
+}
+
+.tips-title {
+  font-weight: 800;
+}
+
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-weight: 700;
+  animation: row-in 0.4s var(--spring) backwards;
+}
+
+.tip.up {
+  background: rgba(46, 204, 113, 0.15);
+}
+
+.tip.down {
+  background: rgba(231, 76, 60, 0.15);
+}
+
+.tip-tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+.portfolio-sum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.portfolio-sum div {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.portfolio-sum small {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.portfolio-sum b {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trade-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+.trade-row .stock-name small {
+  color: var(--text-2);
+  opacity: 1;
+}
+
+.trade-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.tbtn {
+  min-width: 40px;
+  height: 38px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.tbtn.buy {
+  background: rgba(46, 204, 113, 0.2);
+  color: #2ecc71;
+}
+
+.tbtn.sell {
+  background: rgba(231, 76, 60, 0.18);
+  color: #e74c3c;
+}
+
+.my-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  animation: drink-pop 0.5s var(--spring);
+}
+
+.my-result b {
+  font-family: var(--font-round);
+  font-size: 44px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-result.up b {
+  color: #2ecc71;
+}
+
+.my-result.down b {
+  color: #e74c3c;
+}
+
+.my-result small,
+.my-result span {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.pick-btn.chosen {
+  box-shadow: 0 0 0 2px var(--accent);
+}

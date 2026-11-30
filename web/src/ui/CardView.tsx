@@ -22,6 +22,11 @@ export const KIND_STYLE: Record<Card['kind'], { color: string; emoji: string }> 
   toast: { color: '#E5A000', emoji: '🥂' },
   who: { color: '#1F8A70', emoji: '🫵' },
   b2b: { color: '#8E44AD', emoji: '🪑' },
+  xmas: { color: '#C0392B', emoji: '🎄' },
+  quiz: { color: '#2471A3', emoji: '❄️' },
+  santa: { color: '#B03A2E', emoji: '🎅' },
+  'santa-pen': { color: '#922B21', emoji: '🎅' },
+  chaos: { color: '#1E8449', emoji: '🌀' },
 };
 
 export interface WyrState {
@@ -174,6 +179,16 @@ function kicker(card: Card, t: Strings): string {
       return t.modes.snus.name;
     case 'b2b':
       return t.modes.b2b.name;
+    case 'xmas':
+      return `${t.jul.challenge} · ${card.player}`;
+    case 'quiz':
+      return `${t.jul.quiz} · ${card.player}`;
+    case 'santa':
+      return t.jul.newSanta;
+    case 'santa-pen':
+      return t.jul.santaPen;
+    case 'chaos':
+      return t.jul.chaos;
   }
 }
 
@@ -212,6 +227,8 @@ function mainText(card: Card, t: Strings, drink: DrinkMode): string | null {
       return t.cardTitle.waterText;
     case 'toast':
       return card.n >= 10 ? t.snus.finalText : t.snus.toast(card.n);
+    case 'quiz':
+      return card.q;
     case 'drink-if':
     case 'never':
     case 'most-likely':

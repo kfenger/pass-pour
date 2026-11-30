@@ -15,7 +15,7 @@ import type { ModeId, Player } from './types';
 import { fullDeck, rankValue, type PlayingCard } from './engine';
 import { cryptoRng, randInt, type Rng } from './random';
 
-export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings';
+export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings' | 'opus';
 
 export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   dice: 'dice',
@@ -23,6 +23,7 @@ export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   horse: 'horse',
   'higher-lower': 'hl',
   kings: 'kings',
+  opus: 'opus',
 };
 
 export const BUS_ROWS = 5;
@@ -30,7 +31,7 @@ export const HORSE_FINISH = 7;
 export const RING_SIZE = 52;
 export const SUIT_LIST = ['♠', '♥', '♦', '♣'] as const;
 
-export type DrinkWhy = 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr';
+export type DrinkWhy = 'opus' | 'collision' | 'dropped' | 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr';
 
 export interface Drink {
   id: string;
@@ -86,20 +87,21 @@ export interface HorsePub {
   backers: string[];
   races: number;
 }
+/** Up or Down: one prediction per turn; a miss costs one sip per card in the pile. */
 export interface HlPub {
   kind: 'hl';
-  card: PlayingCard;
-  /** every card in this player's round, so everyone can count */
-  round: PlayingCard[];
-  streak: number;
+  /** the pile on the table (bottom first); the top card is the one to beat */
+  pile: PlayingCard[];
+  /** the pile that was just cleared after a miss (shown so everyone can count) */
+  lastPile: PlayingCard[];
   turn: number;
-  result: 'correct' | 'wrong' | 'same' | 'passed' | null;
-  /** player who just played (for the round summary) */
+  result: 'correct' | 'wrong' | 'same' | null;
+  /** player who just predicted */
   last: string | null;
   pen: number;
   flips: number;
-  /** the round is over; the next player starts a new one */
-  over: boolean;
+  /** option: a card of the same value costs double */
+  sameDouble: boolean;
 }
 export interface PileCard {
   c: PlayingCard;
@@ -125,7 +127,35 @@ export interface KingsPub {
   drawer: string | null;
   round: number;
 }
-export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub;
+export interface OpusDie {
+  /** index of the player holding it */
+  holder: number;
+  value: number;
+  rolls: number;
+  /** no roll yet since this player got the die (a 6 now = choose who gets it) */
+  fresh: boolean;
+  /** rolled a 6 on the first roll: the holder chooses who gets it */
+  choosing: boolean;
+}
+export interface OpusEvent {
+  k: 'pass' | 'choose' | 'gave' | 'collision' | 'dropped' | 'drop';
+  id?: string;
+  to?: string;
+}
+export interface OpusPub {
+  kind: 'opus';
+  phase: 'ready' | 'playing' | 'drop';
+  dice: OpusDie[];
+  /** host clock (ms) when the song was started */
+  startedAt: number | null;
+  /** seconds from the start of the song to the drop */
+  dropAt: number;
+  penalty: number;
+  losers: string[];
+  events: OpusEvent[];
+  seq: number;
+}
+export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub;
 
 export interface MiniPriv {
   deck: PlayingCard[];
@@ -137,6 +167,27 @@ export interface MiniState {
   pub: MiniPub;
   priv: MiniPriv;
 }
+
+/** Options chosen before a game starts. */
+export interface MiniOptions {
+  /** Up or Down: same value costs double */
+  sameDouble?: boolean;
+  /** Opus: sips for holding a die at the drop */
+  opusPenalty?: number;
+  /** Opus: seconds from start of the song to the drop */
+  opusDrop?: number;
+  /** Opus: number of dice */
+  opusDice?: number;
+}
+
+/** Game options from the player's settings. */
+export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number }): MiniOptions {
+  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined };
+}
+
+/** Up or Down card value: 2 is lowest, Ace is highest. */
+const UD_ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+export const udValue = (c: PlayingCard) => UD_ORDER.indexOf(c.rank);
 
 export type MiniAction =
   | { a: 'roll' }
@@ -152,7 +203,14 @@ export type MiniAction =
   | { a: 'pass' }
   | { a: 'draw'; slot: number }
   | { a: 'broke'; id?: string }
-  | { a: 'newDeck' };
+  | { a: 'newDeck' }
+  | { a: 'opusRoll'; die: number }
+  | { a: 'opusGive'; die: number; id: string }
+  | { a: 'opusDropped'; die: number }
+  | { a: 'opusStart' }
+  | { a: 'opusTick' }
+  | { a: 'opusDrop' }
+  | { a: 'opusReset' };
 
 /** Override actor: one shared phone, or the room host acting for an absent player. */
 export const HOST = 'host';
@@ -161,6 +219,8 @@ export interface ApplyOpts {
   /** the actor is the room host (may run host-only steps like starting the race) */
   host?: boolean;
   rng?: Rng;
+  /** clock for Opus (defaults to Date.now) */
+  now?: number;
 }
 
 const isFace = (c: PlayingCard) => c.rank === 'J' || c.rank === 'Q' || c.rank === 'K' || c.rank === 'A';
@@ -178,7 +238,7 @@ function pyramid(priv: MiniPriv, rng: Rng) {
   return priv.hidden.map((row) => row.map(() => null as PlayingCard | null));
 }
 
-export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng): MiniState {
+export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng, opts: MiniOptions = {}): MiniState {
   const priv: MiniPriv = { deck: fullDeck(rng) };
   switch (kind) {
     case 'dice':
@@ -196,14 +256,30 @@ export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng
         priv,
         pub: { kind, bets: Object.fromEntries(players.map((p, i) => [p.id, i % 4])), pos: [0, 0, 0, 0], phase: 'bets', last: null, winner: null, losers: [], backers: [], races: 0 },
       };
-    case 'hl': {
-      const card = deal(priv, rng);
-      return { priv, pub: { kind, card, round: [card], streak: 0, turn: start(players, rng), result: null, last: null, pen: 0, flips: 0, over: false } };
-    }
+    case 'hl':
+      return { priv, pub: { kind, pile: [deal(priv, rng)], lastPile: [], turn: start(players, rng), result: null, last: null, pen: 0, flips: 0, sameDouble: !!opts.sameDouble } };
+    case 'opus':
+      return { priv, pub: opusFresh(players, rng, opts) };
     case 'kings':
       priv.slots = fullDeck(rng);
       return { priv, pub: { kind, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, turn: start(players, rng), count: 0, event: null, breaker: null, drawer: null, round: 1 } };
   }
+}
+
+function opusDice(players: Player[], rng: Rng, count: number): OpusDie[] {
+  const n = Math.max(1, players.length);
+  const first = randInt(rng, n);
+  // with two dice, the second starts on the opposite side of the circle
+  return Array.from({ length: Math.min(2, Math.max(1, count)) }, (_, i) => ({ holder: (first + Math.floor((i * n) / 2)) % n, value: 1, rolls: 0, fresh: true, choosing: false }));
+}
+
+function opusFresh(players: Player[], rng: Rng, opts: MiniOptions): OpusPub {
+  const dice = opts.opusDice ?? (players.length > 6 ? 2 : 1);
+  return {
+    kind: 'opus', phase: 'ready', dice: opusDice(players, rng, dice), startedAt: null,
+    dropAt: Math.min(900, Math.max(20, Math.round(opts.opusDrop ?? 240))), penalty: Math.min(10, Math.max(1, Math.round(opts.opusPenalty ?? 5))),
+    losers: [], events: [], seq: 0,
+  };
 }
 
 /** The player who must act now (null when nobody in particular). */
@@ -377,38 +453,93 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
       return null;
     }
 
-    /* ---------------- Higher or Lower ---------------- */
+    /* ---------------- Up or Down ---------------- */
     case 'hl': {
       const me = n ? at(players, pub.turn) : null;
-      if (!mine(me)) return null;
-      const nextTurn = n ? (pub.turn + 1) % n : 0;
-      if (act.a === 'newRound') {
-        if (!pub.over) return null;
-        const card = deal(priv, rng);
-        return { st: { priv, pub: { ...pub, card, round: [card], streak: 0, result: null, pen: 0, over: false } }, drinks };
+      if (!mine(me) || act.a !== 'guess' || (act.dir !== 'up' && act.dir !== 'down')) return null;
+      const next = deal(priv, rng);
+      const top = pub.pile[pub.pile.length - 1];
+      const diff = udValue(next) - udValue(top);
+      const pile = [...pub.pile, next];
+      const turn = n ? (pub.turn + 1) % n : 0; // play always moves on to the next player
+      const common = { last: me?.id ?? null, flips: pub.flips + 1, turn };
+      if (diff !== 0 && diff > 0 === (act.dir === 'up')) {
+        return { st: { priv, pub: { ...pub, ...common, pile, result: 'correct', pen: 0 } }, drinks };
       }
-      if (pub.over) return null;
-      if (act.a === 'guess') {
-        if (act.dir !== 'up' && act.dir !== 'down') return null;
-        const next = deal(priv, rng);
-        const diff = rankValue(next) - rankValue(pub.card);
-        const round = [...pub.round, next].slice(-20);
-        if (diff === 0) {
-          for (const p of players) drinks.push({ id: p.id, n: 1, why: 'same' });
-          return { st: { priv, pub: { ...pub, card: next, round, result: 'same', pen: 1, last: me?.id ?? null, flips: pub.flips + 1 } }, drinks };
+      // a miss (or the same value): drink one sip per card in the pile, then the pile is cleared
+      const pen = pile.length * (diff === 0 && pub.sameDouble ? 2 : 1);
+      if (me) drinks.push({ id: me.id, n: pen, why: diff === 0 ? 'same' : 'wrong' });
+      return { st: { priv, pub: { ...pub, ...common, pile: [deal(priv, rng)], lastPile: pile, result: diff === 0 ? 'same' : 'wrong', pen } }, drinks };
+    }
+
+    /* ---------------- Opus ---------------- */
+    case 'opus': {
+      const now = opts.now ?? Date.now();
+      const ev = (e: OpusEvent) => [...pub.events, e].slice(-4);
+      if (act.a === 'opusStart') {
+        if (!host || pub.phase !== 'ready') return null;
+        return { st: { priv, pub: { ...pub, phase: 'playing', startedAt: now, losers: [], events: [], seq: pub.seq + 1 } }, drinks };
+      }
+      if (act.a === 'opusReset') {
+        if (!host || pub.phase === 'playing') return null;
+        return { st: { priv, pub: { ...pub, phase: 'ready', dice: opusDice(players, rng, pub.dice.length), startedAt: null, losers: [], events: [], seq: pub.seq + 1 } }, drinks };
+      }
+      if (act.a === 'opusTick' || act.a === 'opusDrop') {
+        if (!host || pub.phase !== 'playing' || pub.startedAt === null) return null;
+        // the timer reached the drop — or the host tapped "Drop!" when it hit
+        if (act.a === 'opusTick' && now - pub.startedAt < pub.dropAt * 1000) return null;
+        // THE DROP: whoever holds a die loses
+        const losers = [...new Set(pub.dice.map((d) => at(players, d.holder).id))];
+        for (const id of losers) drinks.push({ id, n: pub.penalty, why: 'opus' });
+        return { st: { priv, pub: { ...pub, phase: 'drop', losers, events: ev({ k: 'drop' }), seq: pub.seq + 1 } }, drinks };
+      }
+      if (pub.phase !== 'playing' || n === 0) return null;
+      if (act.a !== 'opusRoll' && act.a !== 'opusGive' && act.a !== 'opusDropped') return null;
+      const di = act.die;
+      if (!Number.isInteger(di) || di < 0 || di >= pub.dice.length) return null;
+      const die = pub.dice[di];
+      const holder = at(players, die.holder);
+      if (!mine(holder)) return null;
+      const dice = pub.dice.map((d) => ({ ...d }));
+      const events: OpusEvent[] = [];
+      /** move a die to a player; landing on someone who already holds the other die = penalty */
+      const moveTo = (idx: number) => {
+        let target = ((idx % n) + n) % n;
+        const other = dice.find((d, j) => j !== di && d.holder === target);
+        if (other) {
+          drinks.push({ id: at(players, target).id, n: 1, why: 'collision' });
+          events.push({ k: 'collision', id: at(players, target).id });
+          target = (target + 1) % n; // the die moves on so nobody holds both
         }
-        if (diff > 0 === (act.dir === 'up')) {
-          return { st: { priv, pub: { ...pub, card: next, round, streak: pub.streak + 1, result: 'correct', pen: 0, last: me?.id ?? null, flips: pub.flips + 1 } }, drinks };
-        }
-        // wrong: drink your streak, the round is over, next player's turn
-        const pen = Math.max(1, pub.streak);
-        if (me) drinks.push({ id: me.id, n: pen, why: 'wrong' });
-        return { st: { priv, pub: { ...pub, card: next, round, streak: 0, result: 'wrong', pen, last: me?.id ?? null, flips: pub.flips + 1, over: true, turn: nextTurn } }, drinks };
+        dice[di] = { holder: target, value: dice[di].value, rolls: 0, fresh: true, choosing: false };
+      };
+      if (act.a === 'opusDropped') {
+        drinks.push({ id: holder.id, n: 1, why: 'dropped' });
+        return { st: { priv, pub: { ...pub, events: ev({ k: 'dropped', id: holder.id }), seq: pub.seq + 1 } }, drinks };
       }
-      if (act.a === 'pass') {
-        return { st: { priv, pub: { ...pub, result: 'passed', pen: 0, last: me?.id ?? null, over: true, turn: nextTurn } }, drinks };
+      if (act.a === 'opusGive') {
+        if (!die.choosing) return null;
+        const idx = players.findIndex((p) => p.id === act.id);
+        if (idx < 0 || idx === die.holder) return null;
+        moveTo(idx);
+        return { st: { priv, pub: { ...pub, dice, events: [...pub.events, { k: 'gave', id: holder.id, to: act.id } as OpusEvent, ...events].slice(-4), seq: pub.seq + 1 } }, drinks };
       }
-      return null;
+      // roll
+      if (die.choosing) return null;
+      const value = 1 + randInt(rng, 6);
+      if (value !== 6) {
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false };
+        return { st: { priv, pub: { ...pub, dice, seq: pub.seq + 1 } }, drinks };
+      }
+      if (die.fresh) {
+        // a 6 on the very first roll: you choose who gets the die
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, choosing: true };
+        return { st: { priv, pub: { ...pub, dice, events: ev({ k: 'choose', id: holder.id }), seq: pub.seq + 1 } }, drinks };
+      }
+      dice[di] = { ...die, value };
+      moveTo(die.holder + 1);
+      const to = at(players, dice[di].holder).id;
+      return { st: { priv, pub: { ...pub, dice, events: [...pub.events, { k: 'pass', id: holder.id, to } as OpusEvent, ...events].slice(-4), seq: pub.seq + 1 } }, drinks };
     }
 
     /* ---------------- Ring of Fire ---------------- */
@@ -520,13 +651,13 @@ export function validMiniPub(v: unknown): MiniPub | null {
       };
     }
     case 'hl': {
-      const c = card(v.card);
-      if (!c || !Array.isArray(v.round) || v.round.length > 20 || !v.round.every((x) => !!card(x))) return null;
-      if (!int(v.streak, 0, 1e4) || !int(v.turn, 0, 64) || !int(v.pen, 0, 1e4) || !int(v.flips, 0, 1e7) || !(v.last === null || str(v.last))) return null;
-      if (!(v.result === null || ['correct', 'wrong', 'same', 'passed'].includes(v.result as string))) return null;
+      const cards = (x: unknown) => Array.isArray(x) && x.length <= 60 && x.every((c) => !!card(c));
+      if (!cards(v.pile) || (v.pile as unknown[]).length === 0 || !cards(v.lastPile)) return null;
+      if (!int(v.turn, 0, 64) || !int(v.pen, 0, 200) || !int(v.flips, 0, 1e7) || !(v.last === null || str(v.last))) return null;
+      if (!(v.result === null || ['correct', 'wrong', 'same'].includes(v.result as string))) return null;
       return {
-        kind: 'hl', card: c, round: (v.round as unknown[]).map((x) => card(x)!), streak: v.streak as number, turn: v.turn as number,
-        result: v.result as HlPub['result'], last: v.last as string | null, pen: v.pen as number, flips: v.flips as number, over: v.over === true,
+        kind: 'hl', pile: (v.pile as unknown[]).map((x) => card(x)!), lastPile: (v.lastPile as unknown[]).map((x) => card(x)!), turn: v.turn as number,
+        result: v.result as HlPub['result'], last: v.last as string | null, pen: v.pen as number, flips: v.flips as number, sameDouble: v.sameDouble === true,
       };
     }
     case 'kings': {
@@ -544,6 +675,24 @@ export function validMiniPub(v: unknown): MiniPub | null {
         kind: 'kings', ring: v.ring, pile, kings: v.kings as number, turn: v.turn as number, count: v.count as number,
         event: v.event as KingsPub['event'], breaker: v.breaker as string | null, drawer: v.drawer as string | null, round: v.round as number,
       };
+    }
+    case 'opus': {
+      if (!['ready', 'playing', 'drop'].includes(v.phase as string) || !Array.isArray(v.dice) || v.dice.length < 1 || v.dice.length > 2) return null;
+      const dice: OpusDie[] = [];
+      for (const d of v.dice) {
+        if (!isObj(d) || !int(d.holder, 0, 64) || !int(d.value, 1, 6) || !int(d.rolls, 0, 1e6)) return null;
+        dice.push({ holder: d.holder as number, value: d.value as number, rolls: d.rolls as number, fresh: d.fresh === true, choosing: d.choosing === true });
+      }
+      if (!(v.startedAt === null || (typeof v.startedAt === 'number' && Number.isFinite(v.startedAt)))) return null;
+      if (!int(v.dropAt, 20, 900) || !int(v.penalty, 1, 10) || !int(v.seq, 0, 1e7)) return null;
+      if (!Array.isArray(v.losers) || v.losers.length > 2 || !v.losers.every((x) => str(x))) return null;
+      if (!Array.isArray(v.events) || v.events.length > 4) return null;
+      const events: OpusEvent[] = [];
+      for (const e of v.events) {
+        if (!isObj(e) || !['pass', 'choose', 'gave', 'collision', 'dropped', 'drop'].includes(e.k as string)) return null;
+        events.push({ k: e.k as OpusEvent['k'], ...(str(e.id) ? { id: e.id as string } : {}), ...(str(e.to) ? { to: e.to as string } : {}) });
+      }
+      return { kind: 'opus', phase: v.phase as OpusPub['phase'], dice, startedAt: v.startedAt as number | null, dropAt: v.dropAt as number, penalty: v.penalty as number, losers: v.losers as string[], events, seq: v.seq as number };
     }
     default:
       return null;
@@ -572,6 +721,11 @@ export function validAction(v: unknown): MiniAction | null {
       return int(v.slot, 0, 51) ? { a: 'draw', slot: v.slot as number } : null;
     case 'broke':
       return { a: 'broke' };
+    case 'opusRoll':
+    case 'opusDropped':
+      return int(v.die, 0, 1) ? { a: v.a, die: v.die as number } : null;
+    case 'opusGive':
+      return int(v.die, 0, 1) && str(v.id) ? { a: 'opusGive', die: v.die as number, id: v.id as string } : null;
     default:
       return null; // start / tick / newRace are host-only
   }

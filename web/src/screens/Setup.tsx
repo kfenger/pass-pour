@@ -5,11 +5,30 @@ import { RULES } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { RulesDemo } from '../ui/RulesDemo';
 import type { Level } from '../content/types';
-import { Avatar, NavBar, Segmented } from '../ui/kit';
+import { Avatar, Cell, NavBar, Segmented, Switch } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
 import { sfx } from '../feedback';
 
-const NO_LEVEL = new Set(['bomb', 'kings', 'higher-lower']);
+/** Games whose cards come in intensity levels. */
+const LEVELED = new Set(['snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'hot-seat', 'spin']);
+/** Fest card games whose penalties scale with the penalty-size setting. */
+const SCALED = new Set(['mix', 'drink-if', 'truth-dare', 'spin', 'custom']);
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+function Stepper({ value, onChange, min, max, step = 1, format = String, label }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number; format?: (v: number) => string; label: string }) {
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <button className="icon-btn" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label="−">
+        −
+      </button>
+      <b>{format(value)}</b>
+      <button className="icon-btn" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label="+">
+        +
+      </button>
+    </div>
+  );
+}
 
 export function Setup() {
   const { t, route, settings, setSettings, players, push, replace, setSession, confirm, custom, ageOk } = useApp();
@@ -78,7 +97,7 @@ export function Setup() {
       </div>
       {missing > 0 && <p className="footnote" style={{ color: 'var(--danger)' }}>{t.players.min(meta.min)}</p>}
 
-      {!NO_LEVEL.has(route.mode) && (
+      {LEVELED.has(route.mode) && (
         <>
           <h2 className="section-title">{t.setup.intensity}</h2>
           <Segmented<Level> label={t.setup.intensity} value={Math.min(settings.level, adult ? 3 : 2) as Level} options={levels} onChange={setLevel} />
@@ -87,6 +106,55 @@ export function Setup() {
       )}
 
       <h2 className="section-title">{t.rules.title}</h2>
+      {SCALED.has(route.mode) && (
+        <>
+          <h2 className="section-title">{t.penaltyScale.title}</h2>
+          <Segmented<0.5 | 1 | 2>
+            label={t.penaltyScale.title}
+            value={settings.penaltyScale}
+            options={([0.5, 1, 2] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
+            onChange={(penaltyScale) => setSettings({ penaltyScale })}
+          />
+        </>
+      )}
+
+      {route.mode === 'higher-lower' && (
+        <>
+          <h2 className="section-title">⚙️ {t.common.settings}</h2>
+          <div className="group">
+            <Cell title={t.ud.sameDouble} sub={t.ud.sameDoubleSub}>
+              <Switch label={t.ud.sameDouble} checked={settings.sameDouble} onChange={(sameDouble) => setSettings({ sameDouble })} />
+            </Cell>
+          </div>
+        </>
+      )}
+
+      {route.mode === 'opus' && (
+        <>
+          <h2 className="section-title">⚙️ {t.common.settings}</h2>
+          <div className="group">
+            <Cell title={t.opus.penalty} sub={t.penalty(settings.drink, settings.opusPenalty)}>
+              <Stepper label={t.opus.penalty} value={settings.opusPenalty} min={1} max={10} onChange={(opusPenalty) => setSettings({ opusPenalty })} />
+            </Cell>
+            <Cell title={t.opus.dropAt} sub={t.opus.dropHint}>
+              <Stepper label={t.opus.dropAt} value={settings.opusDrop} min={20} max={900} step={5} format={mmss} onChange={(opusDrop) => setSettings({ opusDrop })} />
+            </Cell>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Segmented<0 | 1 | 2>
+              label={t.opus.dice}
+              value={settings.opusDice}
+              options={[
+                { value: 0, label: `🎲 ${t.opus.diceAuto}` },
+                { value: 1, label: '🎲 1' },
+                { value: 2, label: '🎲🎲 2' },
+              ]}
+              onChange={(opusDice) => setSettings({ opusDice })}
+            />
+          </div>
+        </>
+      )}
+
       <RulesDemo mode={route.mode} />
       <RulesBody rules={RULES[settings.lang][route.mode]} color={meta.color} />
 

@@ -1,0 +1,95 @@
+# Pass & Pour — web app (v2)
+
+The all‑in‑one party & drinking game, rebuilt as a fast, installable web app
+(PWA). Runs on GitHub Pages today and on your own domain later — no App Store
+needed. On iPhone: open it in Safari → Share → **Add to Home Screen** and it
+launches full‑screen like a native app, and works offline.
+
+## What's inside
+
+**12 games** — Party Mix, Drink If…, Never Have I Ever, Most Likely To,
+Would You Rather, Truth or Dare, Hot Seat (30‑second timer), The Bomb (hot
+potato with a hidden fuse), Ring of Fire (52‑card deck), Higher or Lower,
+Spin the Bottle, and House Rules (your own cards).
+
+- **Two ways to play:** pass one phone around, or **online rooms** where
+  everyone joins on their own phone (QR code / link / 6‑letter code) and votes
+  on their own phone in Most Likely To and Would You Rather.
+- **3 intensity levels:** Chill, Party, Spicy 18+ (needs an extra confirmation).
+- **Penalty modes:** Sips, Sober (soft drinks), Points (no drinking, keep score).
+- **Scoreboard**, results screen, active "virus" rules, water‑break reminders,
+  resume a game after closing the app, keyboard and swipe controls.
+- **English + Norsk** (UI and ~490 cards in each language).
+- Apple‑style design: system fonts (SF Pro on Apple, Inter elsewhere), light
+  and dark mode, large titles, grouped lists, safe‑area aware, haptics on
+  Android, synthesized sound effects, screen stays awake during games.
+
+## Security & privacy
+
+- **No accounts, no tracking, no ads.** Players and custom cards live only in
+  the browser's localStorage, and everything read back is validated.
+- **No database.** Online rooms use Supabase Realtime *broadcast* only, so
+  there are no tables anyone could read, modify or delete (the old app's
+  tables allowed exactly that — see `supabase/lockdown.sql`).
+- **Signed messages.** Each device creates an ECDSA P‑256 key pair (WebCrypto);
+  every room message is signed. Guests pin the host's key (invite links/QR
+  codes carry its fingerprint), so nobody in a room can impersonate the host
+  or another player. The host validates every message, limits text lengths,
+  rate‑limits each sender, and can kick players or lock the room.
+- Room codes come from the CSPRNG (≈1 billion combinations, no 0/O/1/I).
+- Strict Content‑Security‑Policy, `no-referrer`, React renders all user text
+  as text (never HTML), control / bidi‑override characters are stripped.
+
+## Develop
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173 (online rooms work between tabs)
+npm test           # unit tests (engine, content, signing, validation)
+npm run build      # production build in web/dist
+```
+
+Add `?transport=local` to the URL to test online rooms between browser tabs
+without Supabase. Regenerate icons after editing `public/logo.svg` with
+`node scripts/make-icons.mjs` (needs Playwright).
+
+## Deploy to GitHub Pages
+
+1. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Push to `main` (or this branch) — `.github/workflows/deploy-web.yml` tests,
+   builds and publishes `web/dist`. You can also run it by hand from the
+   **Actions** tab.
+   *If the deploy step says the branch is not allowed, open Settings →
+   Environments → github-pages and add the branch, or merge to `main`.*
+3. The app appears at `https://<your-user>.github.io/pass-pour/`.
+
+### Own domain later
+
+Add a file `web/public/CNAME` containing your domain (e.g. `play.example.com`),
+point a DNS CNAME record at `<your-user>.github.io`, and set the domain under
+Settings → Pages. All paths are relative, so nothing else changes.
+
+### Online rooms (Supabase)
+
+The workflow uses the Supabase project from the original app by default. To
+use another project, create a free Supabase project and set repository
+**variables** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Settings → Secrets and
+variables → Actions → Variables). No SQL or tables are needed — Realtime is
+on by default. Without these values the site still works fully in
+pass‑the‑phone mode; the online buttons are simply hidden.
+
+## Project layout
+
+```
+web/
+  src/content/      card text (en.ts, no.ts) by intensity level
+  src/game/         game engine (pure, unit‑tested), modes, RNG
+  src/online/       room protocol, message signing, transports
+  src/screens/      UI screens
+  src/ui/           design‑system components and the card renderer
+  public/           logo, icons, manifest, service worker
+  tests/            vitest unit tests
+```
+
+Drink responsibly. Know your limits, drink water, never drink and drive.

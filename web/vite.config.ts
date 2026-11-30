@@ -1,0 +1,45 @@
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+
+/** Adds a strict Content-Security-Policy to the production HTML. */
+function csp(supabaseUrl: string | undefined): Plugin {
+  let realtime = '';
+  if (supabaseUrl) {
+    const host = new URL(supabaseUrl).host;
+    realtime = ` https://${host} wss://${host}`;
+  }
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self'${realtime}`,
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'",
+  ].join('; ');
+  return {
+    name: 'pp-csp',
+    apply: 'build',
+    transformIndexHtml: (html) =>
+      html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`),
+  };
+}
+
+// `base: './'` keeps every asset path relative, so the same build works on
+// GitHub Pages (https://<user>.github.io/pass-pour/) and on a custom domain.
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  return {
+    base: './',
+    plugins: [react(), csp(env.VITE_SUPABASE_URL)],
+    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    build: { target: 'es2020', sourcemap: false },
+  };
+});

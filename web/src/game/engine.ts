@@ -1,0 +1,259 @@
+import type { ContentPack, Level, Tiered } from '../content/types';
+import type { Card, Deck, ModeId, Player, Session } from './types';
+import { type Rng, cryptoRng, pick, randInt, shuffle } from './random';
+
+export interface DrawCtx {
+  pack: ContentPack;
+  level: Level;
+  players: Player[];
+  custom: string[];
+  /** formats a penalty size, e.g. 2 → "2 sips" */
+  penalty: (n: number) => string;
+  /** used when there are no named players */
+  someone: string;
+  rng?: Rng;
+}
+
+/** Modes that are a stream of cards (the rest have their own screens). */
+export const CARD_MODES: ModeId[] = [
+  'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'hot-seat', 'spin', 'custom',
+];
+
+export function tier(t: Tiered, level: Level): string[] {
+  const out = [...t[1]];
+  if (level >= 2) out.push(...t[2]);
+  if (level >= 3) out.push(...t[3]);
+  return out;
+}
+
+export function newDeck(): Deck {
+  return { bags: {}, turn: 0 };
+}
+
+export function newSession(mode: ModeId, players: Player[]): Session {
+  const scores: Record<string, number> = {};
+  for (const p of players) scores[p.id] = 0;
+  return {
+    v: 1,
+    mode,
+    history: [],
+    pos: -1,
+    deck: newDeck(),
+    scores,
+    rules: [],
+    sinceWater: 0,
+    startedAt: Date.now(),
+  };
+}
+
+/** Draw from a pool without repeats until the pool is exhausted. */
+function fromBag(deck: Deck, key: string, pool: string[], rng: Rng): string {
+  if (pool.length === 0) return '';
+  let bag = deck.bags[key];
+  // Pool size changes (intensity switched) invalidate the bag.
+  if (!bag || bag.length === 0 || bag.some((i) => i >= pool.length)) {
+    bag = shuffle(rng, pool.map((_, i) => i));
+  }
+  const idx = bag.pop()!;
+  deck.bags[key] = bag;
+  return pool[idx];
+}
+
+function nextPlayer(deck: Deck, players: Player[]): Player | null {
+  if (players.length === 0) return null;
+  const p = players[deck.turn % players.length];
+  deck.turn = (deck.turn + 1) % players.length;
+  return p;
+}
+
+function otherPlayer(players: Player[], not: Player | null, rng: Rng): Player | null {
+  const pool = players.filter((p) => p.id !== not?.id);
+  return pool.length ? pick(rng, pool) : null;
+}
+
+/** Fill {p}, {p2}, {n1..n3} placeholders. */
+export function fill(
+  text: string,
+  ctx: Pick<DrawCtx, 'penalty' | 'someone'>,
+  p: Player | null,
+  p2: Player | null,
+): string {
+  return text
+    .replace(/\{p\}/g, p?.name ?? ctx.someone)
+    .replace(/\{p2\}/g, p2?.name ?? ctx.someone)
+    .replace(/\{n([1-5])\}/g, (_, n: string) => ctx.penalty(Number(n)));
+}
+
+type Gen = (deck: Deck, ctx: DrawCtx, rng: Rng) => Card;
+
+const gens: Record<string, Gen> = {
+  'drink-if': (d, c, r) => ({ kind: 'drink-if', text: fromBag(d, 'drinkIf', tier(c.pack.drinkIf, c.level), r) }),
+  never: (d, c, r) => ({ kind: 'never', text: fromBag(d, 'never', tier(c.pack.neverHaveI, c.level), r) }),
+  'most-likely': (d, c, r) => ({ kind: 'most-likely', text: fromBag(d, 'mostLikely', tier(c.pack.mostLikely, c.level), r) }),
+  wyr: (d, c, r) => {
+    const [a, b] = fromBag(d, 'wyr', tier(c.pack.wouldYouRather, c.level), r).split(' | ');
+    return { kind: 'wyr', a, b };
+  },
+  challenge: (d, c, r) => {
+    const p = nextPlayer(d, c.players);
+    const p2 = otherPlayer(c.players, p, r);
+    return { kind: 'challenge', text: fill(fromBag(d, 'challenge', tier(c.pack.challenges, c.level), r), c, p, p2) };
+  },
+  rule: (d, c, r) => {
+    const p = otherPlayer(c.players, null, r);
+    return { kind: 'rule', text: fill(fromBag(d, 'rule', c.pack.rules, r), c, p, null) };
+  },
+  category: (d, c, r) => {
+    const p = nextPlayer(d, c.players);
+    return { kind: 'category', player: p?.name ?? c.someone, text: fromBag(d, 'category', c.pack.categories, r) };
+  },
+  'td-turn': (d, c) => ({ kind: 'td-turn', player: nextPlayer(d, c.players)?.name ?? c.someone }),
+  'hot-seat': (d, c, r) => {
+    const p = nextPlayer(d, c.players);
+    const questions = Array.from({ length: 6 }, () => fromBag(d, 'hotSeat', c.pack.hotSeat, r));
+    return { kind: 'hot-seat', player: p?.name ?? c.someone, questions };
+  },
+  spin: (d, c, r) => {
+    const p = c.players.length ? pick(r, c.players) : null;
+    const p2 = otherPlayer(c.players, p, r);
+    const useDare = r() < 0.5;
+    const text = useDare
+      ? fromBag(d, 'dare', tier(c.pack.dare, c.level), r)
+      : fromBag(d, 'challengeSpin', tier(c.pack.challenges, c.level), r);
+    // Spin cards address the chosen player directly, so {p} is that player.
+    return { kind: 'spin', player: p?.name ?? c.someone, text: fill(text, c, p, p2) };
+  },
+  custom: (d, c, r) => {
+    const p = nextPlayer(d, c.players);
+    const p2 = otherPlayer(c.players, p, r);
+    return { kind: 'custom', text: fill(fromBag(d, 'custom', c.custom, r), c, p, p2) };
+  },
+};
+
+/** Weighted card types for Party Mix. */
+const MIX_WEIGHTS: [string, number][] = [
+  ['drink-if', 17],
+  ['never', 14],
+  ['most-likely', 14],
+  ['wyr', 11],
+  ['challenge', 20],
+  ['td-turn', 10],
+  ['category', 6],
+  ['rule', 4],
+  ['custom', 4],
+];
+
+function pickMixGen(ctx: DrawCtx, rng: Rng, lastKind?: string): string {
+  const options = MIX_WEIGHTS.filter(([k]) => {
+    if (k === 'custom' && ctx.custom.length === 0) return false;
+    if (k === 'td-turn' && ctx.players.length < 1) return false;
+    return k !== lastKind; // avoid two of the same type in a row
+  });
+  const total = options.reduce((s, [, w]) => s + w, 0);
+  let roll = rng() * total;
+  for (const [k, w] of options) {
+    roll -= w;
+    if (roll < 0) return k;
+  }
+  return options[options.length - 1][0];
+}
+
+export function drawCard(mode: ModeId, deck: Deck, ctx: DrawCtx, lastKind?: string): Card {
+  const rng = ctx.rng ?? cryptoRng;
+  switch (mode) {
+    case 'mix':
+      return gens[pickMixGen(ctx, rng, lastKind)](deck, ctx, rng);
+    case 'truth-dare':
+      return gens['td-turn'](deck, ctx, rng);
+    case 'custom':
+      return ctx.custom.length ? gens.custom(deck, ctx, rng) : gens['drink-if'](deck, ctx, rng);
+    default:
+      if (gens[mode]) return gens[mode](deck, ctx, rng);
+      throw new Error(`Mode ${mode} has no card generator`);
+  }
+}
+
+/** Resolve a Truth-or-Dare turn into the chosen card. */
+export function resolveTruthOrDare(
+  choice: 'truth' | 'dare',
+  playerName: string,
+  deck: Deck,
+  ctx: DrawCtx,
+): Card {
+  const rng = ctx.rng ?? cryptoRng;
+  const me = ctx.players.find((p) => p.name === playerName) ?? null;
+  const p2 = otherPlayer(ctx.players, me, rng);
+  if (choice === 'truth') {
+    return { kind: 'truth', player: playerName, text: fill(fromBag(deck, 'truth', tier(ctx.pack.truth, ctx.level), rng), ctx, me, p2) };
+  }
+  return { kind: 'dare', player: playerName, text: fill(fromBag(deck, 'dare', tier(ctx.pack.dare, ctx.level), rng), ctx, me, p2) };
+}
+
+/** Move forward: re-show a card the group went back from, or draw a new one. */
+export function advance(s: Session, ctx: DrawCtx, waterEvery: number): Session {
+  const next: Session = {
+    ...s,
+    deck: { bags: { ...s.deck.bags }, turn: s.deck.turn },
+    history: s.history.slice(),
+    rules: s.rules.slice(),
+  };
+  if (next.pos < next.history.length - 1) {
+    next.pos += 1;
+    return next;
+  }
+  let card: Card;
+  if (waterEvery > 0 && next.sinceWater >= waterEvery) {
+    card = { kind: 'water' };
+    next.sinceWater = 0;
+  } else {
+    const last = next.history[next.history.length - 1]?.kind;
+    card = drawCard(next.mode, next.deck, ctx, last);
+    next.sinceWater += 1;
+  }
+  if (card.kind === 'rule') next.rules = [...next.rules, card.text].slice(-3);
+  next.history.push(card);
+  // Keep the saved session small: only the last 60 cards are kept for "back".
+  if (next.history.length > 60) next.history.splice(0, next.history.length - 60);
+  next.pos = next.history.length - 1;
+  return next;
+}
+
+export function goBack(s: Session): Session {
+  return s.pos > 0 ? { ...s, pos: s.pos - 1 } : s;
+}
+
+export function replaceCurrent(s: Session, card: Card): Session {
+  const history = s.history.slice();
+  history[s.pos] = card;
+  return { ...s, history };
+}
+
+export function addScore(s: Session, playerId: string, delta: number): Session {
+  const cur = s.scores[playerId] ?? 0;
+  return { ...s, scores: { ...s.scores, [playerId]: Math.max(0, cur + delta) } };
+}
+
+/* ---------- Playing cards (Ring of Fire, Higher or Lower) ---------- */
+
+export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const;
+export const SUITS = ['♠', '♥', '♦', '♣'] as const;
+export type PlayingCard = { rank: (typeof RANKS)[number]; suit: (typeof SUITS)[number] };
+
+export function fullDeck(rng: Rng = cryptoRng): PlayingCard[] {
+  const cards: PlayingCard[] = [];
+  for (const suit of SUITS) for (const rank of RANKS) cards.push({ rank, suit });
+  return shuffle(rng, cards);
+}
+
+export function rankValue(c: PlayingCard): number {
+  return RANKS.indexOf(c.rank) + 1;
+}
+
+export function isRed(c: PlayingCard): boolean {
+  return c.suit === '♥' || c.suit === '♦';
+}
+
+/** Bomb round fuse length in seconds (hidden from players). */
+export function fuseSeconds(rng: Rng = cryptoRng): number {
+  return 15 + randInt(rng, 31); // 15–45 s
+}

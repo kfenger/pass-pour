@@ -1,0 +1,543 @@
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import qrcode from 'qrcode-generator';
+import { useApp } from '../app-context';
+import { MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
+import { ROOM_CODE_RE, randInt, cryptoRng, roomCode, uid } from '../game/random';
+import type { DrinkMode } from '../game/types';
+import type { Level } from '../content/types';
+import { MAX_CARD, MAX_NAME, cleanCard, cleanName } from '../sanitize';
+import { loadOnlineName, saveOnlineName } from '../store';
+import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
+import { onlineAvailable } from '../online/transport';
+import { CardView } from '../ui/CardView';
+import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
+import { Close, Copy, Share, Trophy } from '../ui/icons';
+import { sfx } from '../feedback';
+
+/* ------------------------------ Create / join ------------------------------ */
+
+export function OnlineStart() {
+  const { t, route, replace, setRoom, settings, room } = useApp();
+  const tab = route.name === 'online' ? route.tab : 'join';
+  const [mode, setMode] = useState<'create' | 'join'>(tab);
+  const [name, setName] = useState(loadOnlineName);
+  const [code, setCode] = useState(route.name === 'online' ? (route.code ?? '') : '');
+  const pin = route.name === 'online' ? route.pin : undefined;
+  const linkCode = route.name === 'online' ? route.code : undefined;
+
+  if (!onlineAvailable()) {
+    return (
+      <main className="screen">
+        <NavBar />
+        <h1 className="large-title">{t.online.title}</h1>
+        <div className="banner">{t.online.unavailable}</div>
+      </main>
+    );
+  }
+
+  const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const nameOk = !!cleanName(name);
+  const canSubmit = nameOk && (mode === 'create' || ROOM_CODE_RE.test(cleanCode));
+
+  const submit = () => {
+    if (!canSubmit) return;
+    const n = cleanName(name);
+    saveOnlineName(n);
+    room?.leave();
+    const me = { id: uid(), name: n, color: randInt(cryptoRng, PLAYER_COLORS.length) };
+    const session =
+      mode === 'create'
+        ? new RoomSession({
+            code: roomCode(),
+            me,
+            role: 'host',
+            settings: { level: settings.level, drink: settings.drink, lang: settings.lang },
+          })
+        : new RoomSession({ code: cleanCode, me, role: 'guest', hostPin: cleanCode === linkCode ? pin : undefined });
+    setRoom(session);
+    sfx.success();
+    replace({ name: 'room' });
+  };
+
+  return (
+    <main className="screen">
+      <NavBar />
+      <h1 className="large-title">{t.online.title}</h1>
+      <p className="subtitle">{t.home.onlineSub}</p>
+      <Segmented
+        label={t.online.title}
+        value={mode}
+        options={[
+          { value: 'join', label: t.home.joinRoom },
+          { value: 'create', label: t.home.createRoom },
+        ]}
+        onChange={setMode}
+      />
+      <form
+        className="stack"
+        style={{ marginTop: 20 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <label className="section-title" style={{ margin: '0 4px' }} htmlFor="on-name">
+          {t.online.yourName}
+        </label>
+        <input id="on-name" className="text-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} autoComplete="nickname" placeholder={t.players.placeholder} />
+        {mode === 'join' && (
+          <>
+            <label className="section-title" style={{ margin: '8px 4px 0' }} htmlFor="on-code">
+              {t.online.code}
+            </label>
+            <input
+              id="on-code"
+              className="text-field code-field"
+              value={cleanCode}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="ABC123"
+              aria-describedby="code-hint"
+            />
+            <p className="footnote" id="code-hint">
+              {t.online.codeHint}
+            </p>
+          </>
+        )}
+        <button className="btn btn-primary" type="submit" disabled={!canSubmit} style={{ marginTop: 12 }}>
+          {mode === 'create' ? t.online.create : t.online.join}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+/* ------------------------------ Room ------------------------------ */
+
+function useRoomSnapshot(room: RoomSession | null): RoomSnapshot | null {
+  return useSyncExternalStore(
+    (cb) => (room ? room.subscribe(cb) : () => undefined),
+    () => room?.current ?? null,
+  );
+}
+
+export function RoomScreen() {
+  const { t, room, setRoom, goHome, confirm } = useApp();
+  const snap = useRoomSnapshot(room);
+  useWakeLock();
+
+  const leave = async () => {
+    if (snap?.error || (await confirm({ title: t.online.leave, body: t.online.leaveConfirm, ok: t.online.leave, destructive: true }))) {
+      room?.leave();
+      setRoom(null);
+      goHome();
+    }
+  };
+
+  if (!room || !snap) return null;
+
+  if (snap.error) return <RoomErrorView error={snap.error} onExit={leave} />;
+
+  const st = snap.state;
+  const joined = st?.players.some((p) => p.id === snap.myId);
+  if (!st || !joined) {
+    return (
+      <main className="gate">
+        <div className="bomb ticking" style={{ fontSize: 72 }} aria-hidden="true">
+          📡
+        </div>
+        <h1 className="large-title">{t.online.connecting}</h1>
+        <p className="code-display" style={{ fontSize: 28 }}>{room.code}</p>
+        <button className="btn btn-secondary" style={{ maxWidth: 300 }} onClick={leave}>
+          {t.common.cancel}
+        </button>
+      </main>
+    );
+  }
+
+  return st.phase === 'lobby' ? <Lobby room={room} snap={snap} onLeave={leave} /> : <OnlineGame room={room} snap={snap} onLeave={leave} />;
+}
+
+function RoomErrorView({ error, onExit }: { error: RoomError; onExit: () => void }) {
+  const { t } = useApp();
+  const msg: Record<RoomError, string> = {
+    notFound: t.online.notFound,
+    kicked: t.online.kicked,
+    hostLeft: t.online.hostLeft,
+    locked: t.online.full,
+    full: t.online.full,
+    connection: t.online.error,
+  };
+  return (
+    <main className="gate">
+      <div style={{ fontSize: 72 }} aria-hidden="true">
+        😕
+      </div>
+      <p style={{ color: 'var(--text)', fontSize: 18 }}>{msg[error]}</p>
+      <button className="btn btn-primary" style={{ maxWidth: 300 }} onClick={onExit}>
+        {t.game.home}
+      </button>
+    </main>
+  );
+}
+
+function QrCode({ text }: { text: string }) {
+  const path = useMemo(() => {
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return { d, n };
+  }, [text]);
+  return (
+    <div className="qr">
+      <svg viewBox={`0 0 ${path.n} ${path.n}`} shapeRendering="crispEdges" role="img" aria-label="QR">
+        <path d={path.d} fill="#000" />
+      </svg>
+    </div>
+  );
+}
+
+function Invite({ room }: { room: RoomSession }) {
+  const { t, toast } = useApp();
+  const [fp, setFp] = useState<string | null>(null);
+  useEffect(() => {
+    void room.hostFingerprint().then(setFp);
+  }, [room]);
+  const link = `${location.origin}${location.pathname}${location.search}#/join/${room.code}${fp ? `/${fp}` : ''}`;
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: t.appName, text: t.online.shareText(room.code), url: link });
+      else {
+        await navigator.clipboard.writeText(link);
+        toast(t.common.copied);
+      }
+    } catch {
+      /* cancelled */
+    }
+  };
+  return (
+    <div className="invite">
+      <div style={{ textAlign: 'center' }}>
+        <div className="cell-sub">{t.online.code}</div>
+        <div className="code-display" aria-label={room.code.split('').join(' ')}>
+          {room.code}
+        </div>
+      </div>
+      <QrCode text={link} />
+      <p className="footnote" style={{ textAlign: 'center', margin: 0 }}>
+        {t.online.inviteSub}
+      </p>
+      <div className="row">
+        <button
+          className="btn btn-secondary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              toast(t.common.copied);
+            } catch {
+              /* blocked */
+            }
+          }}
+        >
+          <Copy width={18} height={18} /> {t.common.copy}
+        </button>
+        <button className="btn btn-tinted" onClick={share}>
+          <Share width={18} height={18} /> {t.common.share}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AddCard({ room }: { room: RoomSession }) {
+  const { t, toast } = useApp();
+  const [text, setText] = useState('');
+  return (
+    <form
+      className="row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (room.addCard(text)) {
+          setText('');
+          toast(t.online.addCardSent);
+        }
+      }}
+    >
+      <input className="text-field" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_CARD} placeholder={t.online.addCard} aria-label={t.online.addCard} />
+      <button className="btn btn-tinted" style={{ width: 'auto' }} type="submit" disabled={!cleanCard(text)}>
+        {t.common.add}
+      </button>
+    </form>
+  );
+}
+
+function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
+  const { t, ageOk, settings } = useApp();
+  const st = snap.state!;
+  const host = snap.isHost;
+  const adult = ageOk === 'drinks';
+  const onlineModes = MODES.filter((m) => m.online);
+
+  return (
+    <main className="screen">
+      <NavBar onBack={onLeave} backLabel={t.online.leave} title={t.online.lobby} />
+      {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
+
+      {host ? <Invite room={room} /> : (
+        <div className="invite" style={{ textAlign: 'center' }}>
+          <div className="code-display">{room.code}</div>
+          <div style={{ fontSize: 40 }} aria-hidden="true">{modeMeta(st.mode).emoji}</div>
+          <b>{t.modes[st.mode].name}</b>
+          <p className="footnote" style={{ margin: 0 }}>{t.online.waiting}</p>
+        </div>
+      )}
+
+      <h2 className="section-title">
+        {t.common.players} · {t.online.players(st.players.length)}
+      </h2>
+      <div className="group">
+        {st.players.map((p) => (
+          <div className="cell" key={p.id}>
+            <Avatar name={p.name} color={p.color} />
+            <span className="cell-main">
+              <div className="cell-title">{p.name}</div>
+              {(p.id === st.hostId || p.id === snap.myId) && (
+                <div className="cell-sub">
+                  {[p.id === st.hostId ? t.common.host : null, p.id === snap.myId ? t.common.you : null].filter(Boolean).join(' · ')}
+                </div>
+              )}
+            </span>
+            {host && p.id !== snap.myId && (
+              <button className="btn btn-danger btn-small" onClick={() => room.kick(p.id)}>
+                {t.online.kick}
+              </button>
+            )}
+          </div>
+        ))}
+        {host && (
+          <div className="cell">
+            <span className="cell-icon" style={{ background: '#8E8E93', color: '#fff' }}>🔒</span>
+            <span className="cell-main">
+              <div className="cell-title">{t.online.lock}</div>
+              {st.locked && <div className="cell-sub">{t.online.locked}</div>}
+            </span>
+            <Switch label={t.online.lock} checked={st.locked} onChange={(locked) => room.setOptions({ locked })} />
+          </div>
+        )}
+      </div>
+
+      <h2 className="section-title">✍️ {t.online.addCard} · {st.customCount}</h2>
+      <AddCard room={room} />
+
+      {host && (
+        <>
+          <h2 className="section-title">{t.online.chooseGame}</h2>
+          <div className="mode-grid">
+            {onlineModes.map((m) => (
+              <button
+                key={m.id}
+                className="mode-tile"
+                style={{ ['--tile' as string]: m.color, minHeight: 96, outline: st.mode === m.id ? '3px solid var(--text)' : 'none', outlineOffset: 2 }}
+                aria-pressed={st.mode === m.id}
+                onClick={() => room.setOptions({ mode: m.id })}
+              >
+                <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true">{m.emoji}</span>
+                <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
+              </button>
+            ))}
+          </div>
+          <h2 className="section-title">{t.setup.intensity}</h2>
+          <Segmented<Level>
+            label={t.setup.intensity}
+            value={st.level}
+            options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
+            onChange={(level) => room.setOptions({ level })}
+          />
+          <h2 className="section-title">{t.setup.drinkMode}</h2>
+          <Segmented<DrinkMode>
+            label={t.setup.drinkMode}
+            value={st.drink}
+            options={(['sips', 'sober', 'points'] as DrinkMode[]).filter((d) => adult || d !== 'sips').map((d) => ({ value: d, label: t.setup.drinkModes[d].label }))}
+            onChange={(drink) => room.setOptions({ drink })}
+          />
+          <div className="spacer" />
+          <button
+            className="btn btn-primary"
+            style={{ marginTop: 26 }}
+            disabled={(st.mode === 'truth-dare' && st.players.length < 2) || (st.mode === 'custom' && st.customCount === 0)}
+            onClick={() => {
+              sfx.success();
+              // cards are drawn in the host's language
+              room.setOptions({ lang: settings.lang });
+              room.start(st.mode);
+            }}
+          >
+            {t.online.start} · {t.modes[st.mode].name}
+          </button>
+        </>
+      )}
+    </main>
+  );
+}
+
+function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
+  const { t } = useApp();
+  const st = snap.state!;
+  const host = snap.isHost;
+  const [board, setBoard] = useState(false);
+  const card = st.card;
+  const myVote = st.votes[snap.myId];
+  const voters = Object.keys(st.votes).length;
+  const meta = modeMeta(st.mode);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const v of Object.values(st.votes)) c[v] = (c[v] ?? 0) + 1;
+    return c;
+  }, [st.votes]);
+
+  const top = Math.max(0, ...st.players.map((p) => counts[p.id] ?? 0));
+  let extra: React.ReactNode = null;
+  if (card?.kind === 'most-likely') {
+    extra = (
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="vote-grid">
+          {st.players.map((p) => (
+            <button
+              key={p.id}
+              className={`card-btn${myVote === p.id ? ' selected' : ''}`}
+              style={st.revealed ? { pointerEvents: 'none', ...(top > 0 && counts[p.id] === top ? { background: '#fff', boxShadow: '0 0 0 3px #FFD60A' } : { opacity: 0.75 }) } : undefined}
+              aria-disabled={st.revealed}
+              onClick={() => {
+                sfx.tap();
+                room.vote(p.id);
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+              {st.revealed && <b>{top > 0 && counts[p.id] === top ? '🍻 ' : ''}{counts[p.id] ?? 0}</b>}
+            </button>
+          ))}
+        </div>
+        <div className="card-foot">{st.revealed ? t.online.results : t.online.votes(voters, st.players.length)}</div>
+      </div>
+    );
+  } else if (card?.kind === 'wyr') {
+    extra = <div className="card-foot">{st.revealed ? t.online.results : t.online.votes(voters, st.players.length)}</div>;
+  } else if (card?.kind === 'td-turn' && st.turnId !== snap.myId && !host) {
+    extra = <div className="card-foot">{t.online.waitingFor(card.player)}</div>;
+  }
+
+  const canChooseTD = card?.kind === 'td-turn' && (st.turnId === snap.myId || host);
+  const voting = (card?.kind === 'most-likely' || card?.kind === 'wyr') && !st.revealed;
+
+  return (
+    <div className="game">
+      <div className="game-top">
+        <button className="icon-btn" onClick={onLeave} aria-label={t.online.leave}>
+          <Close />
+        </button>
+        <div className="title">
+          <span aria-hidden="true">{meta.emoji}</span>
+          <span>
+            {t.modes[st.mode].name} · {room.code}
+          </span>
+        </div>
+        <button className="icon-btn" onClick={() => setBoard(true)} aria-label={t.game.scoreboard}>
+          <Trophy />
+        </button>
+      </div>
+      {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
+      {st.rules.length > 0 && (
+        <div className="rules-bar">
+          {st.rules.map((r, i) => (
+            <span className="rule-chip" key={i}>
+              📜 {r}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="card-area">
+        {card && (
+          <CardView
+            card={card}
+            t={t}
+            drink={st.drink}
+            animKey={st.cardNo}
+            online
+            onSwipe={host ? (d) => d === 1 && room.next() : undefined}
+            onTruthOrDare={canChooseTD ? (c) => room.chooseTruthOrDare(c) : undefined}
+            wyr={
+              card.kind === 'wyr'
+                ? {
+                    selected: myVote === 'a' || myVote === 'b' ? myVote : undefined,
+                    counts: st.revealed ? { a: counts.a ?? 0, b: counts.b ?? 0 } : undefined,
+                    onPick: st.revealed ? undefined : (c) => room.vote(c),
+                  }
+                : undefined
+            }
+            extra={extra}
+          />
+        )}
+      </div>
+      {host ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="game-bottom">
+            <button className="btn btn-secondary" style={{ flex: '0 0 auto', width: 'auto' }} onClick={() => room.backToLobby()}>
+              {t.online.endToLobby}
+            </button>
+            {voting ? (
+              <button className="btn btn-primary" onClick={() => room.reveal()}>
+                {t.online.revealVotes}
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  sfx.card();
+                  room.next();
+                }}
+              >
+                {t.common.next}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="hint">{voting && !myVote ? `👆 ${t.online.vote}` : t.online.hostFlips}</p>
+      )}
+      {board && (
+        <Sheet title={t.game.scoreboard} onClose={() => setBoard(false)}>
+          <div className="group">
+            {[...st.players]
+              .sort((a, b) => (st.scores[b.id] ?? 0) - (st.scores[a.id] ?? 0))
+              .map((p) => (
+                <div className="cell" key={p.id}>
+                  <Avatar name={p.name} color={p.color} />
+                  <span className="cell-main cell-title">{p.name}</span>
+                  {host && (
+                    <button className="icon-btn" onClick={() => room.addScore(p.id, -1)} aria-label={`${p.name} −1`}>
+                      −
+                    </button>
+                  )}
+                  <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700 }}>{st.scores[p.id] ?? 0}</span>
+                  {host && (
+                    <button className="icon-btn" onClick={() => room.addScore(p.id, 1)} aria-label={`${p.name} +1`}>
+                      +
+                    </button>
+                  )}
+                </div>
+              ))}
+          </div>
+          <h2 className="section-title">✍️ {t.online.addCard}</h2>
+          <AddCard room={room} />
+        </Sheet>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+name: Deploy web app to GitHub Pages
+
+on:
+  push:
+    branches: [main, claude/drinking-game-modernize-i99num]
+    paths: ['web/**', '.github/workflows/deploy-web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          # Online rooms use Supabase Realtime broadcast only (no tables).
+          # Override with repository variables SUPABASE_URL / SUPABASE_ANON_KEY
+          # (Settings → Secrets and variables → Actions → Variables).
+          # The anon key is a public, browser-side key by design.
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://cuzoomohtgxskfzuimot.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1em9vbW9odGd4c2tmenVpbW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU5Nzk0NzgsImV4cCI6MjA4MTU1NTQ3OH0.ukblP_fy7uCj5k3gBaxLoPqGXIOnCR17mrRWcp3zTfs' }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

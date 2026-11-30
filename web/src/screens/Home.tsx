@@ -89,15 +89,13 @@ export function Home() {
         </button>
       )}
 
-      {appMode === 'borsen' && <BorsenIntro />}
-
       {appMode === 'casino' && <div className="banner casino-banner">🪙 {t.casino.intro}</div>}
 
-      {onlineAvailable() && (appMode === 'fest' || appMode === 'borsen' || appMode === 'casino') && (
+      {onlineAvailable() && (appMode === 'fest' || appMode === 'casino') && (
         <>
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
-            <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create', mode: appMode === 'borsen' ? 'borsen' : undefined })}>
+            <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create' })}>
               <span className="room-ico create" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
@@ -264,20 +262,5 @@ export function StartScreen() {
       <div className="spacer" />
       <p className="footnote" style={{ textAlign: 'center', marginTop: 24 }}>{t.settings.responsible}</p>
     </main>
-  );
-}
-
-/** Børsen needs a big shared screen plus everyone's phone. */
-function BorsenIntro() {
-  const { t } = useApp();
-  return (
-    <div className="borsen-intro">
-      <div className="borsen-steps">
-        <div>📺<span>{t.borsen.introTv}</span></div>
-        <div>📱<span>{t.borsen.introPhones}</span></div>
-        <div>🤫<span>{t.borsen.introSecret}</span></div>
-      </div>
-      {!onlineAvailable() && <div className="banner">{t.online.unavailable}</div>}
-    </div>
   );
 }

@@ -15,7 +15,6 @@ shows the rules and mechanics that belong to it.
 | 🎉 **Fest** | The general party / drinking mode: Snusboksen, Party Mix, Drink If…, Never Have I Ever, Most Likely To, Would You Rather, Truth or Dare, **Up or Down**, **Opus**, Back to Back, Hot Seat, The Bomb, Ring of Fire, Ride the Bus, Three Man, Spin the Bottle, House Rules, plus a rulebook for real-world classics. Penalty size (mild / normal / double) for the party cards. |
 | 🎄 **Julebord** | Christmas Party: Christmas Mix (challenges, quiz, Santa’s penalty, gifts you can keep and use, Christmas chaos every 7th card), Christmas Quiz, Never Have I Ever: Christmas, Most Likely: Christmas. Snowy theme. |
 | 🎰 **Casino** | Virtual chips only (never real money), every table playable online (each phone bets for itself) or on one shared phone: **Roulette** (European wheel, numbers / colours / dozens / odd-even), **Blackjack** (dealer stands on 17, blackjack pays 3:2, double down), **Texas Hold'em Poker** (blinds 10/20, side pots, hole cards end-to-end encrypted to each phone), **Horse Race** (bet chips on a suit, winner pays 4×), High Card, Higher or Lower, Red or Black, Odd or Even. One shared chip bank across all tables, rebuy when you run dry, host deals/spins, leaderboard. |
-| 📈 **Børsen** | Stock-market bluffing for 3–10 players: the market on a TV/laptop, everyone trades on their own phone. Secret insider tips and false rumours, a hidden Insider each round, trading timer, crash / profit / fooled / caught-insider / bankrupt / winner penalties — all adjustable within sensible limits. |
 
 Game details worth knowing:
 
@@ -27,7 +26,7 @@ Game details worth knowing:
   a sip; whoever holds a die at the drop takes the penalty you chose. Set the
   drop time for your version of the song, or the host taps “Drop!” live.
   Online, the die is on the holder’s own phone.
-- **Online rooms** work for the Fest card and table games, Opus and Børsen.
+- **Online rooms** work for the Fest card and table games, Opus and every Casino table.
   Only the player whose turn it is can act (the host too, with an override for
   absent players), and whoever has to drink gets a big “DRINK!” on their own
   phone.
@@ -38,8 +37,8 @@ Game details worth knowing:
 
 - **No accounts, no tracking, no ads.** Players and custom cards live only in
   the browser's localStorage, and everything read back is validated.
-- **Private messages are end-to-end encrypted.** Secret game data (Børsen
-  tips, the Insider role, portfolios and trades) is encrypted per player with
+- **Private messages are end-to-end encrypted.** Secret game data (each
+  player's poker hole cards) is encrypted per player with
   ECDH P‑256 + AES‑GCM, so even someone listening to the room channel can’t
   read it.
 - **No database.** Online rooms use Supabase Realtime *broadcast* only, so

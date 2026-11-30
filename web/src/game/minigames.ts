@@ -179,6 +179,8 @@ export interface OpusPub {
   losers: string[];
   events: OpusEvent[];
   seq: number;
+  /** the app plays its built-in track (otherwise the group plays the real song) */
+  music: boolean;
 }
 export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub | CasinoPub;
 
@@ -206,6 +208,8 @@ export interface MiniOptions {
   opusDrop?: number;
   /** Opus: number of dice */
   opusDice?: number;
+  /** Opus: the app plays its own track */
+  opusMusic?: boolean;
   /** Casino: everyone's chips carried over from the last casino game */
   chips?: Record<string, number>;
   /** Casino: which turn game (Higher or Lower, Red or Black, …) */
@@ -213,8 +217,8 @@ export interface MiniOptions {
 }
 
 /** Game options from the player's settings. */
-export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number }): MiniOptions {
-  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined };
+export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number; opusMusic?: boolean }): MiniOptions {
+  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined, opusMusic: s.opusMusic !== false };
 }
 
 export { udValue } from './engine';
@@ -317,7 +321,7 @@ function opusFresh(players: Player[], rng: Rng, opts: MiniOptions): OpusPub {
   return {
     kind: 'opus', phase: 'ready', dice: opusDice(players, rng, dice), startedAt: null,
     dropAt: Math.min(900, Math.max(20, Math.round(opts.opusDrop ?? 240))), penalty: Math.min(10, Math.max(1, Math.round(opts.opusPenalty ?? 5))),
-    losers: [], events: [], seq: 0,
+    losers: [], events: [], seq: 0, music: opts.opusMusic !== false,
   };
 }
 
@@ -769,6 +773,8 @@ export function validMiniPub(v: unknown): MiniPub | null {
       }
       if (!(v.startedAt === null || (typeof v.startedAt === 'number' && Number.isFinite(v.startedAt)))) return null;
       if (!int(v.dropAt, 20, 900) || !int(v.penalty, 1, 10) || !int(v.seq, 0, 1e7)) return null;
+      if (v.music === undefined) v.music = false;
+      if (typeof v.music !== 'boolean') return null;
       if (!Array.isArray(v.losers) || v.losers.length > 2 || !v.losers.every((x) => str(x))) return null;
       if (!Array.isArray(v.events) || v.events.length > 4) return null;
       const events: OpusEvent[] = [];
@@ -776,7 +782,7 @@ export function validMiniPub(v: unknown): MiniPub | null {
         if (!isObj(e) || !['pass', 'choose', 'gave', 'collision', 'dropped', 'drop'].includes(e.k as string)) return null;
         events.push({ k: e.k as OpusEvent['k'], ...(str(e.id) ? { id: e.id as string } : {}), ...(str(e.to) ? { to: e.to as string } : {}) });
       }
-      return { kind: 'opus', phase: v.phase as OpusPub['phase'], dice, startedAt: v.startedAt as number | null, dropAt: v.dropAt as number, penalty: v.penalty as number, losers: v.losers as string[], events, seq: v.seq as number };
+      return { kind: 'opus', phase: v.phase as OpusPub['phase'], dice, startedAt: v.startedAt as number | null, dropAt: v.dropAt as number, penalty: v.penalty as number, losers: v.losers as string[], events, seq: v.seq as number, music: v.music as boolean };
     }
     default:
       return null;

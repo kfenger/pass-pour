@@ -32,12 +32,10 @@ export type ModeId =
   | 'c-updown'
   | 'c-highcard'
   | 'c-redblack'
-  | 'c-oddeven'
-  // Børsen
-  | 'borsen';
+  | 'c-oddeven';
 
 /** The big modes on the start screen. Each has its own games and rules. */
-export type AppMode = 'fest' | 'jul' | 'casino' | 'borsen';
+export type AppMode = 'fest' | 'jul' | 'casino';
 
 /** sips = drinking (18+), points = alcohol-free: every sip counts as a point */
 export type DrinkMode = 'sips' | 'points';
@@ -68,6 +66,8 @@ export interface Settings {
   opusDrop: number;
   /** Opus: number of dice (0 = automatic: 2 dice for more than 6 players) */
   opusDice: 0 | 1 | 2;
+  /** Opus: play the app's own build-up track (false = play the real song yourself) */
+  opusMusic: boolean;
 }
 
 export type Card =

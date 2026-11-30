@@ -198,9 +198,9 @@ const EN: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ players in a circle',
-    needs: '“Opus” by Eric Prydz on a speaker. 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
+    needs: 'A phone with the volume up — the app plays its own build-up track. Or play “Opus” by Eric Prydz yourself. 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
     steps: [
-      ['🎵', 'Start the song and tap Start in the app at the same moment.'],
+      ['🎵', 'Tap “Start the music” — the app plays a track that builds up to the drop. (Own song? Press play and tap Start at the same moment.)'],
       ['🎲', 'Roll until you get a 6 …'],
       ['👈', '… then pass the die to the player on your left, who starts rolling at once.'],
       ['⚡', 'As the song builds, roll and pass faster and faster.'],
@@ -212,7 +212,7 @@ const EN: Record<ModeId, GameRules> = {
       'Dropped the die on the floor: 1 sip before you continue.',
       'Ending up with both dice at once: 1 sip right away.',
     ],
-    tip: 'The drop time differs between versions of the song. Set it before you start — or let the host tap “Drop!” the moment it hits.',
+    tip: 'With the built-in track the drop always hits exactly on time. Playing the real song? The drop differs between versions — set it before you start, or let the host tap “Drop!” the moment it hits.',
   },
   'jul-mix': {
     players: '2+ players',
@@ -273,7 +273,7 @@ const EN: Record<ModeId, GameRules> = {
     needs: 'Nothing — chips are virtual',
     steps: [
       ['🪙', 'Pick a chip size and tap where to bet: a number, red/black, odd/even, 1–18/19–36 or a dozen.'],
-      ['🎡', 'When everyone is ready, the host spins the wheel (European, one zero).'],
+      ['✅', 'Tap “I’m ready” on your phone. When everyone is ready, the wheel spins by itself (European, one zero). On one phone, just tap Spin.'],
       ['💰', 'Winning bets are paid out straight away.'],
     ],
     drinks: ['Number: pays 35:1.', 'Dozen: pays 2:1.', 'Red/black, odd/even, 1–18/19–36: pays 1:1.', '0 loses every bet except a bet on 0.'],
@@ -342,27 +342,6 @@ const EN: Record<ModeId, GameRules> = {
       ['💰', 'Right guess wins your bet. A total of 7 is Lucky Seven: triple payout!'],
     ],
     drinks: ['Right = win your bet. Wrong = lose your bet.'],
-  },
-  borsen: {
-    players: '3–10 players, each on their own phone',
-    needs: 'A shared screen (TV or laptop) for the market + everyone’s phone',
-    steps: [
-      ['📺', 'The host opens the game on the big screen. Everyone joins with the room code on their phone.'],
-      ['🤫', 'Each round, everyone gets secret tips on their phone. Some are real insider info, some are false rumours. One player is the Insider.'],
-      ['🗣️', 'Talk, bluff and work out who is telling the truth.'],
-      ['📊', 'Buy and sell stocks on your phone before the timer runs out.'],
-      ['📈', 'The big screen reveals what really happened. Portfolios are updated.'],
-      ['🏆', 'After the last round, the richest player wins.'],
-    ],
-    drinks: [
-      'Market crash: your portfolio lost value → 1–2 sips.',
-      'Profit: your portfolio grew → give 1–2 sips to someone.',
-      'Fooled: you bought a stock someone talked up and it crashed → tap “I got fooled” and drink.',
-      'Caught insider: if the group votes out the Insider, the Insider drinks extra.',
-      'Bankrupt: under 10% of your starting cash → an extra penalty.',
-      'Winner: hands out a final penalty to someone.',
-    ],
-    tip: 'All penalties can be adjusted before the game starts.',
   },
   custom: {
     players: '2+ players',
@@ -552,9 +531,9 @@ const NO: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ spillere i en ring',
-    needs: '«Opus» av Eric Prydz på en høyttaler. 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
+    needs: 'En mobil med lyden på — appen spiller sitt eget oppbyggingsspor. Eller spill «Opus» av Eric Prydz selv. 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
     steps: [
-      ['🎵', 'Start sangen og trykk Start i appen samtidig.'],
+      ['🎵', 'Trykk «Start musikken» — appen spiller et spor som bygger seg opp mot droppet. (Egen sang? Trykk play og Start samtidig.)'],
       ['🎲', 'Kast til du får 6 …'],
       ['👈', '… og send terningen til spilleren til venstre, som begynner å kaste med en gang.'],
       ['⚡', 'Når sangen bygger seg opp, kaster og sender dere fortere og fortere.'],
@@ -566,7 +545,7 @@ const NO: Record<ModeId, GameRules> = {
       'Mister du terningen på gulvet: 1 slurk før du fortsetter.',
       'Ender du opp med begge terningene samtidig: 1 slurk med en gang.',
     ],
-    tip: 'Droppet kommer på ulike tidspunkt i ulike versjoner av sangen. Still det inn før dere starter — eller la verten trykke «Drop!» akkurat når det kommer.',
+    tip: 'Med det innebygde sporet treffer droppet alltid presist. Spiller dere den ekte sangen? Droppet kommer på ulike tidspunkt i ulike versjoner — still det inn før dere starter, eller la verten trykke «Drop!» akkurat når det kommer.',
   },
   'jul-mix': {
     players: '2+ spillere',
@@ -627,7 +606,7 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'Ingenting — sjetongene er virtuelle',
     steps: [
       ['🪙', 'Velg sjetongstørrelse og trykk der du vil satse: et tall, rødt/svart, odde/par, 1–18/19–36 eller et dusin.'],
-      ['🎡', 'Når alle er klare, spinner verten hjulet (europeisk, én null).'],
+      ['✅', 'Trykk «Jeg er klar» på mobilen din. Når alle er klare, spinner hjulet av seg selv (europeisk, én null). På én mobil trykker dere bare Spinn.'],
       ['💰', 'Vinnende innsatser betales ut med en gang.'],
     ],
     drinks: ['Tall: betaler 35:1.', 'Dusin: betaler 2:1.', 'Rødt/svart, odde/par, 1–18/19–36: betaler 1:1.', '0 taper alle innsatser unntatt innsats på 0.'],
@@ -696,27 +675,6 @@ const NO: Record<ModeId, GameRules> = {
       ['💰', 'Riktig gjetning vinner innsatsen. Sum 7 er lykkesyver: tredobbel gevinst!'],
     ],
     drinks: ['Riktig = vinn innsatsen. Feil = tap innsatsen.'],
-  },
-  borsen: {
-    players: '3–10 spillere, hver på sin mobil',
-    needs: 'En felles skjerm (TV eller PC) for markedet + alles mobiler',
-    steps: [
-      ['📺', 'Verten åpner spillet på storskjermen. Alle blir med med romkoden på mobilen.'],
-      ['🤫', 'Hver runde får alle hemmelige tips på mobilen. Noen er ekte innsideinfo, noen er falske rykter. Én spiller er innsideren.'],
-      ['🗣️', 'Snakk, bløff og finn ut hvem som snakker sant.'],
-      ['📊', 'Kjøp og selg aksjer på mobilen før tiden går ut.'],
-      ['📈', 'Storskjermen viser hva som faktisk skjedde. Porteføljene oppdateres.'],
-      ['🏆', 'Etter siste runde vinner den rikeste.'],
-    ],
-    drinks: [
-      'Krakk: porteføljen din tapte verdi → 1–2 slurker.',
-      'Gevinst: porteføljen din vokste → del ut 1–2 slurker.',
-      'Lurt: du kjøpte en aksje noen snakket opp, og den krasjet → trykk «Jeg ble lurt» og drikk.',
-      'Avslørt innsider: stemmer gruppa ut innsideren, drikker innsideren ekstra.',
-      'Konkurs: under 10 % av startkapitalen → en ekstra straff.',
-      'Vinneren: deler ut en siste straff til noen.',
-    ],
-    tip: 'Alle straffene kan justeres før spillet starter.',
   },
   custom: {
     players: '2+ spillere',

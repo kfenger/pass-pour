@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useApp } from './app-context';
 import { Home, StartScreen } from './screens/Home';
 import { Players } from './screens/Players';
@@ -76,17 +76,7 @@ export function App() {
   );
 }
 
-/** Gentle snowfall for the Christmas mode. */
+/** Gentle snowfall for the Christmas mode (pure CSS, two layers). */
 function Snow() {
-  const flakes = useMemo(
-    () => Array.from({ length: 28 }, (_, i) => ({ left: (i * 37) % 100, delay: (i * 0.7) % 9, dur: 7 + ((i * 1.3) % 6), size: 3 + (i % 4) })),
-    [],
-  );
-  return (
-    <div className="snow" aria-hidden="true">
-      {flakes.map((f, i) => (
-        <i key={i} style={{ left: `${f.left}%`, animationDelay: `${f.delay}s`, animationDuration: `${f.dur}s`, width: f.size, height: f.size }} />
-      ))}
-    </div>
-  );
+  return <div className="snow" aria-hidden="true" />;
 }

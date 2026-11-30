@@ -52,7 +52,7 @@ interface AppValue {
   setRoom: (r: RoomSession | null) => void;
   ageOk: 'drinks' | null;
   setAgeOk: (v: 'drinks') => void;
-  /** the start-screen mode the player picked (Fest, Christmas, Casino, Børsen) */
+  /** the start-screen mode the player picked (Fest, Christmas, Casino) */
   appMode: AppMode;
   setAppMode: (m: AppMode) => void;
   /** casino chips on this phone, carried over between casino games */

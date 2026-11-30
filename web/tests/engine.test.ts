@@ -381,46 +381,6 @@ describe('christmas', async () => {
   });
 });
 
-describe('børsen', async () => {
-  const B = await import('../src/game/borsen');
-  const rng = seeded(5);
-
-  it('runs rounds: trade, reveal (crash sips), vote, next — and keeps tips private', () => {
-    let st = B.initBorsen(players, { rounds: 3 }, 0, rng);
-    const insider = st.priv.insider;
-    const view = B.privateView(st, insider)!;
-    expect(view.insider).toBe(true);
-    expect(view.tips).toHaveLength(5);
-    const other = players.find((p) => p.id !== insider)!;
-    expect(B.privateView(st, other.id)!.tips).toHaveLength(2);
-    expect(JSON.stringify(st.pub)).not.toContain('"insider":"'); // not public before the vote
-    // a guest cannot reveal; the host can
-    expect(B.borsenAct(st, { a: 'reveal' }, other.id, 1, rng)).toBeNull();
-    st = B.borsenAct(st, { a: 'trade', stock: 'TROLL', qty: 5 }, other.id, 1, rng)!.st;
-    expect(st.priv.portfolios[other.id].shares.TROLL).toBe(5);
-    expect(st.priv.portfolios[other.id].cash).toBe(1000 - 5 * 60);
-    const rev = B.borsenAct(st, { a: 'reveal' }, 'host', 2, rng)!;
-    st = rev.st;
-    const lost = Object.entries(st.pub.deltas).filter(([, d]) => d < 0).map(([id]) => id);
-    for (const id of lost) expect(rev.drinks.some((d) => d.id === id)).toBe(true);
-    for (const p of players) if (p.id !== insider) st = B.borsenAct(st, { a: 'vote', target: insider }, p.id, 3, rng)!.st;
-    const closed = B.borsenAct(st, { a: 'closeVote' }, 'host', 4, rng)!;
-    expect(closed.st.pub.caught).toBe(true);
-    expect(closed.drinks).toContainEqual({ id: insider, n: 3, why: 'vote' });
-    st = B.borsenAct(closed.st, { a: 'next' }, 'host', 5, rng)!.st;
-    expect(st.pub.round).toBe(2);
-    expect(st.pub.phase).toBe('trade');
-    expect(B.validBorsenPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
-  });
-
-  it('clamps settings to reasonable limits and rejects host-only actions from phones', () => {
-    expect(B.clampConfig({ rounds: 99, crash: 50, tradeSec: 1 })).toMatchObject({ rounds: 8, crash: 3, tradeSec: 45 });
-    expect(B.validBorsenAction({ a: 'reveal' })).toBeNull();
-    expect(B.validBorsenAction({ a: 'trade', stock: 'HACK', qty: 1 })).toBeNull();
-    expect(B.validBorsenAction({ a: 'trade', stock: 'NORD', qty: 3 })).toEqual({ a: 'trade', stock: 'NORD', qty: 3 });
-  });
-});
-
 describe('casino tables', async () => {
   const C = await import('../src/game/casinoGames');
   const M = await import('../src/game/minigames');
@@ -456,6 +416,24 @@ describe('casino tables', async () => {
     st = M.applyMini(st, { a: 'rspin' }, 'a', players, { rng, host: true })!.st;
     const pub = st.pub as { result: number; chips: Record<string, number> };
     expect(pub.chips.a).toBe(pub.result !== 0 && C.RED_NUMBERS.has(pub.result) ? 1100 : 900);
+  });
+
+  it('roulette spins by itself when everyone is ready', () => {
+    let st = M.initMini('roulette', players, rng);
+    st = M.applyMini(st, { a: 'rbet', t: 'black', amt: 50 }, 'a', players, { rng })!.st;
+    for (const p of players.slice(0, -1)) st = M.applyMini(st, { a: 'rready' }, p.id, players, { rng })!.st;
+    expect((st.pub as { phase: string }).phase).toBe('bet');
+    // betting again takes you off the ready list
+    st = M.applyMini(st, { a: 'rbet', t: 'odd', amt: 10 }, 'a', players, { rng })!.st;
+    expect((st.pub as { ready: string[] }).ready).not.toContain('a');
+    st = M.applyMini(st, { a: 'rready' }, 'a', players, { rng })!.st;
+    st = M.applyMini(st, { a: 'rready' }, players[players.length - 1].id, players, { rng })!.st;
+    expect((st.pub as { phase: string; spins: number }).phase).toBe('result');
+    // any player can start the next round, and it comes from a phone
+    expect(M.validAction({ a: 'rready' })).toEqual({ a: 'rready' });
+    expect(M.validAction({ a: 'rnext' })).toEqual({ a: 'rnext' });
+    st = M.applyMini(st, { a: 'rnext' }, 'b', players, { rng })!.st;
+    expect((st.pub as { phase: string; ready: string[] }).phase).toBe('bet');
   });
 
   it('blackjack: bets, turns, dealer to 17, payouts', () => {

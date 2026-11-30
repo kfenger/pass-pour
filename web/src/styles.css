@@ -1922,9 +1922,10 @@ textarea.text-field {
   background: #fff;
   box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.08);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  padding: 16%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  /* fixed padding: a % would be taken from the parent's width and squash the pips */
+  padding: 14px;
 }
 
 .die.rolling {
@@ -1938,11 +1939,11 @@ textarea.text-field {
 }
 
 .die i {
-  width: 70%;
-  aspect-ratio: 1;
+  /* fill the (square) grid cell, then shrink: percentage widths collapse to 0 in some layouts */
+  place-self: stretch;
+  transform: scale(0.72);
   border-radius: 50%;
   background: #1c1c1e;
-  place-self: center;
 }
 
 .die.three i {
@@ -2806,8 +2807,8 @@ textarea.text-field {
   color: #fff;
   animation: die-roll 3.5s cubic-bezier(0.2, 0.8, 0.3, 1.2);
 }
-.d1 { left: 30%; }
-.d2 { left: 52%; animation-delay: 0.08s; }
+.d-die.d1 { left: 30%; }
+.d-die.d2 { left: 52%; animation-delay: 0.08s; }
 @keyframes die-roll {
   0% { transform: translate(-80px, -90px) rotate(-360deg) scale(0.6); opacity: 0; }
   30% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
@@ -3002,28 +3003,6 @@ textarea.text-field {
   background: color-mix(in srgb, #117a65 22%, transparent);
 }
 
-.borsen-intro {
-  background: var(--surface);
-  border-radius: 22px;
-  padding: 14px;
-}
-
-.borsen-steps {
-  display: grid;
-  gap: 10px;
-}
-
-.borsen-steps div {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  font-size: 26px;
-}
-
-.borsen-steps span {
-  font-size: 15px;
-}
-
 /* ---------- Christmas ---------- */
 
 .santa-badge {
@@ -3084,37 +3063,59 @@ textarea.text-field {
   --glow: radial-gradient(60% 40% at 50% 0%, rgba(17, 122, 101, 0.35), transparent 70%);
 }
 
-.theme-borsen {
-  --accent-1: #58d68d;
-  --accent-2: #17a589;
-  --accent-3: #0e6655;
-  --accent: #17a589;
-  --accent-grad: linear-gradient(135deg, #58d68d 0%, #17a589 50%, #0e6655 100%);
-  --glow: radial-gradient(60% 40% at 50% 0%, rgba(23, 165, 137, 0.25), transparent 70%);
-}
-
-/* gentle snowfall in Christmas mode */
+/* gentle snowfall in Christmas mode.
+   Two GPU-only layers of painted dots that slide down — no per-flake elements,
+   so it stays smooth on older phones. */
 .snow {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  contain: strict;
 }
 
-.snow i {
+.snow::before,
+.snow::after {
+  content: '';
   position: absolute;
-  top: -10px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
-  animation: snowfall linear infinite;
+  left: 0;
+  right: 0;
+  top: -100vh;
+  height: 200vh;
+  background-repeat: repeat;
+  will-change: transform;
+  animation: snowfall 22s linear infinite;
+}
+
+.snow::before {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 1.5px, transparent 2px);
+  background-size: 180px 50vh, 120px 50vh;
+  background-position: 20px 30px, 80px 140px;
+}
+
+.snow::after {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0 3px, transparent 3.5px);
+  background-size: 240px 50vh;
+  background-position: 130px 90px;
+  animation-duration: 34s;
+  opacity: 0.8;
 }
 
 @keyframes snowfall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
   to {
-    transform: translate(30px, 105vh);
+    transform: translate3d(0, 100vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
   }
 }
 
@@ -3133,6 +3134,7 @@ textarea.text-field {
 }
 
 .chip-player {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -3310,421 +3312,6 @@ textarea.text-field {
   font-weight: 700;
 }
 
-/* ---------- Børsen ---------- */
-
-.app:has(.borsen-screen) {
-  max-width: 1280px;
-}
-
-.borsen {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-@media (min-width: 900px) {
-  .borsen {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-  }
-  .borsen:has(> :only-child) {
-    grid-template-columns: 1fr;
-  }
-  .market-title {
-    font-size: 40px !important;
-  }
-  .stock-row {
-    font-size: 22px;
-    min-height: 74px !important;
-  }
-  .stock-price {
-    font-size: 30px !important;
-  }
-}
-
-.market {
-  background: radial-gradient(120% 80% at 50% 0%, #0e3b33, #071a17 70%);
-  border-radius: 26px;
-  padding: 18px;
-  color: #eafaf1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.market-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.market-title {
-  font-family: var(--font-round);
-  font-size: 28px;
-  font-weight: 900;
-}
-
-.market-sub {
-  opacity: 0.75;
-  font-weight: 600;
-}
-
-.market-timer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  font-variant-numeric: tabular-nums;
-}
-
-.market-timer span {
-  font-size: 11px;
-  opacity: 0.7;
-  text-transform: uppercase;
-}
-
-.market-timer b {
-  font-size: 26px;
-}
-
-.market-timer.small b {
-  font-size: 18px;
-}
-
-.market-timer.hurry {
-  background: rgba(231, 76, 60, 0.35);
-  animation: pulse-text 1s ease-in-out infinite;
-}
-
-.stock-board {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.stock-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  animation: deal-in 0.5s var(--spring) backwards;
-  animation-delay: calc(var(--i) * 70ms);
-}
-
-.stock-row.up {
-  background: rgba(46, 204, 113, 0.15);
-}
-
-.stock-row.down {
-  background: rgba(231, 76, 60, 0.15);
-}
-
-.stock-emoji {
-  font-size: 26px;
-}
-
-.stock-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.stock-name small {
-  opacity: 0.6;
-  font-size: 12px;
-}
-
-.spark {
-  width: 90px;
-  height: 32px;
-}
-
-.stock-price {
-  font-family: var(--font-round);
-  font-weight: 900;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  min-width: 52px;
-  text-align: right;
-  animation: drink-pop 0.5s var(--spring);
-}
-
-.stock-change {
-  position: absolute;
-  right: 12px;
-  top: -10px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-weight: 900;
-  font-size: 13px;
-  animation: drink-pop 0.5s var(--spring) backwards;
-}
-
-.stock-row.up .stock-change {
-  background: #2ecc71;
-  color: #062b17;
-}
-
-.stock-row.down .stock-change {
-  background: #e74c3c;
-  color: #fff;
-}
-
-.market-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.market-note {
-  text-align: center;
-  font-weight: 700;
-  opacity: 0.9;
-}
-
-.market-insider {
-  text-align: center;
-  padding: 12px;
-  border-radius: 16px;
-  font-weight: 900;
-  font-size: 20px;
-  animation: drink-pop 0.5s var(--spring);
-}
-
-.market-insider small {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  opacity: 0.85;
-}
-
-.market-insider.caught {
-  background: rgba(46, 204, 113, 0.2);
-}
-
-.market-insider.escaped {
-  background: rgba(241, 196, 15, 0.2);
-}
-
-.leader {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.leader-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.leader-name {
-  flex: 1;
-  font-weight: 700;
-}
-
-.leader-total {
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-}
-
-.leader-delta {
-  font-weight: 800;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.leader-delta.up {
-  color: #2ecc71;
-}
-
-.leader-delta.down {
-  color: #e74c3c;
-}
-
-.market-controls {
-  display: flex;
-  gap: 10px;
-}
-
-.trader {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.trader-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.tips {
-  background: var(--surface);
-  border-radius: 20px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tips.insider {
-  box-shadow: 0 0 0 3px #f1c40f, 0 0 26px rgba(241, 196, 15, 0.35);
-}
-
-.insider-banner {
-  font-weight: 800;
-  color: #f1c40f;
-}
-
-.tips-title {
-  font-weight: 800;
-}
-
-.tip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  font-weight: 700;
-  animation: row-in 0.4s var(--spring) backwards;
-}
-
-.tip.up {
-  background: rgba(46, 204, 113, 0.15);
-}
-
-.tip.down {
-  background: rgba(231, 76, 60, 0.15);
-}
-
-.tip-tag {
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--fill);
-}
-
-.portfolio-sum {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.portfolio-sum div {
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-}
-
-.portfolio-sum small {
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.portfolio-sum b {
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-}
-
-.trade-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.trade-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 10px;
-  align-items: center;
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 10px 12px;
-}
-
-.trade-row .stock-name small {
-  color: var(--text-2);
-  opacity: 1;
-}
-
-.trade-btns {
-  display: flex;
-  gap: 4px;
-}
-
-.tbtn {
-  min-width: 40px;
-  height: 38px;
-  border-radius: 10px;
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.tbtn.buy {
-  background: rgba(46, 204, 113, 0.2);
-  color: #2ecc71;
-}
-
-.tbtn.sell {
-  background: rgba(231, 76, 60, 0.18);
-  color: #e74c3c;
-}
-
-.my-result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--surface);
-  animation: drink-pop 0.5s var(--spring);
-}
-
-.my-result b {
-  font-family: var(--font-round);
-  font-size: 44px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-.my-result.up b {
-  color: #2ecc71;
-}
-
-.my-result.down b {
-  color: #e74c3c;
-}
-
-.my-result small,
-.my-result span {
-  color: var(--text-2);
-  font-weight: 600;
-}
-
-.pick-btn.chosen {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
 /* ---------- Casino tables ---------- */
 
 .casino-chip.picked {
@@ -3756,6 +3343,62 @@ textarea.text-field {
   border-radius: 50%;
   box-shadow: 0 0 0 6px #6e2c00, 0 0 0 9px #d4ac0d, 0 16px 34px rgba(0, 0, 0, 0.55);
   transition: transform 4s cubic-bezier(0.12, 0.6, 0.1, 1);
+}
+
+/* the ball runs the other way round the rim, then settles at the top */
+.ball-orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ball-orbit.spinning {
+  animation: ball-orbit 4s cubic-bezier(0.15, 0.55, 0.2, 1) both;
+}
+
+@keyframes ball-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-1800deg);
+  }
+}
+
+.ball-orbit.spinning .wheel-ball {
+  animation: ball-drop 4s ease-out both;
+}
+
+@keyframes ball-drop {
+  0%,
+  70% {
+    transform: translateY(0);
+  }
+  85% {
+    transform: translateY(14px);
+  }
+  92% {
+    transform: translateY(8px);
+  }
+  100% {
+    transform: translateY(12px);
+  }
+}
+
+.cp-ready {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #30d158;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  animation: drink-pop 0.4s var(--spring);
 }
 
 .wheel-ball {
@@ -4133,4 +3776,30 @@ textarea.text-field {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Opus: music toggle + build-up meter */
+.music-toggle {
+  margin-left: 8px;
+  font-size: 18px;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.opus-build {
+  width: min(80vw, 320px);
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  overflow: hidden;
+}
+
+.opus-build i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8e2de2, #ff2d55, #ffcc00);
+  transition: width 0.25s linear;
 }

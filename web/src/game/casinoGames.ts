@@ -38,6 +38,8 @@ export interface RoulettePub {
   wins: Record<string, number>;
   spins: number;
   history: number[];
+  /** players who pressed "Ready" — the wheel spins when everyone is ready */
+  ready: string[];
 }
 
 /** Total paid back (stake included) if `n` comes up. */
@@ -253,6 +255,21 @@ export interface CTurnPub extends Omit<CasinoState, 'deck'> {
   kind: 'ccard';
 }
 
+function rouletteSpin(pub: RoulettePub, rng: Rng) {
+  const n = randInt(rng, 37);
+  pub.result = n;
+  pub.wins = {};
+  for (const [id, bets] of Object.entries(pub.bets)) {
+    const back = bets.reduce((s, b) => s + rouletteReturn(b, n), 0);
+    pub.wins[id] = back;
+    pub.chips[id] = (pub.chips[id] ?? 0) + back;
+  }
+  pub.phase = 'result';
+  pub.spins += 1;
+  pub.history = [n, ...pub.history].slice(0, 10);
+  pub.ready = [];
+}
+
 /* =============================== Shared =============================== */
 
 export type CasinoKind = 'roulette' | 'blackjack' | 'poker' | 'ccard';
@@ -270,6 +287,7 @@ export type CasinoMove =
   | { a: 'rbet'; t: RBetType; n?: number; amt: number; id?: string }
   | { a: 'rclear'; id?: string }
   | { a: 'rspin' }
+  | { a: 'rready'; id?: string }
   | { a: 'rnext' }
   | { a: 'bjbet'; amt: number; id?: string }
   | { a: 'bjdeal' }
@@ -296,7 +314,7 @@ export function initCasinoMini(kind: CasinoKind, players: Player[], rng: Rng, op
   const priv: CasinoPriv = { deck: fullDeck(rng) };
   switch (kind) {
     case 'roulette':
-      return { priv, pub: { kind, phase: 'bet', chips, bets: {}, result: null, wins: {}, spins: 0, history: [] } };
+      return { priv, pub: { kind, phase: 'bet', chips, bets: {}, result: null, wins: {}, spins: 0, history: [], ready: [] } };
     case 'blackjack':
       return { priv, pub: { kind, phase: 'bet', chips, bets: {}, hands: {}, order: [], turn: 0, dealer: [], rounds: 0 } };
     case 'poker':
@@ -448,35 +466,39 @@ export function applyCasino(
         if (mine.length >= 12) return null;
         pub.chips[me] -= amt;
         pub.bets[me] = [...mine, { t: act.t, ...(act.t === 'num' ? { n: act.n } : {}), amt }];
+        pub.ready = (pub.ready ?? []).filter((x) => x !== me); // changed your bets: not ready any more
         return { pub, priv };
       }
       if (act.a === 'rclear') {
         if (pub.phase !== 'bet' || !me) return null;
         for (const b of pub.bets[me] ?? []) pub.chips[me] += b.amt;
         delete pub.bets[me];
+        pub.ready = (pub.ready ?? []).filter((x) => x !== me);
         return { pub, priv };
       }
-      if (!host) return null;
-      if (act.a === 'rspin') {
-        if (pub.phase !== 'bet') return null;
-        const n = randInt(rng, 37);
-        pub.result = n;
-        pub.wins = {};
-        for (const [id, bets] of Object.entries(pub.bets)) {
-          const back = bets.reduce((s, b) => s + rouletteReturn(b, n), 0);
-          pub.wins[id] = back;
-          pub.chips[id] = (pub.chips[id] ?? 0) + back;
-        }
-        pub.phase = 'result';
-        pub.spins += 1;
-        pub.history = [n, ...pub.history].slice(0, 10);
+      if (act.a === 'rready') {
+        // ready / not ready; when everyone at the table is ready, the wheel spins by itself
+        if (pub.phase !== 'bet' || !me || !players0.includes(me)) return null;
+        const ready = pub.ready ?? [];
+        pub.ready = ready.includes(me) ? ready.filter((x) => x !== me) : [...ready, me];
+        const all = players0.every((id) => pub.ready.includes(id));
+        if (all && Object.keys(pub.bets).length) rouletteSpin(pub, rng);
         return { pub, priv };
       }
       if (act.a === 'rnext') {
+        // anyone may start the next round once the result is in
         if (pub.phase !== 'result') return null;
         pub.phase = 'bet';
         pub.bets = {};
         pub.wins = {};
+        pub.ready = [];
+        return { pub, priv };
+      }
+      if (!host) return null;
+      if (act.a === 'rspin') {
+        // the host can spin right away (e.g. someone left their phone)
+        if (pub.phase !== 'bet' || !Object.keys(pub.bets).length) return null;
+        rouletteSpin(pub, rng);
         return { pub, priv };
       }
       return null;
@@ -705,6 +727,8 @@ export function validCasinoPub(v: unknown): CasinoPub | null {
       if (!['bet', 'result'].includes(v.phase as string) || !(v.result === null || int(v.result, 0, 36)) || !chipMap(v.wins)) return null;
       if (!idMap(v.bets, (b) => Array.isArray(b) && b.length <= 12 && b.every((x) => isObj(x) && R_TYPES.has(x.t as string) && int(x.amt, 1, 1e9) && (x.n === undefined || int(x.n, 0, 36))))) return null;
       if (!Array.isArray(v.history) || v.history.length > 10 || !v.history.every((n) => int(n, 0, 36)) || !int(v.spins, 0, 1e7)) return null;
+      if (v.ready === undefined) v.ready = [];
+      if (!Array.isArray(v.ready) || v.ready.length > 32 || !v.ready.every((x) => typeof x === 'string' && x.length <= 64)) return null;
       return v as unknown as RoulettePub;
     case 'blackjack':
       if (!['bet', 'play', 'done'].includes(v.phase as string) || !chipMap(v.bets) || !cards(v.dealer, 12) || !int(v.turn, 0, 32) || !int(v.rounds, 0, 1e7)) return null;
@@ -742,6 +766,8 @@ export function validCasinoMove(v: unknown): CasinoMove | null {
     case 'raise':
       return int(v.to, 1, 1e10) ? { a: 'raise', to: v.to as number } : null;
     case 'rclear':
+    case 'rready':
+    case 'rnext':
     case 'hit':
     case 'stand':
     case 'double':

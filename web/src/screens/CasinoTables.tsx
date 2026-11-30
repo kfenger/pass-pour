@@ -43,7 +43,7 @@ function Card({ c, hidden, delay = 0, small }: { c?: PlayingCard | null; hidden?
 }
 
 /** Everyone's chips; on one phone, tap a player to act as them. */
-function ChipBar({ chips, players, me, active, onPick, act, online }: { chips: Record<string, number>; players: Player[]; me: string | null; active?: string | null; onPick?: (id: string) => void; act: (a: MiniAction) => void; online: boolean }) {
+function ChipBar({ chips, players, me, active, onPick, act, online, ready }: { chips: Record<string, number>; players: Player[]; me: string | null; active?: string | null; onPick?: (id: string) => void; act: (a: MiniAction) => void; online: boolean; ready?: string[] }) {
   const { t } = useApp();
   const mineBroke = me && (chips[me] ?? 0) < 10;
   return (
@@ -60,6 +60,7 @@ function ChipBar({ chips, players, me, active, onPick, act, online }: { chips: R
             <Avatar name={p.name} color={p.color} />
             <span className="cp-name">{online && p.id === me ? t.table.you : p.name}</span>
             <span key={chips[p.id]} className="cp-chips">🪙 {chips[p.id] ?? 0}</span>
+            {ready?.includes(p.id) && <span className="cp-ready" aria-label="ready">✓</span>}
           </button>
         ))}
       </div>
@@ -103,7 +104,6 @@ export function RouletteView(props: CasinoProps & { pub: RoulettePub }) {
   const { pub } = props;
   const { id, setActing } = useActing(props);
   const [chip, setChip] = useState(25);
-  const host = !props.online || props.isHost;
   const [rotation, setRotation] = useState(0);
   const [landed, setLanded] = useState(pub.phase === 'result');
 
@@ -134,11 +134,14 @@ export function RouletteView(props: CasinoProps & { pub: RoulettePub }) {
   };
   const myChips = id ? (pub.chips[id] ?? 0) : 0;
   const result = landed ? pub.result : null;
+  const ready = pub.ready ?? [];
+  const iAmReady = !!props.me && ready.includes(props.me);
+  const readyN = props.players.filter((p) => ready.includes(p.id)).length;
   const name = (pid: string) => props.players.find((p) => p.id === pid)?.name ?? '';
 
   return (
     <>
-      <ChipBar chips={pub.chips} players={props.players} me={props.me} active={id} onPick={setActing} act={props.act} online={props.online} />
+      <ChipBar chips={pub.chips} players={props.players} me={props.me} active={id} onPick={setActing} act={props.act} online={props.online} ready={props.online ? pub.ready : undefined} />
       <div className="felt roulette">
         <div className="wheel-wrap">
           <svg className="wheel" viewBox="-100 -100 200 200" style={{ transform: `rotate(${rotation}deg)` }} aria-hidden="true">
@@ -161,7 +164,9 @@ export function RouletteView(props: CasinoProps & { pub: RoulettePub }) {
             <circle r="52" fill="#6e2c00" stroke="#d4ac0d" strokeWidth="2" />
             <circle r="14" fill="#d4ac0d" />
           </svg>
-          <span className="wheel-ball" aria-hidden="true" />
+          <span key={pub.spins} className={`ball-orbit${pub.phase === 'result' && !landed ? ' spinning' : ''}`} aria-hidden="true">
+            <span className="wheel-ball" />
+          </span>
           {result !== null && (
             <span className={`wheel-result ${result === 0 ? 'green' : RED_NUMBERS.has(result) ? 'red' : 'black'}`}>{result}</span>
           )}
@@ -221,19 +226,36 @@ export function RouletteView(props: CasinoProps & { pub: RoulettePub }) {
         </div>
       )}
 
-      <div className="game-bottom" style={{ marginTop: 10 }}>
-        {host ? (
-          pub.phase === 'bet' ? (
-            <button className="btn btn-primary" disabled={!Object.keys(pub.bets).length} onClick={() => props.act({ a: 'rspin' })}>
-              🎡 {t.table.roulette.spin}
-            </button>
+      <div className="game-bottom" style={{ marginTop: 10, flexDirection: 'column', alignItems: 'stretch' }}>
+        {pub.phase === 'bet' ? (
+          props.online ? (
+            <>
+              <button
+                className={`btn ${iAmReady ? 'btn-secondary' : 'btn-primary'}`}
+                disabled={!iAmReady && !myBets.length}
+                onClick={() => {
+                  sfx.tap();
+                  props.act({ a: 'rready' });
+                }}
+              >
+                {iAmReady ? t.table.roulette.notReady : myBets.length ? t.table.roulette.ready : t.table.roulette.needBet}
+              </button>
+              <p className="hint" style={{ textAlign: 'center' }}>{t.table.roulette.readyCount(readyN, props.players.length)}</p>
+              {props.isHost && Object.keys(pub.bets).length > 0 && (
+                <button className="override-chip" style={{ alignSelf: 'center' }} onClick={() => props.act({ a: 'rspin' })}>
+                  🎡 {t.table.roulette.spinNow}
+                </button>
+              )}
+            </>
           ) : (
-            <button className="btn btn-primary" disabled={!landed} onClick={() => props.act({ a: 'rnext' })}>
-              🪙 {t.table.roulette.next}
+            <button className="btn btn-primary" disabled={!Object.keys(pub.bets).length} onClick={() => props.act({ a: 'rspin' })}>
+              🎡 {Object.keys(pub.bets).length ? t.table.roulette.spin : t.table.roulette.needBet}
             </button>
           )
         ) : (
-          <p className="hint" style={{ flex: 1 }}>{t.table.waitHost}</p>
+          <button className="btn btn-primary" disabled={!landed} onClick={() => props.act({ a: 'rnext' })}>
+            🪙 {t.table.roulette.next}
+          </button>
         )}
       </div>
     </>

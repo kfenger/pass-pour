@@ -10,13 +10,11 @@ import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
 import { onlineAvailable } from '../online/transport';
 import { CardView } from '../ui/CardView';
 import { TableView } from './TableGames';
-import { BorsenGame } from './Borsen';
-import { BORSEN_LIMITS, DEFAULT_BORSEN, clampConfig, type BorsenConfig } from '../game/borsen';
 import { miniOptions } from '../game/minigames';
 import { RulesSheet } from '../ui/RulesSheet';
 import type { ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
-import { Avatar, Cell, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
+import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
 import { Close, Copy, Share, Trophy } from '../ui/icons';
 import { sfx } from '../feedback';
 
@@ -363,9 +361,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const st = snap.state!;
   const host = snap.isHost;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
-  const [bcfg, setBcfg] = useState<BorsenConfig>(DEFAULT_BORSEN);
-  const [screen, setScreen] = useState(true);
-  const isBorsen = st.mode === 'borsen';
   const adult = ageOk === 'drinks';
   const onlineModes = MODES.filter((m) => m.online && m.app === appMode);
 
@@ -444,27 +439,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
               </div>
             ))}
           </div>
-          {isBorsen && (
-            <>
-              <h2 className="section-title">⚙️ {t.borsen.settings}</h2>
-              <div className="group">
-                <Cell title={t.borsen.marketScreen} sub={t.borsen.marketScreenSub}>
-                  <Switch label={t.borsen.marketScreen} checked={screen} onChange={setScreen} />
-                </Cell>
-                {(Object.keys(BORSEN_LIMITS) as (keyof BorsenConfig)[]).map((k) => (
-                  <Cell key={k} title={t.borsen.cfg[k]}>
-                    <div className="stepper">
-                      <button className="icon-btn" disabled={bcfg[k] <= BORSEN_LIMITS[k][0]} onClick={() => setBcfg(clampConfig({ ...bcfg, [k]: bcfg[k] - (k === 'tradeSec' ? 15 : 1) }))}>−</button>
-                      <b>{k === 'tradeSec' ? `${Math.floor(bcfg[k] / 60)}:${String(bcfg[k] % 60).padStart(2, '0')}` : bcfg[k]}</b>
-                      <button className="icon-btn" disabled={bcfg[k] >= BORSEN_LIMITS[k][1]} onClick={() => setBcfg(clampConfig({ ...bcfg, [k]: bcfg[k] + (k === 'tradeSec' ? 15 : 1) }))}>+</button>
-                    </div>
-                  </Cell>
-                ))}
-              </div>
-            </>
-          )}
-          {!isBorsen && (
-          <>
           <h2 className="section-title">{t.setup.intensity}</h2>
           <Segmented<Level>
             label={t.setup.intensity}
@@ -472,8 +446,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
             onChange={(level) => room.setOptions({ level })}
           />
-          </>
-          )}
           <div className="spacer" />
           <button
             className="btn btn-primary"
@@ -483,7 +455,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
               sfx.success();
               // cards are drawn in the host's language
               room.setOptions({ lang: settings.lang, drink: settings.drink });
-              if (isBorsen) room.setBorsen(bcfg, screen);
               room.start(st.mode, miniOptions(settings));
             }}
           >
@@ -543,33 +514,6 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
     extra = <div className="card-foot">{st.revealed ? t.online.results : t.online.votes(voters, st.players.length)}</div>;
   } else if (card?.kind === 'td-turn' && st.turnId !== snap.myId && !host) {
     extra = <div className="card-foot">{t.online.waitingFor(card.player)}</div>;
-  }
-
-  if (st.borsen) {
-    return (
-      <main className="screen borsen-screen">
-        <div className="game-top">
-          <button className="icon-btn" onClick={onLeave} aria-label={t.online.leave}>
-            <Close />
-          </button>
-          <div className="title">
-            <span aria-hidden="true">📈</span>
-            <span>Børsen · {room.code}</span>
-          </div>
-          <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open('Børsen')} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
-            i
-          </button>
-        </div>
-        {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
-        <BorsenGame room={room} snap={snap} />
-        {host && (
-          <button className="override-chip" onClick={() => room.backToLobby()}>
-            {t.online.endToLobby}
-          </button>
-        )}
-        {rules && <RulesSheet mode="borsen" onClose={() => setRules(false)} />}
-      </main>
-    );
   }
 
   const canChooseTD = card?.kind === 'td-turn' && (st.turnId === snap.myId || host);

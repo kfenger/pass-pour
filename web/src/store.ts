@@ -51,6 +51,7 @@ export const defaultSettings = (): Settings => ({
   opusPenalty: 5,
   opusDrop: 223,
   opusDice: 0,
+  opusMusic: true,
 });
 
 export function loadSettings(): Settings {
@@ -71,6 +72,7 @@ export function loadSettings(): Settings {
     opusPenalty: typeof v.opusPenalty === 'number' && v.opusPenalty >= 1 && v.opusPenalty <= 10 ? Math.round(v.opusPenalty) : d.opusPenalty,
     opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 ? Math.round(v.opusDrop) : d.opusDrop,
     opusDice: v.opusDice === 1 || v.opusDice === 2 ? v.opusDice : 0,
+    opusMusic: v.opusMusic !== false,
   };
 }
 export const saveSettings = (s: Settings) => write(KEYS.settings, s);

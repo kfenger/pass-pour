@@ -94,3 +94,6 @@ export const sfx = {
     for (let i = 0; i < 14; i++) setTimeout(() => tone(800 - i * 30, 0.03, 'square', 0.025), i * i * 9);
   },
 };
+
+/** Whether sound is switched on in the settings. */
+export const soundEnabled = () => enabledSound;

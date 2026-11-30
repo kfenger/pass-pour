@@ -88,7 +88,7 @@ export const sameKey = (a: PublicJwk, b: PublicJwk) => a.x === b.x && a.y === b.
 
 /* ------------------------------------------------------------------ */
 /* Private messages: ECDH (P-256) key agreement + AES-GCM encryption. */
-/* Used for secret game data (e.g. Børsen tips and portfolios) that   */
+/* Used for secret game data (e.g. poker hole cards) that   */
 /* only one player may read, even though the channel is broadcast.    */
 /* ------------------------------------------------------------------ */
 

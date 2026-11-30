@@ -136,9 +136,21 @@ export function Setup() {
             <Cell title={t.opus.penalty} sub={t.penalty(settings.drink, settings.opusPenalty)}>
               <Stepper label={t.opus.penalty} value={settings.opusPenalty} min={1} max={10} onChange={(opusPenalty) => setSettings({ opusPenalty })} />
             </Cell>
-            <Cell title={t.opus.dropAt} sub={t.opus.dropHint}>
+            <Cell title={t.opus.dropAt} sub={settings.opusMusic ? undefined : t.opus.dropHint}>
               <Stepper label={t.opus.dropAt} value={settings.opusDrop} min={20} max={900} step={5} format={mmss} onChange={(opusDrop) => setSettings({ opusDrop })} />
             </Cell>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Segmented<'app' | 'own'>
+              label={t.opus.music}
+              value={settings.opusMusic ? 'app' : 'own'}
+              options={[
+                { value: 'app', label: t.opus.musicApp },
+                { value: 'own', label: t.opus.musicOwn },
+              ]}
+              onChange={(v) => setSettings({ opusMusic: v === 'app' })}
+            />
+            <p className="footnote" style={{ marginTop: 6 }}>{t.opus.musicSub}</p>
           </div>
           <div style={{ marginTop: 10 }}>
             <Segmented<0 | 1 | 2>

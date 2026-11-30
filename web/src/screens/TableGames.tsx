@@ -10,6 +10,7 @@ import type { Player } from '../game/types';
 import { Avatar, Confetti } from '../ui/kit';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx } from '../feedback';
+import { opusMusicPlaying, startOpusMusic, stopOpusMusic } from '../music';
 import { GameShell, PickPlayer } from './SpecialGames';
 import { BlackjackView, CTurnView, PokerView, RouletteView } from './CasinoTables';
 
@@ -544,10 +545,26 @@ export function OpusView(props: TableProps) {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [pub.phase]);
+  // the built-in track: the host / shared phone plays it; guests can switch it on too
+  const [musicOn, setMusicOn] = useState(!props.online || props.isHost);
+  const playMusic = pub.music && musicOn;
+  useEffect(() => {
+    if (!playMusic || pub.phase !== 'playing' || pub.startedAt === null) return;
+    startOpusMusic(Math.max(0, (Date.now() - pub.startedAt) / 1000), pub.dropAt);
+  }, [playMusic, pub.phase, pub.startedAt, pub.dropAt]);
+  useEffect(() => {
+    if (!playMusic || pub.phase === 'ready') stopOpusMusic();
+    // dropped by hand before the track got there: cut the music
+    else if (pub.phase === 'drop' && pub.startedAt !== null && Date.now() - pub.startedAt < pub.dropAt * 1000 - 800) stopOpusMusic(0.1);
+  }, [playMusic, pub.phase, pub.startedAt, pub.dropAt]);
+  useEffect(() => () => stopOpusMusic(), []);
+
   useEffect(() => {
     const e = pub.events[pub.events.length - 1];
     if (!e) return;
-    if (e.k === 'drop') sfx.boom();
+    if (e.k === 'drop') {
+      if (!opusMusicPlaying()) sfx.boom();
+    }
     else if (e.k === 'pass' || e.k === 'gave') sfx.success();
     else if (e.k === 'collision' || e.k === 'dropped') sfx.fail();
   }, [pub.seq]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -582,7 +599,18 @@ export function OpusView(props: TableProps) {
             <i />
           </span>
           🎵 {pub.phase === 'playing' ? fmtTime(elapsed) : pub.phase === 'drop' ? '💥' : t.opus.ready}
+          {pub.music && (
+            <button className="music-toggle" onClick={() => setMusicOn(!musicOn)} aria-pressed={musicOn} aria-label={musicOn ? t.opus.musicOn : t.opus.musicOff}>
+              {musicOn ? '🔊' : '🔈'}
+            </button>
+          )}
         </div>
+        {pub.music && pub.phase === 'playing' && (
+          <div className="opus-build" aria-label={t.opus.buildUp}>
+            <i style={{ width: `${Math.min(100, (elapsed / pub.dropAt) * 100)}%` }} />
+          </div>
+        )}
+        {pub.music && !musicOn && pub.phase !== 'drop' && <p className="hint">{t.opus.guestMusic}</p>}
 
         {pub.phase === 'drop' ? (
           <div className="stack" style={{ gap: 8 }}>
@@ -643,13 +671,23 @@ export function OpusView(props: TableProps) {
       <div className="game-bottom">
         {host ? (
           pub.phase === 'ready' ? (
-            <button className="btn btn-primary" onClick={() => props.act({ a: 'opusStart' })}>
-              ▶️ {t.opus.start}
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                setMusicOn(true);
+                props.act({ a: 'opusStart' });
+              }}
+            >
+              ▶️ {pub.music ? t.opus.startMusic : t.opus.start}
             </button>
           ) : pub.phase === 'playing' ? (
-            <button className="btn btn-danger" onClick={() => props.act({ a: 'opusDrop' })}>
-              💥 {t.opus.dropBtn}
-            </button>
+            pub.music ? (
+              <p className="hint" style={{ flex: 1 }}>🎶 {t.opus.buildUp}…</p>
+            ) : (
+              <button className="btn btn-danger" onClick={() => props.act({ a: 'opusDrop' })}>
+                💥 {t.opus.dropBtn}
+              </button>
+            )
           ) : (
             <button className="btn btn-primary" onClick={() => props.act({ a: 'opusReset' })}>
               🔄 {t.game.playAgain}
@@ -659,7 +697,7 @@ export function OpusView(props: TableProps) {
           <p className="hint" style={{ flex: 1 }}>{pub.phase === 'ready' ? t.opus.waitHost : ''}</p>
         )}
       </div>
-      {pub.phase === 'ready' && <p className="hint">{t.opus.startHint(fmtTime(pub.dropAt))}</p>}
+      {pub.phase === 'ready' && <p className="hint">{pub.music ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
     </>
   );
 }

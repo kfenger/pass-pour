@@ -5,6 +5,7 @@ import { PACKS, STRINGS } from '../i18n';
 import { MODES, PLAYER_COLORS } from '../game/modes';
 import { MAX_CUSTOM, cleanCard, cleanName } from '../sanitize';
 import { validCard } from '../store';
+import { cryptoRng, randInt } from '../game/random';
 import { HOST, MINI_OF, applyMini, initMini, validAction, validMiniPub, type Drink, type MiniAction, type MiniPub, type MiniState } from '../game/minigames';
 import { type Identity, type PublicJwk, createIdentity, fingerprint, isPublicJwk, sameKey, sign, verify } from './signing';
 import { type Envelope, type Transport, createTransport } from './transport';
@@ -517,6 +518,8 @@ export class RoomSession {
   start(mode: ModeId) {
     if (!this.isHost) return;
     this.deck = newDeck();
+    // a random player starts
+    this.deck.turn = this.st.players.length ? randInt(cryptoRng, this.st.players.length) : 0;
     this.stopTicker();
     const kind = MINI_OF[mode];
     this.miniState = kind ? initMini(kind, this.st.players) : null;
@@ -525,16 +528,18 @@ export class RoomSession {
   }
 
   /** Table-game action: guests send it to the host, the host applies it. */
-  act(action: MiniAction) {
-    // the host betting / reporting for themself
-    if (this.isHost && (action.a === 'bet' || action.a === 'broke') && !action.id) action = { ...action, id: this.me.id };
-    if (this.isHost) this.hostApplyMini(action, HOST);
+  /**
+   * Everyone — the host included — can only act on their own turn.
+   * `override` lets the host act for a player who left their phone.
+   */
+  act(action: MiniAction, override = false) {
+    if (this.isHost) this.hostApplyMini(action, override ? HOST : this.me.id);
     else void this.post({ t: 'act', action });
   }
 
   private hostApplyMini(action: MiniAction, by: string) {
     if (!this.miniState || this.st.phase !== 'playing') return;
-    const res = applyMini(this.miniState, action, by, this.st.players);
+    const res = applyMini(this.miniState, action, by, this.st.players, { host: by === HOST || by === this.me.id });
     if (!res) return; // not your turn / not allowed
     this.miniState = res.st;
     const patch = this.withDrinks(res.drinks);

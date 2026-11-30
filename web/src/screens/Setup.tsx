@@ -3,6 +3,7 @@ import { modeMeta } from '../game/modes';
 import { newSession } from '../game/engine';
 import { RULES } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
+import { RulesDemo } from '../ui/RulesDemo';
 import type { Level } from '../content/types';
 import { Avatar, NavBar, Segmented } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
@@ -86,6 +87,7 @@ export function Setup() {
       )}
 
       <h2 className="section-title">{t.rules.title}</h2>
+      <RulesDemo mode={route.mode} />
       <RulesBody rules={RULES[settings.lang][route.mode]} color={meta.color} />
 
       {route.mode === 'mix' && custom.length > 0 && <p className="footnote">✍️ {t.custom.inMix}</p>}

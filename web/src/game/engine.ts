@@ -47,12 +47,16 @@ export function newDeck(): Deck {
 export function newSession(mode: ModeId, players: Player[]): Session {
   const scores: Record<string, number> = {};
   for (const p of players) scores[p.id] = 0;
+  const first = players.length ? randInt(cryptoRng, players.length) : 0;
   return {
+    // Snusboksen: a random player starts with the box
+    holder: mode === 'snus' && players.length ? players[first].id : null,
     v: 1,
     mode,
     history: [],
     pos: -1,
-    deck: newDeck(),
+    // a random player starts — not always the first one added
+    deck: { bags: {}, turn: first },
     scores,
     rules: [],
     sinceWater: 0,

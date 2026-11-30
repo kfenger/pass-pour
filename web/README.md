@@ -12,10 +12,17 @@ I Ever, Most Likely To, Would You Rather, Truth or Dare, Back to Back (Rygg
 mot rygg), Hot Seat, The Bomb, Ring of Fire, Ride the Bus (Bussruten), Horse
 Race (Hesteløpet), Three Man (Terningen), Higher or Lower, Spin the Bottle and
 House Rules (your own cards) — plus a rulebook for classics you play without
-the phone (beer pong, flip cup, the thumb game, Thunderstruck, Buzz, 21 …).
+the phone (beer pong, flip cup, the thumb game, Thunderstruck, icing …).
 
-- **Rules for every game:** tap ⓘ on a game (or in a game) for an illustrated,
-  step‑by‑step rules sheet: players, what you need, how it works, who drinks.
+The app opens on a mode picker: **Party** today, with room for more modes
+(Casino is shown as coming soon).
+
+- **Rules for every game:** tap ⓘ on a game, in a game, or in an online lobby
+  for an illustrated, step‑by‑step rules sheet — with a short looping
+  animation for the games where seeing it helps.
+- **Fair turns:** a random player starts. In online rooms only the player
+  whose turn it is can act — the host too. The host can switch on "Play for an
+  absent player" if someone left their phone.
 - **Automatic scoring** only in games that need it: Snusboksen counts the
   receiver and neighbours (and throw‑backs), Truth or Dare counts refusals,
   and the Bomb, Bussruten, Hesteløpet, Terningen and Higher or Lower count
@@ -30,9 +37,13 @@ the phone (beer pong, flip cup, the thumb game, Thunderstruck, Buzz, 21 …).
   a glass drains when someone has to drink, confetti for winners, a shake for
   losers — short and never in the way.
 - **3 intensity levels:** Chill, Party, Spicy 18+ (needs an extra confirmation).
-- **Sips for 18+**, or **alcohol‑free mode** where every sip becomes a point.
+- **18+ only, sips only.**
 - Results screen, active "virus" rules, water‑break reminders, resume a game
   after closing the app, keyboard and swipe controls.
+- **Ride the Bus** starts every round with everyone drawing a card — the
+  lowest card rides. **Higher or Lower** shows every card of the round and
+  clearly ends a round on a wrong guess. **Ring of Fire** has a real ring:
+  tap a card, it flies onto the pile in the middle and leaves a gap.
 - **English + Norsk** (UI and ~640 cards in each language).
 - Apple‑style design: system fonts (SF Pro on Apple, Inter elsewhere), light
   and dark mode, large titles, grouped lists, safe‑area aware, haptics on

@@ -54,8 +54,8 @@ export function loadSettings(): Settings {
   if (!isObj(v)) return d;
   return {
     level: v.level === 1 || v.level === 2 || v.level === 3 ? v.level : d.level,
-    // 'sober' (removed) is treated as 'sips'
-    drink: v.drink === 'points' ? 'points' : v.drink === 'sips' || v.drink === 'sober' ? 'sips' : d.drink,
+    // the alcohol-free modes were removed: always sips
+    drink: 'sips',
     lang: v.lang === 'en' || v.lang === 'no' ? v.lang : d.lang,
     waterEvery: typeof v.waterEvery === 'number' && [0, 10, 15, 25].includes(v.waterEvery) ? v.waterEvery : d.waterEvery,
     sound: typeof v.sound === 'boolean' ? v.sound : d.sound,
@@ -90,11 +90,9 @@ export function loadCustom(): string[] {
 }
 export const saveCustom = (c: string[]) => write(KEYS.custom, c);
 
-export const loadAgeOk = (): 'drinks' | 'sober' | null => {
-  const v = read(KEYS.age);
-  return v === 'drinks' || v === 'sober' ? v : null;
-};
-export const saveAgeOk = (v: 'drinks' | 'sober') => write(KEYS.age, v);
+/** Only an 18+ confirmation counts (older "sober" answers ask again). */
+export const loadAgeOk = (): 'drinks' | null => (read(KEYS.age) === 'drinks' ? 'drinks' : null);
+export const saveAgeOk = (v: 'drinks') => write(KEYS.age, v);
 
 export const loadOnlineName = () => cleanName(read(KEYS.name));
 export const saveOnlineName = (n: string) => write(KEYS.name, cleanName(n));

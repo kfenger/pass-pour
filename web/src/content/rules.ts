@@ -436,21 +436,6 @@ const CLASSICS_EN: ClassicGame[] = [
     drinks: ['Drink through your whole verse.'],
   },
   {
-    id: 'buzz', emoji: '🐝', name: 'Buzz', players: 'A circle', needs: 'Nothing',
-    steps: [['🔢', 'Count upwards around the circle: 1, 2, 3 …'], ['🐝', 'Say "Buzz" instead of any number with a 7 or that is in the 7 times table.'], ['🔁', 'Start again from 1 after a mistake.']],
-    drinks: ['Wrong number or too slow = 2 sips.'],
-  },
-  {
-    id: 'twentyone', emoji: '2️⃣1️⃣', name: '21', players: 'A circle', needs: 'Nothing',
-    steps: [['🔢', 'Count to 21 around the circle. Each person says 1, 2 or 3 numbers.'], ['✍️', 'Whoever says 21 makes a new rule, e.g. "say quack instead of 7".'], ['🔁', 'Start again. The rules pile up!']],
-    drinks: ['Break a rule or say a wrong number = 2 sips.'],
-  },
-  {
-    id: 'coin', emoji: '🪙', name: 'Cardboard Coin', players: '3+', needs: 'A big piece of cardboard, a coin and a pen',
-    steps: [['🪙', 'Take turns flicking a coin onto the cardboard.'], ['✍️', 'Lands on an empty space? Draw a circle there and write a task or a number of sips.'], ['🎯', 'Lands in a circle? Do what it says.']],
-    drinks: ['Miss the cardboard = max sips (agree on max 4–5).'],
-  },
-  {
     id: 'icing', emoji: '🧊', name: 'Icing', players: 'Everyone, all night', needs: 'A bottle of Smirnoff Ice (or similar)',
     steps: [['🙈', 'Hide a bottle where a friend will find it.'], ['🤥', 'Trick them into finding it.']],
     drinks: ['Find the bottle? Drink it — on one knee.'],
@@ -487,21 +472,6 @@ const CLASSICS_NO: ClassicGame[] = [
     id: 'rattlin', emoji: '🎻', name: 'Rattlin’ Bog', players: 'En ring', needs: 'Den irske folkesangen «Rattlin’ Bog»',
     steps: [['🎵', 'Spill sangen. Én person drikker under hvert vers.'], ['👏', 'De andre synger med og klapper.'], ['➡️', 'Nytt vers, ny person. Versene blir lengre!']],
     drinks: ['Drikk gjennom hele verset ditt.'],
-  },
-  {
-    id: 'buzz', emoji: '🐝', name: 'Buzz', players: 'En ring', needs: 'Ingenting',
-    steps: [['🔢', 'Tell oppover rundt ringen: 1, 2, 3 …'], ['🐝', 'Si «Buzz» i stedet for tall med 7 i eller som er i 7-gangen.'], ['🔁', 'Start på 1 igjen etter en feil.']],
-    drinks: ['Feil tall eller for treg = 2 slurker.'],
-  },
-  {
-    id: 'twentyone', emoji: '2️⃣1️⃣', name: '21', players: 'En ring', needs: 'Ingenting',
-    steps: [['🔢', 'Tell til 21 rundt ringen. Hver sier 1, 2 eller 3 tall.'], ['✍️', 'Den som sier 21, lager en ny regel, f.eks. «si kvakk i stedet for 7».'], ['🔁', 'Start på nytt. Reglene hoper seg opp!']],
-    drinks: ['Bryter du en regel eller sier feil tall = 2 slurker.'],
-  },
-  {
-    id: 'coin', emoji: '🪙', name: 'Cardboard Coin', players: '3+', needs: 'En stor papp-plate, en mynt og en penn',
-    steps: [['🪙', 'Ta tur til å flippe en mynt opp på pappen.'], ['✍️', 'Lander den på et tomt felt? Tegn en sirkel og skriv en oppgave eller antall slurker.'], ['🎯', 'Lander den i en sirkel? Gjør det som står.']],
-    drinks: ['Bommer du på pappen = maks slurker (avtal maks 4–5).'],
   },
   {
     id: 'icing', emoji: '🧊', name: 'Icing', players: 'Alle, hele kvelden', needs: 'En flaske Smirnoff Ice (eller lignende)',

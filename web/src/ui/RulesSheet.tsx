@@ -3,6 +3,7 @@ import { RULES, type GameRules } from '../content/rules';
 import { modeMeta } from '../game/modes';
 import type { ModeId } from '../game/types';
 import { Sheet } from './kit';
+import { RulesDemo } from './RulesDemo';
 
 /** Clean, illustrated rules for one game. */
 export function RulesBody({ rules, color }: { rules: GameRules; color: string }) {
@@ -72,6 +73,7 @@ export function RulesSheet({ mode, onClose }: { mode: ModeId; onClose: () => voi
           <div className="rules-hero-blurb">{t.modes[mode].blurb}</div>
         </div>
       </div>
+      <RulesDemo mode={mode} />
       <RulesBody rules={RULES[settings.lang][mode]} color={meta.color} />
     </Sheet>
   );

@@ -25,15 +25,6 @@ export function AgeGate() {
         <button className="btn btn-primary" onClick={() => setAgeOk('drinks')}>
           🍻 {t.age.confirm}
         </button>
-        <button
-          className="btn btn-secondary"
-          onClick={() => {
-            setSettings({ drink: 'points', level: 1 });
-            setAgeOk('sober');
-          }}
-        >
-          🥤 {t.age.sober}
-        </button>
       </div>
       <div className="row" style={{ marginTop: 8 }}>
         {LANGS.map((l) => (
@@ -115,7 +106,7 @@ export function Summary() {
 /* ------------------------------ Settings ------------------------------ */
 
 export function SettingsScreen() {
-  const { t, settings, setSettings, confirm, ageOk, setAgeOk } = useApp();
+  const { t, settings, setSettings, confirm } = useApp();
   return (
     <main className="screen">
       <NavBar />
@@ -134,21 +125,6 @@ export function SettingsScreen() {
 
       <h2 className="section-title">{t.common.settings}</h2>
       <div className="group">
-        <Cell icon="🥤" iconBg="#30D158" title={t.settings.alcoholFree} sub={t.settings.alcoholFreeSub}>
-          <Switch
-            label={t.settings.alcoholFree}
-            checked={settings.drink === 'points'}
-            onChange={async (on) => {
-              if (on) return setSettings({ drink: 'points' });
-              // switching drinking back on needs the 18+ confirmation
-              if (ageOk !== 'drinks') {
-                if (!(await confirm({ title: '🍻 18+', body: t.age.body, ok: t.age.confirm }))) return;
-                setAgeOk('drinks');
-              }
-              setSettings({ drink: 'sips' });
-            }}
-          />
-        </Cell>
         <Cell icon="🔊" iconBg="#FF375F" title={t.settings.sound}>
           <Switch label={t.settings.sound} checked={settings.sound} onChange={(sound) => setSettings({ sound })} />
         </Cell>

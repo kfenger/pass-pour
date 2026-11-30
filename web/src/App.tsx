@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from './app-context';
-import { Home } from './screens/Home';
+import { Home, StartScreen } from './screens/Home';
 import { Players } from './screens/Players';
 import { Setup } from './screens/Setup';
 import { CardGame } from './screens/CardGame';
@@ -34,6 +34,9 @@ export function App() {
   if (!ageOk) return <div className="app"><AgeGate /></div>;
   let screen;
   switch (route.name) {
+    case 'start':
+      screen = <StartScreen />;
+      break;
     case 'home':
       screen = <Home />;
       break;

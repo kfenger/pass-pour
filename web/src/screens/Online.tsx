@@ -10,6 +10,8 @@ import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
 import { onlineAvailable } from '../online/transport';
 import { CardView } from '../ui/CardView';
 import { TableView } from './TableGames';
+import { RulesSheet } from '../ui/RulesSheet';
+import type { ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
 import { Close, Copy, Share, Trophy } from '../ui/icons';
@@ -353,6 +355,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const { t, ageOk, settings } = useApp();
   const st = snap.state!;
   const host = snap.isHost;
+  const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const adult = ageOk === 'drinks';
   const onlineModes = MODES.filter((m) => m.online);
 
@@ -366,6 +369,9 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <div className="code-display">{room.code}</div>
           <div style={{ fontSize: 40 }} aria-hidden="true">{modeMeta(st.mode).emoji}</div>
           <b>{t.modes[st.mode].name}</b>
+          <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => setRulesFor(st.mode)}>
+            ⓘ {t.rules.title}
+          </button>
           <p className="footnote" style={{ margin: 0 }}>{t.online.waiting}</p>
         </div>
       )}
@@ -412,16 +418,20 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <h2 className="section-title">{t.online.chooseGame}</h2>
           <div className="mode-grid">
             {onlineModes.map((m) => (
-              <button
-                key={m.id}
-                className="mode-tile"
-                style={{ ['--tile' as string]: m.color, minHeight: 96, outline: st.mode === m.id ? '3px solid var(--text)' : 'none', outlineOffset: 2 }}
-                aria-pressed={st.mode === m.id}
-                onClick={() => room.setOptions({ mode: m.id })}
-              >
-                <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true">{m.emoji}</span>
-                <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
-              </button>
+              <div key={m.id} className="tile-wrap">
+                <button
+                  className="mode-tile"
+                  style={{ ['--tile' as string]: m.color, minHeight: 96, outline: st.mode === m.id ? '3px solid var(--text)' : 'none', outlineOffset: 2 }}
+                  aria-pressed={st.mode === m.id}
+                  onClick={() => room.setOptions({ mode: m.id })}
+                >
+                  <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true">{m.emoji}</span>
+                  <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
+                </button>
+                <button className="tile-info" onClick={() => setRulesFor(m.id)} aria-label={t.rules.open(t.modes[m.id].name)}>
+                  i
+                </button>
+              </div>
             ))}
           </div>
           <h2 className="section-title">{t.setup.intensity}</h2>
@@ -447,6 +457,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           </button>
         </>
       )}
+      {rulesFor && <RulesSheet mode={rulesFor} onClose={() => setRulesFor(null)} />}
     </main>
   );
 }
@@ -456,6 +467,8 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
   const st = snap.state!;
   const host = snap.isHost;
   const [board, setBoard] = useState(false);
+  const [rules, setRules] = useState(false);
+  const [override, setOverride] = useState(false);
   const card = st.card;
   const myVote = st.votes[snap.myId];
   const voters = Object.keys(st.votes).length;
@@ -513,6 +526,9 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
             {t.modes[st.mode].name} · {room.code}
           </span>
         </div>
+        <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[st.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
+          i
+        </button>
         <button className="icon-btn" onClick={() => setBoard(true)} aria-label={t.game.scoreboard}>
           <Trophy />
         </button>
@@ -529,11 +545,16 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
       )}
       {st.mini ? (
         <>
-          <TableView pub={st.mini} players={st.players} me={snap.myId} isHost={host} online act={(x) => room.act(x)} />
+          <TableView pub={st.mini} players={st.players} me={snap.myId} isHost={host} online override={host && override} act={(x) => room.act(x, host && override)} />
           {host && (
-            <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center', marginTop: 8 }} onClick={() => room.backToLobby()}>
-              {t.online.endToLobby}
-            </button>
+            <div className="row" style={{ justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button className="override-chip" aria-pressed={override} onClick={() => setOverride(!override)}>
+                🛠 {override ? t.online.overrideOn : t.online.override}
+              </button>
+              <button className="override-chip" onClick={() => room.backToLobby()}>
+                {t.online.endToLobby}
+              </button>
+            </div>
           )}
         </>
       ) : (
@@ -589,6 +610,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
       )}
         </>
       )}
+      {rules && <RulesSheet mode={st.mode} onClose={() => setRules(false)} />}
       {board && (
         <Sheet title={t.game.scoreboard} onClose={() => setBoard(false)}>
           <div className="group">

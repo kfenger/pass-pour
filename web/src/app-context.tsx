@@ -8,6 +8,7 @@ import type { RoomSession } from './online/room';
 import { ROOM_CODE_RE } from './game/random';
 
 export type Route =
+  | { name: 'start' }
   | { name: 'home' }
   | { name: 'players'; then?: ModeId }
   | { name: 'setup'; mode: ModeId }
@@ -47,8 +48,8 @@ interface AppValue {
   drawCtx: () => DrawCtx;
   room: RoomSession | null;
   setRoom: (r: RoomSession | null) => void;
-  ageOk: 'drinks' | 'sober' | null;
-  setAgeOk: (v: 'drinks' | 'sober') => void;
+  ageOk: 'drinks' | null;
+  setAgeOk: (v: 'drinks') => void;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -66,9 +67,9 @@ function initialRoutes(): Route[] {
   if (m) {
     const code = m[1].toUpperCase();
     history.replaceState({ d: 0 }, '', location.pathname + location.search);
-    if (ROOM_CODE_RE.test(code)) return [{ name: 'home' }, { name: 'online', tab: 'join', code, pin: m[2] }];
+    if (ROOM_CODE_RE.test(code)) return [{ name: 'start' }, { name: 'home' }, { name: 'online', tab: 'join', code, pin: m[2] }];
   }
-  return [{ name: 'home' }];
+  return [{ name: 'start' }];
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -105,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSessionState(s);
     store.saveSession(s);
   }, []);
-  const setAgeOk = useCallback((v: 'drinks' | 'sober') => {
+  const setAgeOk = useCallback((v: 'drinks') => {
     setAgeOkState(v);
     store.saveAgeOk(v);
   }, []);
@@ -170,8 +171,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const back = useCallback(() => {
     if (stackRef.current.length > 1) history.back();
   }, []);
+  /** Back to the game list (the screen after the mode picker). */
   const goHome = useCallback(() => {
-    const n = stackRef.current.length - 1;
+    const home = stackRef.current.findIndex((r) => r.name === 'home');
+    const n = stackRef.current.length - 1 - Math.max(0, home);
     if (n > 0) history.go(-n);
   }, []);
 

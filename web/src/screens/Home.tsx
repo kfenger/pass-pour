@@ -25,7 +25,7 @@ const isStandalone = () =>
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function Home() {
-  const { t, push, players, session, custom, room } = useApp();
+  const { t, push, players, session, custom, room, back } = useApp();
   const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
@@ -41,6 +41,9 @@ export function Home() {
   return (
     <main className="screen">
       <div className="row" style={{ justifyContent: 'flex-end', minHeight: 44 }}>
+        <button className="nav-btn" style={{ marginRight: 'auto', marginLeft: -8 }} onClick={back}>
+          ‹ {t.start.modes}
+        </button>
         <button className="chip-btn" onClick={() => push({ name: 'players' })}>
           <Users width={18} height={18} />
           {t.home.playersChip(players.length)}
@@ -87,12 +90,22 @@ export function Home() {
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
             <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create' })}>
-              <span className="ico" aria-hidden="true">📡</span>
+              <span className="room-ico create" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
+                  <path d="M12 10v7M8.5 13.5h7" />
+                </svg>
+              </span>
               <b>{t.home.createRoom}</b>
               <span>{t.home.onlineSub}</span>
             </button>
             <button className="choice-card" onClick={() => push({ name: 'online', tab: 'join' })}>
-              <span className="ico" aria-hidden="true">📲</span>
+              <span className="room-ico join" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" />
+                  <path d="M3 12h11M10 8l4 4-4 4" />
+                </svg>
+              </span>
               <b>{t.home.joinRoom}</b>
               <span>{t.online.codeHint}</span>
             </button>
@@ -192,6 +205,55 @@ export function Home() {
           )}
         </Sheet>
       )}
+    </main>
+  );
+}
+
+/* ------------------------------ Start: choose a mode ------------------------------ */
+
+const APP_MODES = [
+  { id: 'party', emoji: '🎉', color: '#FF7A45', active: true },
+  { id: 'casino', emoji: '🎰', color: '#5E5CE6', active: false },
+] as const;
+
+export function StartScreen() {
+  const { t, push } = useApp();
+  return (
+    <main className="screen start">
+      <div className="row" style={{ justifyContent: 'flex-end', minHeight: 44 }}>
+        <button className="icon-btn" onClick={() => push({ name: 'settings' })} aria-label={t.common.settings}>
+          <Gear />
+        </button>
+      </div>
+      <div className="start-hero">
+        <img className="start-logo" src="./icons/icon-192.png" alt="" width={112} height={112} />
+        <h1 className="brand" style={{ fontSize: 36 }}>{t.appName}</h1>
+        <div className="brand-sub">{t.start.title}</div>
+      </div>
+      <div className="stack" style={{ gap: 14 }}>
+        {APP_MODES.map((m, i) => (
+          <button
+            key={m.id}
+            className={`app-mode deal-in${m.active ? '' : ' soon'}`}
+            style={{ ['--tile' as string]: m.color, ['--i' as string]: i * 2 }}
+            disabled={!m.active}
+            onClick={() => {
+              sfx.success();
+              push({ name: 'home' });
+            }}
+          >
+            <span className="app-mode-emoji" aria-hidden="true">{m.emoji}</span>
+            <span style={{ flex: 1 }}>
+              <span className="app-mode-name">{t.start[m.id].name}</span>
+              <span className="app-mode-sub">{t.start[m.id].sub}</span>
+            </span>
+            {m.active ? <span className="app-mode-go" aria-hidden="true">›</span> : <span className="badge-soon">{t.start.soon}</span>}
+          </button>
+        ))}
+        <p className="footnote" style={{ textAlign: 'center' }}>{t.start.more}</p>
+      </div>
+      <div className="spacer" />
+      <p className="footnote" style={{ textAlign: 'center', marginTop: 24 }}>{t.settings.responsible}</p>
     </main>
   );
 }

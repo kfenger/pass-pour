@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { addScore, isRed, type PlayingCard } from '../game/engine';
 import {
-  HORSE_FINISH, HOST, SUIT_LIST, applyMini, initMini, turnPlayer,
+  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, initMini, ringLeft, turnPlayer,
   type Drink, type MiniAction, type MiniKind, type MiniPub, type MiniState,
 } from '../game/minigames';
 import { PACKS } from '../i18n';
@@ -19,6 +19,8 @@ export interface TableProps {
   me: string | null;
   isHost: boolean;
   online: boolean;
+  /** host is acting for a player who left their phone */
+  override?: boolean;
   act: (a: MiniAction) => void;
 }
 
@@ -36,8 +38,9 @@ export function drinkItems(drinks: Drink[], players: Player[]): DrinkItem[] {
   return [...map.values()];
 }
 
+/** Strict turns: online only the player whose turn it is may act (the host too), unless the host overrides. */
 function useCanAct(props: TableProps) {
-  return (p: Player | null) => !props.online || props.isHost || (!!p && p.id === props.me);
+  return (p: Player | null) => !props.online || !!props.override || (!!p && p.id === props.me);
 }
 
 /* ---------------- shared bits ---------------- */
@@ -155,24 +158,92 @@ export function BusView(props: TableProps) {
   const canAct = useCanAct(props);
   const rider = turnPlayer(pub, props.players);
   const mine = canAct(rider);
+  const meIsRider = !props.online || rider?.id === props.me;
   const flipped = pub.up.flat().filter(Boolean).length;
+  const name = (id: string) => props.players.find((p) => p.id === id)?.name ?? '';
 
   useEffect(() => {
+    if (pub.phase !== 'ride') return;
     if (pub.status === 'bust') sfx.fail();
     else if (pub.status === 'off') sfx.success();
     else if (flipped) sfx.card();
-  }, [pub.status, flipped]);
+  }, [pub.status, flipped, pub.phase]);
+  const picked = Object.keys(pub.picks).length;
+  useEffect(() => {
+    if (picked) sfx.card();
+  }, [picked]);
 
+  /* ---- who takes the bus: everyone draws, lowest card rides ---- */
+  if (pub.phase === 'pick') {
+    const tie = pub.contenders.length < props.players.length && pub.pickRound > 1;
+    const iCanPick = props.online && props.me && pub.contenders.includes(props.me) && !pub.picks[props.me];
+    return (
+      <>
+        <div className="card-area" style={{ flexDirection: 'column', gap: 14, justifyContent: 'flex-start' }}>
+          <div className="round-head">
+            <div className="round-title">🚌 {t.bus.whoRides}</div>
+            <div className="round-sub">{tie ? t.bus.tie(pub.contenders.map(name).join(' & ')) : t.bus.pickHint}</div>
+          </div>
+          <div className="pick-cards">
+            {props.players.map((p, i) => {
+              const c = pub.picks[p.id];
+              const inDraw = pub.contenders.includes(p.id);
+              const can = inDraw && !c && (props.online ? props.override || p.id === props.me : true);
+              return (
+                <button
+                  key={`${p.id}-${pub.pickRound}`}
+                  className={`pick-card deal-in${!inDraw ? ' out' : ''}`}
+                  style={{ ['--i' as string]: i }}
+                  disabled={!can}
+                  onClick={() => props.act(props.online && !props.override ? { a: 'pick' } : { a: 'pick', id: p.id })}
+                >
+                  <span className={`mini-card ${c ? 'up flip-in' : ''}${c && isRed(c) ? ' red' : ''}`}>
+                    {c ? (
+                      <span>
+                        {c.rank}
+                        <br />
+                        {c.suit}
+                      </span>
+                    ) : (
+                      '🍻'
+                    )}
+                  </span>
+                  <span className="pick-name">{p.id === props.me ? t.common.you : p.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="footnote" style={{ textAlign: 'center' }}>{t.bus.lowestRides}</p>
+        </div>
+        <div className="game-bottom">
+          {props.online ? (
+            <button className="btn btn-primary" onClick={() => props.act({ a: 'pick' })} disabled={!iCanPick}>
+              🃏 {iCanPick ? t.bus.drawYours : t.bus.waitDraw}
+            </button>
+          ) : (
+            <p className="hint" style={{ flex: 1 }}>{t.bus.tapEach}</p>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  const riderCard = rider ? pub.picks[rider.id] : undefined;
   return (
     <>
       {pub.status === 'off' && (
         <>
-          <Confetti />
+          {meIsRider && <Confetti />}
           <div className="drive-off" aria-hidden="true">🚌💨</div>
         </>
       )}
-      <div className="card-area" style={{ flexDirection: 'column', gap: 12 }}>
-        {props.online && rider ? <TurnBanner mine={rider.id === props.me} name={rider.name} /> : rider && <div className="chip-btn">🚌 {t.bus.rider(rider.name)}</div>}
+      <div className="card-area" style={{ flexDirection: 'column', gap: 10 }}>
+        {props.online && rider ? <TurnBanner mine={rider.id === props.me} name={rider.name} /> : null}
+        {rider && (
+          <div className="round-sub" style={{ textAlign: 'center' }}>
+            🚌 {t.bus.chosen(rider.name, riderCard ? `${riderCard.rank}${riderCard.suit}` : '')}
+          </div>
+        )}
         <div className={`pyramid${pub.status === 'bust' ? ' shake' : ''}`} key={`p${pub.deals}`}>
           {pub.up.map((row, r) => (
             <div key={r} className={`pyr-row${r === pub.row && pub.status === 'play' && mine ? ' active' : ''}`}>
@@ -205,27 +276,35 @@ export function BusView(props: TableProps) {
           ))}
         </div>
         <p className="event-line" aria-live="polite">
-          {pub.status === 'bust' && <span className="result-big bad">{t.bus.face(t.penalty(settings.drink, (pub.bust?.[0] ?? 0) + 1))}</span>}
+          {pub.status === 'bust' &&
+            (meIsRider ? (
+              <span className="result-big bad">{t.bus.face(t.penalty(settings.drink, (pub.bust?.[0] ?? 0) + 1))}</span>
+            ) : (
+              <span className="small-note">{t.bus.otherBust(rider?.name ?? '', t.penalty(settings.drink, (pub.bust?.[0] ?? 0) + 1))}</span>
+            ))}
           {pub.status === 'off' && <span className="result-big good">{t.bus.off(rider?.name ?? t.common.you)}</span>}
           {pub.status === 'play' && (pub.row > 0 ? `${t.bus.safe} · ${t.bus.row(pub.row + 1)}` : `${t.bus.tap} · ${t.bus.row(1)}`)}
         </p>
       </div>
       <div className="game-bottom">
-        {pub.status === 'bust' ? (
+        {pub.status === 'bust' && (
           <button className="btn btn-primary" onClick={() => props.act({ a: 'retry' })} disabled={!mine}>
-            🔁 {t.bus.retry}
-          </button>
-        ) : (
-          <button className={`btn ${pub.status === 'off' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => props.act({ a: 'nextRider' })} disabled={!mine}>
-            🚌 {t.bus.next}
+            🔁 {mine ? t.bus.retry : t.fx.waitingFor(rider?.name ?? '')}
           </button>
         )}
+        {pub.status === 'off' && (
+          <button className="btn btn-primary" onClick={() => props.act({ a: 'newRound' })} disabled={!mine}>
+            🃏 {t.bus.newRound}
+          </button>
+        )}
+        {pub.status === 'play' && <p className="hint" style={{ flex: 1 }}>{mine ? t.bus.tap : t.fx.waitingFor(rider?.name ?? '')}</p>}
       </div>
     </>
   );
 }
 
 /* ---------------- Horse Race ---------------- */
+
 
 export function HorseView(props: TableProps) {
   const { t, settings } = useApp();
@@ -332,61 +411,110 @@ export function HorseView(props: TableProps) {
 
 /* ---------------- Higher or Lower ---------------- */
 
+function MiniCard({ c, i, latest }: { c: PlayingCard; i: number; latest?: boolean }) {
+  return (
+    <span className={`mini-card up${isRed(c) ? ' red' : ''}${latest ? ' flip-in latest' : ''}`} style={{ ['--i' as string]: i }}>
+      <span>
+        {c.rank}
+        <br />
+        {c.suit}
+      </span>
+    </span>
+  );
+}
+
 export function HlView(props: TableProps) {
   const { t, settings } = useApp();
   const pub = props.pub as Extract<MiniPub, { kind: 'hl' }>;
   const canAct = useCanAct(props);
   const turn = turnPlayer(pub, props.players);
   const mine = canAct(turn);
-  const nextP = props.players.length > 1 && turn ? props.players[(props.players.indexOf(turn) + 1) % props.players.length] : null;
-  const result = useDelayed(pub.result, pub.flips, 380);
+  const lastPlayer = props.players.find((p) => p.id === pub.last);
+  const iAmLast = !props.online || pub.last === props.me;
+  const result = useDelayed(pub.result, pub.flips + (pub.over ? 1000 : 0), 380);
+  const stripRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    stripRef.current?.scrollTo({ left: stripRef.current.scrollWidth, behavior: 'smooth' });
+  }, [pub.round.length]);
   useEffect(() => {
     if (!pub.flips) return;
     sfx.card();
-    const id = setTimeout(() => (pub.result === 'correct' ? sfx.success() : sfx.fail()), 380);
+    const id = setTimeout(() => (pub.result === 'correct' ? sfx.success() : pub.result === 'passed' ? sfx.tap() : sfx.fail()), 380);
     return () => clearTimeout(id);
   }, [pub.flips]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const roundLabel = pub.over ? t.hl.roundOf(lastPlayer?.name ?? '') : t.hl.roundOf(turn?.name ?? '');
+
   return (
     <>
-      <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center' }}>
-        {props.online && turn ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
-        <div className="row" style={{ justifyContent: 'center', gap: 14 }}>
-          {pub.prev && (
-            <div style={{ transform: 'scale(0.55)', margin: '0 -40px', opacity: 0.6 }}>
-              <BigCard card={pub.prev} animKey={`p${pub.flips}`} />
-            </div>
-          )}
-          <BigCard card={pub.card} animKey={pub.flips} className={result === 'wrong' ? 'shake glow-bad' : result === 'correct' ? 'glow-good' : ''} />
+      <div className="card-area" style={{ flexDirection: 'column', gap: 12, textAlign: 'center' }}>
+        {props.online && turn && <TurnBanner mine={turn.id === props.me} name={turn.name} />}
+        {!props.online && turn && !pub.over && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
+
+        <BigCard card={pub.card} animKey={pub.flips} className={result === 'wrong' ? 'shake glow-bad' : result === 'correct' ? 'glow-good' : ''} />
+
+        <div className="round-strip-wrap">
+          <div className="round-label">
+            {roundLabel} · {t.hl.cards(pub.round.length)} · {t.game.streak(pub.streak)}
+          </div>
+          <div className="round-strip" ref={stripRef}>
+            {pub.round.map((c, i) => (
+              <MiniCard key={`${pub.flips}-${i}`} c={c} i={i} latest={i === pub.round.length - 1} />
+            ))}
+          </div>
         </div>
-        <div style={{ fontWeight: 700 }}>{t.game.streak(pub.streak)}</div>
-        <div style={{ minHeight: 34 }} aria-live="polite">
+
+        <div style={{ minHeight: 30 }} aria-live="polite">
           {result === 'correct' && <span className="result-big good">✓ {t.game.correct}</span>}
-          {result === 'wrong' && <span className="result-big bad">{t.game.wrong(t.penalty(settings.drink, pub.pen))}</span>}
-          {result === 'same' && <span className="result-big bad">{t.game.same}</span>}
+          {result === 'same' && (iAmLast ? <span className="result-big bad">{t.game.same}</span> : <span className="small-note">{t.game.same}</span>)}
+          {result === 'wrong' &&
+            (iAmLast ? (
+              <span className="result-big bad">{t.game.wrong(t.penalty(settings.drink, pub.pen))}</span>
+            ) : (
+              <span className="small-note">{t.hl.otherWrong(lastPlayer?.name ?? '', t.penalty(settings.drink, pub.pen))}</span>
+            ))}
+          {result === 'passed' && <span className="small-note">{t.hl.passed(lastPlayer?.name ?? '')}</span>}
         </div>
       </div>
-      <div className="stack" style={{ gap: 10 }}>
-        <div className="game-bottom">
-          <button className="btn btn-secondary" onClick={() => props.act({ a: 'guess', dir: 'down' })} disabled={!mine}>
-            ⬇️ {t.game.lower}
-          </button>
-          <button className="btn btn-primary" onClick={() => props.act({ a: 'guess', dir: 'up' })} disabled={!mine}>
-            ⬆️ {t.game.higher}
+
+      {pub.over ? (
+        <div className="round-over">
+          <div className="round-over-title">🏁 {t.hl.roundOver}</div>
+          <div className="round-over-next">{t.hl.next(turn?.name ?? '')}</div>
+          <button className="btn btn-primary" onClick={() => props.act({ a: 'newRound' })} disabled={!mine}>
+            {!mine ? t.fx.waitingFor(turn?.name ?? '') : props.online ? `🃏 ${t.hl.startRound}` : `🃏 ${t.game.yourTurn(turn?.name ?? '')}`}
           </button>
         </div>
-        {nextP && mine && (
-          <button className="btn btn-tinted" onClick={() => props.act({ a: 'pass' })}>
-            {t.game.passOn(nextP.name)} →
-          </button>
-        )}
-      </div>
+      ) : (
+        <div className="stack" style={{ gap: 10 }}>
+          <div className="game-bottom">
+            <button className="btn btn-secondary" onClick={() => props.act({ a: 'guess', dir: 'down' })} disabled={!mine}>
+              ⬇️ {t.game.lower}
+            </button>
+            <button className="btn btn-primary" onClick={() => props.act({ a: 'guess', dir: 'up' })} disabled={!mine}>
+              ⬆️ {t.game.higher}
+            </button>
+          </div>
+          {props.players.length > 1 && (
+            <button className="btn btn-tinted" onClick={() => props.act({ a: 'pass' })} disabled={!mine || pub.round.length < 2}>
+              ✋ {t.hl.stop}
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }
 
 /* ---------------- Ring of Fire ---------------- */
+
+/** Ring slot positions in % of the ring box. */
+const SLOTS = Array.from({ length: RING_SIZE }, (_, i) => {
+  const a = (i / RING_SIZE) * Math.PI * 2 - Math.PI / 2;
+  // cards point outwards like a real ring of cards around a glass
+  return { left: 50 + 44 * Math.cos(a), top: 50 + 44 * Math.sin(a), rot: (i / RING_SIZE) * 360 };
+});
 
 export function KingsView(props: TableProps) {
   const { t, settings } = useApp();
@@ -394,63 +522,98 @@ export function KingsView(props: TableProps) {
   const canAct = useCanAct(props);
   const [pickBreaker, setPickBreaker] = useState(false);
   const turn = turnPlayer(pub, props.players);
-  const drawer = pub.count > 0 && props.players.length ? props.players[(pub.turn - 1 + props.players.length) % props.players.length] : null;
+  const mine = canAct(turn);
+  const drawer = props.players.find((p) => p.id === pub.drawer);
   const rules = PACKS[settings.lang].kings;
-  const rule = pub.drawn ? rules[pub.drawn.rank] : null;
-  const over = pub.left === 0 || pub.kings >= 4;
+  const top = pub.pile[pub.pile.length - 1];
+  const rule = top ? rules[top.c.rank] : null;
+  const left = ringLeft(pub);
+  const over = left === 0 || pub.kings >= 4;
   const breaker = props.players.find((p) => p.id === pub.breaker);
+  const meBroke = !props.online || pub.breaker === props.me;
+  const meDrew = !props.online || pub.drawer === props.me;
 
   useEffect(() => {
     if (!pub.count) return;
     if (pub.event === 'king4') sfx.boom();
-    else if (pub.drawn?.rank === 'K') sfx.success();
+    else if (top?.c.rank === 'K') sfx.success();
     else sfx.card();
   }, [pub.count]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (pub.event === 'ring') sfx.boom();
   }, [pub.event, pub.breaker]);
 
-  const slots = useMemo(() => Array.from({ length: 52 }, (_, i) => {
-    const a = (i / 52) * Math.PI * 2 - Math.PI / 2;
-    return { left: 50 + 45 * Math.cos(a), top: 50 + 45 * Math.sin(a), rot: (i / 52) * 360 + 90 };
-  }), []);
+  const drawRandom = () => {
+    const free = pub.ring.split('').flatMap((c, i) => (c === '1' ? [i] : []));
+    if (free.length) props.act({ a: 'draw', slot: free[Math.floor(Math.random() * free.length)] });
+  };
 
   return (
     <>
-      {pub.event === 'king4' && <Confetti />}
+      {pub.event === 'king4' && meDrew && <Confetti />}
       <p className="footnote" style={{ textAlign: 'center', margin: '0 0 4px' }}>
-        {t.game.kingsLeft(pub.left)} · 👑 {pub.kings}/4
+        {t.game.kingsLeft(left)} · 👑 {pub.kings}/4
       </p>
       <div className="card-area" style={{ flexDirection: 'column', gap: 10, textAlign: 'center' }}>
         {props.online && turn && !over ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && !over && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
-        <div className={`ring${pub.event === 'ring' ? ' ring-broken' : ''}`} key={pub.round}>
-          {slots.map((s, i) => (
-            <span
+        <div className={`ring${pub.event === 'ring' ? ' ring-broken' : ''}${mine && !over ? ' can-draw' : ''}`} key={pub.round}>
+          {SLOTS.map((s, i) => (
+            <button
               key={i}
-              className={`ring-card deal-in${i >= pub.left ? ' gone' : ''}`}
-              style={{ left: `${s.left}%`, top: `${s.top}%`, transform: `translate(-50%, -50%) rotate(${s.rot}deg)`, ['--i' as string]: i * 0.4 }}
+              className={`ring-card deal-in${pub.ring[i] === '0' ? ' gone' : ''}`}
+              style={{ left: `${s.left}%`, top: `${s.top}%`, ['--rot' as string]: `${s.rot}deg`, ['--i' as string]: i * 0.35 }}
+              disabled={!mine || over || pub.ring[i] === '0'}
+              onClick={() => props.act({ a: 'draw', slot: i })}
+              aria-label={t.game.draw}
             />
           ))}
           <div className="ring-center">
-            {pub.drawn ? (
-              <BigCard card={pub.drawn} animKey={pub.count} />
-            ) : (
-              <div>
-                <div className="cup">🍺</div>
-                <div className="cup-fill">{t.kings.cup}</div>
-              </div>
-            )}
+            <div className="cup" aria-hidden="true">
+              🍺
+              <span className="cup-level" style={{ height: `${pub.kings * 25}%` }} />
+            </div>
+            {pub.pile.map((p, i) => {
+              const s = SLOTS[p.s];
+              const latest = i === pub.pile.length - 1;
+              return (
+                <div
+                  key={`${pub.round}-${p.s}`}
+                  className={`pile-card${latest ? ' fly-in' : ''}${isRed(p.c) ? ' red' : ''}`}
+                  style={{
+                    transform: `translate(-50%, -50%) translate(${p.x}px, ${p.y}px) rotate(${p.r}deg)`,
+                    ['--fx' as string]: `${((s.left - 50) / 56) * 100}%`,
+                    ['--fy' as string]: `${((s.top - 50) / 56) * 100}%`,
+                    ['--fr' as string]: `${s.rot}deg`,
+                    zIndex: i + 1,
+                  }}
+                  aria-label={`${p.c.rank}${p.c.suit}`}
+                >
+                  <span className="pc-corner">
+                    {p.c.rank}
+                    <br />
+                    {p.c.suit}
+                  </span>
+                  <span className="pc-suit">{p.c.suit}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
-        <div style={{ minHeight: 70 }} aria-live="polite">
+        <div style={{ minHeight: 68 }} aria-live="polite">
           {pub.event === 'ring' && breaker ? (
-            <div className="result-big bad">{t.kings.broken(breaker.name)}</div>
-          ) : rule ? (
+            meBroke ? <div className="result-big bad">{t.kings.broken(breaker.name)}</div> : <div className="small-note">{t.kings.broken(breaker.name)}</div>
+          ) : rule && top ? (
             <div key={pub.count} className="drink-row">
-              <div className="card-text" style={{ fontSize: 24 }}>{rule.title}{drawer ? ` · ${drawer.name}` : ''}</div>
-              <div style={{ color: 'var(--text-2)', fontSize: 16 }}>{pub.event === 'king4' ? t.game.kingsCup : rule.text}</div>
+              <div className="card-text" style={{ fontSize: 22 }}>
+                {top.c.rank}
+                {top.c.suit} · {rule.title}
+                {drawer ? ` · ${drawer.name}` : ''}
+              </div>
+              <div style={{ color: 'var(--text-2)', fontSize: 15 }}>{pub.event === 'king4' ? t.game.kingsCup : rule.text}</div>
             </div>
-          ) : null}
+          ) : (
+            <div className="small-note">{mine ? t.kings.tapRing : turn ? t.fx.waitingFor(turn.name) : ''}</div>
+          )}
         </div>
       </div>
       {pickBreaker && !props.online && (
@@ -472,12 +635,12 @@ export function KingsView(props: TableProps) {
           ⭕ {props.online ? t.kings.iBroke : t.kings.broke}
         </button>
         {over ? (
-          <button className="btn btn-primary" onClick={() => props.act({ a: 'newDeck' })} disabled={props.online && !props.isHost}>
+          <button className="btn btn-primary" onClick={() => props.act({ a: 'newDeck' })} disabled={!mine && !(props.online && props.isHost)}>
             🔄 {t.game.playAgain}
           </button>
         ) : (
-          <button className="btn btn-primary" onClick={() => props.act({ a: 'draw' })} disabled={!canAct(turn)}>
-            🃏 {t.game.draw}
+          <button className="btn btn-primary" onClick={drawRandom} disabled={!mine}>
+            🃏 {mine ? t.kings.drawAny : t.fx.waitingFor(turn?.name ?? '')}
           </button>
         )}
       </div>
@@ -517,7 +680,7 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
 
   const act = useCallback(
     (a: MiniAction) => {
-      const res = applyMini(ref.current, a, HOST, players);
+      const res = applyMini(ref.current, a, HOST, players, { host: true });
       if (!res) return;
       ref.current = res.st;
       setSt(res.st);

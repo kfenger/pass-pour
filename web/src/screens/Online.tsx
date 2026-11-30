@@ -68,50 +68,84 @@ export function OnlineStart() {
         label={t.online.title}
         value={mode}
         options={[
-          { value: 'join', label: t.home.joinRoom },
-          { value: 'create', label: t.home.createRoom },
+          { value: 'join', label: `📲 ${t.home.joinRoom}` },
+          { value: 'create', label: `📡 ${t.home.createRoom}` },
         ]}
         onChange={setMode}
+        large
       />
       <form
-        className="stack"
-        style={{ marginTop: 20 }}
+        className="join-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <label className="section-title" style={{ margin: '0 4px' }} htmlFor="on-name">
-          {t.online.yourName}
-        </label>
-        <input id="on-name" className="text-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} autoComplete="nickname" placeholder={t.players.placeholder} />
         {mode === 'join' && (
-          <>
-            <label className="section-title" style={{ margin: '8px 4px 0' }} htmlFor="on-code">
+          <div className="field">
+            <label className="field-label" htmlFor="on-code">
               {t.online.code}
             </label>
-            <input
-              id="on-code"
-              className="text-field code-field"
-              value={cleanCode}
-              onChange={(e) => setCode(e.target.value)}
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="ABC123"
-              aria-describedby="code-hint"
-            />
-            <p className="footnote" id="code-hint">
+            <CodeInput id="on-code" value={cleanCode} onChange={setCode} describedBy="code-hint" />
+            <p className="field-hint" id="code-hint">
               {t.online.codeHint}
             </p>
-          </>
+          </div>
         )}
-        <button className="btn btn-primary" type="submit" disabled={!canSubmit} style={{ marginTop: 12 }}>
+        <div className="field">
+          <label className="field-label" htmlFor="on-name">
+            {t.online.yourName}
+          </label>
+          <input
+            id="on-name"
+            className="big-field"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={MAX_NAME}
+            autoComplete="nickname"
+            autoCapitalize="words"
+            enterKeyHint="go"
+            placeholder={t.players.placeholder}
+          />
+        </div>
+        <button className="btn btn-primary btn-large" type="submit" disabled={!canSubmit}>
           {mode === 'create' ? t.online.create : t.online.join}
         </button>
       </form>
     </main>
+  );
+}
+
+/**
+ * Six big boxes for the room code. One real (transparent) input sits on top,
+ * so typing, pasting and the phone keyboard all work normally.
+ */
+function CodeInput({ id, value, onChange, describedBy }: { id: string; value: string; onChange: (v: string) => void; describedBy?: string }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className={`code-boxes${focused ? ' focused' : ''}`}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <span key={i} className={`code-box${value[i] ? ' filled' : ''}${focused && i === Math.min(value.length, 5) ? ' active' : ''}`} aria-hidden="true">
+          {value[i] ?? ''}
+        </span>
+      ))}
+      <input
+        id={id}
+        className="code-input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        maxLength={12}
+        inputMode="text"
+        autoCapitalize="characters"
+        autoComplete="one-time-code"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
+        aria-describedby={describedBy}
+      />
+    </div>
   );
 }
 

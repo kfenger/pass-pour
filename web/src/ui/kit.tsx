@@ -22,14 +22,16 @@ export function Segmented<T extends string | number>({
   options,
   onChange,
   label,
+  large,
 }: {
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;
   label: string;
+  large?: boolean;
 }) {
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className={`segmented${large ? ' large' : ''}`} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={String(o.value)} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}

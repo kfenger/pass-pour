@@ -1,0 +1,23 @@
+name: Keep Supabase awake
+
+# Free Supabase projects pause after ~7 days without traffic, which would
+# silently break online rooms. One tiny request a day keeps the project active.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          URL: ${{ vars.SUPABASE_URL || 'https://cuzoomohtgxskfzuimot.supabase.co' }}
+          KEY: ${{ vars.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1em9vbW9odGd4c2tmenVpbW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU5Nzk0NzgsImV4cCI6MjA4MTU1NTQ3OH0.ukblP_fy7uCj5k3gBaxLoPqGXIOnCR17mrRWcp3zTfs' }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            -X POST "$URL/rest/v1/rpc/pp_ping" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

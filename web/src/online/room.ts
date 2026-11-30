@@ -9,10 +9,13 @@ import { type Identity, type PublicJwk, createIdentity, fingerprint, isPublicJwk
 import { type Envelope, type Transport, createTransport } from './transport';
 
 export const MAX_ROOM_PLAYERS = 16;
-const HEARTBEAT_MS = 8000;
-const PLAYER_TIMEOUT_MS = 45000;
-const HOST_SLOW_MS = 25000;
-const HOST_GONE_MS = 90000;
+// Heartbeats are kept slow: every message is fanned out to all players and
+// counts towards the Supabase Realtime message quota. Real changes (new card,
+// votes, joins) are still sent immediately.
+const HEARTBEAT_MS = 15000;
+const PLAYER_TIMEOUT_MS = 50000;
+const HOST_SLOW_MS = 35000;
+const HOST_GONE_MS = 120000;
 const JOIN_TIMEOUT_MS = 9000;
 const MAX_SKEW_MS = 10 * 60 * 1000;
 
@@ -232,7 +235,15 @@ export class RoomSession {
       }, JOIN_TIMEOUT_MS);
       this.timers.push(setInterval(() => this.guestTick(), HEARTBEAT_MS));
     }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onWake);
   }
+
+  /** Phones suspend pages when locked: resync the moment we're visible again. */
+  private onWake = () => {
+    if (document.visibilityState !== 'visible' || this.closed || !this.identity) return;
+    if (this.isHost) this.broadcastState();
+    else void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk });
+  };
 
   /** Public key fingerprint of the host, for invite links. */
   async hostFingerprint(): Promise<string | null> {
@@ -362,6 +373,7 @@ export class RoomSession {
   private shutdown() {
     if (this.closed) return;
     this.closed = true;
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onWake);
     for (const t of this.timers) clearInterval(t);
     if (this.joinTimer) clearTimeout(this.joinTimer);
     if (this.broadcastTimer) clearTimeout(this.broadcastTimer);

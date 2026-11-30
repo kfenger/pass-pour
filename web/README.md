@@ -30,7 +30,7 @@ Spin the Bottle, and House Rules (your own cards).
   the browser's localStorage, and everything read back is validated.
 - **No database.** Online rooms use Supabase Realtime *broadcast* only, so
   there are no tables anyone could read, modify or delete (the old app's
-  tables allowed exactly that — see `supabase/lockdown.sql`).
+  tables allowed exactly that; they have been removed).
 - **Signed messages.** Each device creates an ECDSA P‑256 key pair (WebCrypto);
   every room message is signed. Guests pin the host's key (invite links/QR
   codes carry its fingerprint), so nobody in a room can impersonate the host
@@ -72,12 +72,25 @@ Settings → Pages. All paths are relative, so nothing else changes.
 
 ### Online rooms (Supabase)
 
-The workflow uses the Supabase project from the original app by default. To
-use another project, create a free Supabase project and set repository
-**variables** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Settings → Secrets and
-variables → Actions → Variables). No SQL or tables are needed — Realtime is
-on by default. Without these values the site still works fully in
-pass‑the‑phone mode; the online buttons are simply hidden.
+Online rooms use the existing Supabase project **Pass & Pour** (`cuzoomohtgxskfzuimot`, Paris).
+
+- **No game data is stored.** Rooms run on Realtime *broadcast*, so a room only
+  exists while its players are connected. The old app's tables (where anyone
+  could read, change or delete every room) have been removed; the migration is
+  in `supabase/migrations/`.
+- **Always on:** free Supabase projects pause after about 7 days without
+  traffic. `.github/workflows/supabase-keepalive.yml` calls the tiny
+  `pp_ping()` function once a day so that never happens.
+- **Scale:** a room is just a realtime channel, so rooms don't load the
+  database. Heartbeats are slow (every 15 s) to keep message counts low. On
+  the free plan the limits are about 200 phones connected at the same time and
+  2 million messages a month (roughly 100+ hours of 6‑player parties). If you
+  outgrow that, the Pro plan raises both limits and no code changes are needed.
+- To use another project, set repository **variables** `SUPABASE_URL` and
+  `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions →
+  Variables) and run `supabase/migrations/*.sql` in its SQL editor. Without
+  these values the site still works in pass‑the‑phone mode; the online
+  buttons are hidden.
 
 ## Project layout
 

@@ -1,7 +1,8 @@
 import { useApp } from '../app-context';
 import { modeMeta } from '../game/modes';
 import { newSession } from '../game/engine';
-import type { DrinkMode } from '../game/types';
+import { RULES } from '../content/rules';
+import { RulesBody } from '../ui/RulesSheet';
 import type { Level } from '../content/types';
 import { Avatar, NavBar, Segmented } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
@@ -54,12 +55,6 @@ export function Setup() {
         </div>
       </div>
 
-      <h2 className="section-title">{t.setup.how}</h2>
-      <div className="group">
-        <div className="cell">
-          <span className="cell-main" style={{ color: 'var(--text)' }}>{text.how}</span>
-        </div>
-      </div>
 
       <h2 className="section-title">{t.common.players}</h2>
       <div className="group">
@@ -90,19 +85,13 @@ export function Setup() {
         </>
       )}
 
-      <h2 className="section-title">{t.setup.drinkMode}</h2>
-      <Segmented<DrinkMode>
-        label={t.setup.drinkMode}
-        value={settings.drink}
-        options={(['sips', 'sober', 'points'] as DrinkMode[]).filter((d) => adult || d !== 'sips').map((d) => ({ value: d, label: t.setup.drinkModes[d].label }))}
-        onChange={(drink) => setSettings({ drink })}
-      />
-      <p className="footnote">{t.setup.drinkModes[settings.drink].hint}</p>
+      <h2 className="section-title">{t.rules.title}</h2>
+      <RulesBody rules={RULES[settings.lang][route.mode]} color={meta.color} />
 
       {route.mode === 'mix' && custom.length > 0 && <p className="footnote">✍️ {t.custom.inMix}</p>}
 
       <div className="spacer" />
-      <div className="stack" style={{ marginTop: 28 }}>
+      <div className="stack sticky-cta">
         {needsCustom ? (
           <button className="btn btn-primary" onClick={() => replace({ name: 'custom' })}>
             ✍️ {t.home.customDeck}

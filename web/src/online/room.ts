@@ -91,7 +91,7 @@ export function validState(v: unknown, code: string): RoomState | null {
   if (v.phase !== 'lobby' && v.phase !== 'playing') return null;
   if (typeof v.mode !== 'string' || !MODE_IDS.has(v.mode as ModeId)) return null;
   if (v.level !== 1 && v.level !== 2 && v.level !== 3) return null;
-  if (v.drink !== 'sips' && v.drink !== 'sober' && v.drink !== 'points') return null;
+  if (v.drink !== 'sips' && v.drink !== 'points') return null;
   if (v.lang !== 'en' && v.lang !== 'no') return null;
   if (!Array.isArray(v.players) || v.players.length > MAX_ROOM_PLAYERS) return null;
   const players: Member[] = [];

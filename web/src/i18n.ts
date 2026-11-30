@@ -2,8 +2,16 @@ import type { DrinkMode, Lang, ModeId } from './game/types';
 import type { ContentPack } from './content/types';
 import { en as enPack } from './content/en';
 import { no as noPack } from './content/no';
+import { drinkChallengesEn, drinkDaresEn, whoEn } from './content/extra-en';
+import { drinkChallengesNo, drinkDaresNo, whoNo } from './content/extra-no';
+import type { Tiered } from './content/types';
 
-export const PACKS: Record<Lang, ContentPack> = { en: enPack, no: noPack };
+const join = (a: Tiered, b: Tiered): Tiered => ({ 1: [...a[1], ...b[1]], 2: [...a[2], ...b[2]], 3: [...a[3], ...b[3]] });
+
+export const PACKS: Record<Lang, ContentPack> = {
+  en: { ...enPack, who: whoEn, challenges: join(enPack.challenges, drinkChallengesEn), dare: join(enPack.dare, drinkDaresEn) },
+  no: { ...noPack, who: whoNo, challenges: join(noPack.challenges, drinkChallengesNo), dare: join(noPack.dare, drinkDaresNo) },
+};
 
 export const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: 'en', label: 'English', flag: '🇬🇧' },
@@ -44,7 +52,7 @@ const en = {
     title: 'Before we pour…',
     body: 'Pass & Pour contains drinking games for adults of legal drinking age. Play responsibly, drink water, and never drink and drive. Every game also works without alcohol.',
     confirm: "I'm of legal drinking age",
-    sober: 'Play without alcohol',
+    sober: 'Play without alcohol (points)',
   },
   home: {
     greeting: 'Ready to play?',
@@ -93,7 +101,6 @@ const en = {
     drinkMode: 'Penalty',
     drinkModes: {
       sips: { label: 'Sips', hint: 'Classic drinking game' },
-      sober: { label: 'Sober', hint: 'Soft drinks only' },
       points: { label: 'Points', hint: 'No drinking — fewest points wins' },
     } as Record<DrinkMode, { label: string; hint: string }>,
     how: 'How to play',
@@ -102,7 +109,6 @@ const en = {
   },
   penalty: (mode: DrinkMode, n: number): string => {
     if (mode === 'points') return n === 1 ? '1 point' : `${n} points`;
-    if (mode === 'sober') return n === 1 ? '1 sip 🥤' : `${n} sips 🥤`;
     return n === 1 ? '1 sip' : `${n} sips`;
   },
   cardTitle: {
@@ -220,8 +226,75 @@ const en = {
     waitingFor: (p: string) => `Waiting for ${p} to choose…`,
     players: (n: number) => `${n} in room`,
   },
+  rules: {
+    title: 'How to play',
+    players: 'Players',
+    needs: 'You need',
+    steps: 'How it works',
+    drinks: 'Who drinks',
+    tip: 'Tip',
+    pointsNote: 'Alcohol-free mode: every sip is a point instead. Fewest points wins.',
+    open: (name: string) => `Rules for ${name}`,
+    classics: 'Classic drinking games',
+    classicsSub: 'Rules for the classics you play without the phone',
+  },
+  snus: {
+    question: (n: number) => `Question ${n} / 100`,
+    gotIt: 'Who got the box?',
+    gotItHint: 'Tap the player — sips are counted automatically',
+    throwBack: (a: string, b: string) => `Thrown straight back! ${a} and ${b} both chug! 🍺`,
+    gave: (p: string, left: string, right: string) => `${p} drinks 2 · ${left} and ${right} drink 1`,
+    toast: (n: number) => `Toast! Everyone drinks ${n} ${n === 1 ? 'sip' : 'sips'}`,
+    toastTitle: (n: number) => `Question ${n * 10} reached`,
+    finalTitle: '100 questions — you made it!',
+    finalText: 'Final toast: everyone drinks 5 sips. 🥂',
+    skip: 'Skip',
+  },
+  b2b: {
+    pair: (a: string, b: string) => `${a} & ${b}, back to back`,
+    raise: 'Raise your hand if you think it’s you!',
+  },
+  scoring: {
+    refuse: (pen: string) => `Refuse (${pen})`,
+    whoHeld: 'Who was holding the phone?',
+    counted: (p: string, n: number) => `+${n} to ${p}`,
+  },
+  bus: {
+    row: (n: number) => `Row ${n}: ${n} ${n === 1 ? 'sip' : 'sips'}`,
+    tap: 'Tap one card in the glowing row',
+    face: (pen: string) => `Face card! Take ${pen} and start again from the bottom.`,
+    safe: 'Safe! Next row.',
+    off: (p: string) => `${p} got off the bus! 🚌`,
+    next: 'Next player',
+    rider: (p: string) => `${p} is on the bus`,
+  },
+  horse: {
+    bets: 'Place your bets',
+    betsHint: 'Tap a player to change their horse',
+    start: 'Start the race',
+    racing: 'And they’re off!',
+    winner: (suit: string) => `${suit} wins! 🏆`,
+    again: 'New race',
+    giveOut: (names: string) => `${names}: give out 5 sips together`,
+    nobody: 'Nobody bet on the winner — everyone drinks 1!',
+  },
+  dice: {
+    roll: 'Roll',
+    threeMan: 'Three Man',
+    none: 'No Three Man yet',
+    nothing: (p: string) => `Nothing happened — pass to ${p}.`,
+    seven: (p: string) => `7 — ${p} drinks (left)`,
+    eleven: (p: string) => `11 — ${p} drinks (right)`,
+    three: (p: string, n: number) => `${n === 1 ? 'A three' : `${n} threes`} — ${p} drinks ${n}`,
+    newThree: (p: string) => `${p} is the new Three Man! 3️⃣`,
+    double: (n: number) => `Double! Give out ${n} ${n === 1 ? 'sip' : 'sips'}`,
+    nine: '9 — Toast! Everyone drinks 1',
+    again: 'Roll again!',
+  },
   settings: {
     title: 'Settings',
+    alcoholFree: 'Alcohol-free mode',
+    alcoholFreeSub: 'Sips become points — fewest points wins',
     language: 'Language',
     theme: 'Appearance',
     themes: { system: 'Automatic', dark: 'Dark', light: 'Light' },
@@ -238,6 +311,11 @@ const en = {
     version: 'Version',
   },
   modes: {
+    snus: { name: 'Snusboksen', blurb: '100 questions — throw the box', how: 'Read the question and throw the box to whoever fits best.' },
+    b2b: { name: 'Back to Back', blurb: 'Who is it — you or me?', how: 'Two players sit back to back and raise a hand if they think it’s them.' },
+    bus: { name: 'Ride the Bus', blurb: 'Survive the pyramid', how: 'Flip one card per row. Face card = drink and start over.' },
+    horse: { name: 'Horse Race', blurb: 'Bet on a suit', how: 'Bet on a horse and watch the race. Losers drink.' },
+    dice: { name: 'Three Man', blurb: 'The dice game', how: 'Roll two dice: 7, 11, doubles and threes decide who drinks.' },
     mix: { name: 'Party Mix', blurb: 'A bit of everything', how: 'A shuffled mix of every game: challenges, votes, rules and questions — the best way to start a party.' },
     'drink-if': { name: 'Drink If…', blurb: 'The classic', how: 'Read the card out loud. Everyone it applies to drinks.' },
     never: { name: 'Never Have I Ever', blurb: 'Confess everything', how: 'Read the statement. Everyone who HAS done it drinks.' },
@@ -287,7 +365,7 @@ const no: Strings = {
     title: 'Før vi skjenker…',
     body: 'Pass & Pour inneholder drikkeleker for voksne over lovlig alder. Drikk ansvarlig, drikk vann, og kjør aldri i påvirket tilstand. Alle spillene fungerer også uten alkohol.',
     confirm: 'Jeg er over lovlig alder',
-    sober: 'Spill uten alkohol',
+    sober: 'Spill uten alkohol (poeng)',
   },
   home: {
     greeting: 'Klare for å spille?',
@@ -328,7 +406,6 @@ const no: Strings = {
     drinkMode: 'Straff',
     drinkModes: {
       sips: { label: 'Slurker', hint: 'Klassisk drikkelek' },
-      sober: { label: 'Edru', hint: 'Bare brus og vann' },
       points: { label: 'Poeng', hint: 'Ingen drikking — færrest poeng vinner' },
     },
     how: 'Slik spiller du',
@@ -337,7 +414,6 @@ const no: Strings = {
   },
   penalty: (mode: DrinkMode, n: number): string => {
     if (mode === 'points') return n === 1 ? '1 poeng' : `${n} poeng`;
-    if (mode === 'sober') return n === 1 ? '1 slurk 🥤' : `${n} slurker 🥤`;
     return n === 1 ? '1 slurk' : `${n} slurker`;
   },
   cardTitle: {
@@ -455,8 +531,75 @@ const no: Strings = {
     waitingFor: (p: string) => `Venter på at ${p} velger…`,
     players: (n: number) => `${n} i rommet`,
   },
+  rules: {
+    title: 'Slik spiller dere',
+    players: 'Spillere',
+    needs: 'Dere trenger',
+    steps: 'Slik fungerer det',
+    drinks: 'Hvem drikker',
+    tip: 'Tips',
+    pointsNote: 'Alkoholfri modus: hver slurk blir et poeng i stedet. Færrest poeng vinner.',
+    open: (name: string) => `Regler for ${name}`,
+    classics: 'Klassiske drikkeleker',
+    classicsSub: 'Regler for klassikerne dere spiller uten mobilen',
+  },
+  snus: {
+    question: (n: number) => `Spørsmål ${n} / 100`,
+    gotIt: 'Hvem fikk boksen?',
+    gotItHint: 'Trykk på spilleren — slurkene telles automatisk',
+    throwBack: (a: string, b: string) => `Kastet rett tilbake! ${a} og ${b} chugger begge! 🍺`,
+    gave: (p: string, left: string, right: string) => `${p} drikker 2 · ${left} og ${right} drikker 1`,
+    toast: (n: number) => `Skål! Alle drikker ${n} ${n === 1 ? 'slurk' : 'slurker'}`,
+    toastTitle: (n: number) => `Spørsmål ${n * 10} er nådd`,
+    finalTitle: '100 spørsmål — dere klarte det!',
+    finalText: 'Siste skål: alle drikker 5 slurker. 🥂',
+    skip: 'Hopp over',
+  },
+  b2b: {
+    pair: (a: string, b: string) => `${a} og ${b}, rygg mot rygg`,
+    raise: 'Rekk opp hånda hvis du tror det er deg!',
+  },
+  scoring: {
+    refuse: (pen: string) => `Nekter (${pen})`,
+    whoHeld: 'Hvem holdt mobilen?',
+    counted: (p: string, n: number) => `+${n} til ${p}`,
+  },
+  bus: {
+    row: (n: number) => `Rad ${n}: ${n} ${n === 1 ? 'slurk' : 'slurker'}`,
+    tap: 'Trykk på ett kort i raden som lyser',
+    face: (pen: string) => `Bildekort! Ta ${pen} og start på nytt nederst.`,
+    safe: 'Trygt! Neste rad.',
+    off: (p: string) => `${p} kom seg av bussen! 🚌`,
+    next: 'Neste spiller',
+    rider: (p: string) => `${p} sitter på bussen`,
+  },
+  horse: {
+    bets: 'Plasser innsatsen',
+    betsHint: 'Trykk på en spiller for å bytte hest',
+    start: 'Start løpet',
+    racing: 'Og de er i gang!',
+    winner: (suit: string) => `${suit} vinner! 🏆`,
+    again: 'Nytt løp',
+    giveOut: (names: string) => `${names}: del ut 5 slurker sammen`,
+    nobody: 'Ingen satset på vinneren — alle drikker 1!',
+  },
+  dice: {
+    roll: 'Kast',
+    threeMan: 'Tre-mannen',
+    none: 'Ingen Tre-mann ennå',
+    nothing: (p: string) => `Ingenting skjedde — send til ${p}.`,
+    seven: (p: string) => `7 — ${p} drikker (venstre)`,
+    eleven: (p: string) => `11 — ${p} drikker (høyre)`,
+    three: (p: string, n: number) => `${n === 1 ? 'En 3-er' : `${n} 3-ere`} — ${p} drikker ${n}`,
+    newThree: (p: string) => `${p} er den nye Tre-mannen! 3️⃣`,
+    double: (n: number) => `Like! Del ut ${n} ${n === 1 ? 'slurk' : 'slurker'}`,
+    nine: '9 — Skål! Alle drikker 1',
+    again: 'Kast igjen!',
+  },
   settings: {
     title: 'Innstillinger',
+    alcoholFree: 'Alkoholfri modus',
+    alcoholFreeSub: 'Slurker blir poeng — færrest poeng vinner',
     language: 'Språk',
     theme: 'Utseende',
     themes: { system: 'Automatisk', dark: 'Mørk', light: 'Lys' },
@@ -473,6 +616,11 @@ const no: Strings = {
     version: 'Versjon',
   },
   modes: {
+    snus: { name: 'Snusboksen', blurb: '100 spørsmål — kast boksen', how: 'Les spørsmålet og kast boksen til den som passer best.' },
+    b2b: { name: 'Rygg mot rygg', blurb: 'Hvem er det — deg eller meg?', how: 'To spillere sitter rygg mot rygg og rekker opp hånda hvis de tror det er dem.' },
+    bus: { name: 'Bussruten', blurb: 'Overlev pyramiden', how: 'Snu ett kort per rad. Bildekort = drikk og start på nytt.' },
+    horse: { name: 'Hesteløpet', blurb: 'Sats på en sort', how: 'Sats på en hest og se løpet. Taperne drikker.' },
+    dice: { name: 'Terningen', blurb: 'Tre-mannen', how: 'Kast to terninger: 7, 11, like og 3-ere bestemmer hvem som drikker.' },
     mix: { name: 'Party Mix', blurb: 'Litt av alt', how: 'En stokket miks av alle spillene: utfordringer, avstemninger, regler og spørsmål — den beste måten å starte festen på.' },
     'drink-if': { name: 'Drikk hvis…', blurb: 'Klassikeren', how: 'Les kortet høyt. Alle det gjelder, drikker.' },
     never: { name: 'Jeg har aldri', blurb: 'Innrøm alt', how: 'Les påstanden. Alle som HAR gjort det, drikker.' },

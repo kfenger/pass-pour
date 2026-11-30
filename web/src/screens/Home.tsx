@@ -4,6 +4,8 @@ import { MODES } from '../game/modes';
 import { onlineAvailable } from '../online/transport';
 import { Gear, Users, Share } from '../ui/icons';
 import { Sheet } from '../ui/kit';
+import { RulesSheet } from '../ui/RulesSheet';
+import type { ModeId } from '../game/types';
 import { sfx } from '../feedback';
 
 interface InstallPromptEvent extends Event {
@@ -25,6 +27,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 export function Home() {
   const { t, push, players, session, custom, room } = useApp();
   const [install, setInstall] = useState(false);
+  const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
 
   useEffect(() => {
@@ -102,28 +105,39 @@ export function Home() {
       </h2>
       <div className="mode-grid">
         {MODES.filter((m) => m.id !== 'custom').map((m, i) => (
-          <button
-            key={m.id}
-            className={`mode-tile${i === 0 ? ' wide' : ''}`}
-            style={{ ['--tile' as string]: m.color }}
-            onClick={() => {
-              sfx.tap();
-              push({ name: 'setup', mode: m.id });
-            }}
-          >
-            <span className="mode-emoji" aria-hidden="true">{m.emoji}</span>
-            <span>
-              <div className="mode-name">{t.modes[m.id].name}</div>
-              <div className="mode-blurb">{t.modes[m.id].blurb}</div>
-            </span>
-            {m.min > 0 && <span className="badge">{m.min}+ 👤</span>}
-          </button>
+          <div key={m.id} className={`tile-wrap${i < 2 ? ' wide' : ''}`}>
+            <button
+              className="mode-tile"
+              style={{ ['--tile' as string]: m.color }}
+              onClick={() => {
+                sfx.tap();
+                push({ name: 'setup', mode: m.id });
+              }}
+            >
+              <span className="mode-emoji" aria-hidden="true">{m.emoji}</span>
+              <span>
+                <div className="mode-name">{t.modes[m.id].name}</div>
+                <div className="mode-blurb">{t.modes[m.id].blurb}</div>
+                {m.min > 0 && <div className="mode-meta">👥 {m.min}+</div>}
+              </span>
+            </button>
+            <button className="tile-info" onClick={() => setRulesFor(m.id)} aria-label={t.rules.open(t.modes[m.id].name)}>
+              i
+            </button>
+          </div>
         ))}
         <button className="mode-tile wide" style={{ ['--tile' as string]: '#AC8E68' }} onClick={() => push({ name: 'custom' })}>
           <span className="mode-emoji" aria-hidden="true">✍️</span>
           <span>
             <div className="mode-name">{t.home.customDeck}</div>
             <div className="mode-blurb">{t.home.customDeckSub(custom.length)}</div>
+          </span>
+        </button>
+        <button className="mode-tile wide" style={{ ['--tile' as string]: '#3A3A3C' }} onClick={() => push({ name: 'classics' })}>
+          <span className="mode-emoji" aria-hidden="true">📖</span>
+          <span>
+            <div className="mode-name">{t.rules.classics}</div>
+            <div className="mode-blurb">{t.rules.classicsSub}</div>
           </span>
         </button>
       </div>
@@ -148,6 +162,8 @@ export function Home() {
       <p className="footnote" style={{ textAlign: 'center', marginTop: 28 }}>
         {t.settings.responsible}
       </p>
+
+      {rulesFor && <RulesSheet mode={rulesFor} onClose={() => setRulesFor(null)} />}
 
       {install && (
         <Sheet title={t.installHelp.title} onClose={() => setInstall(false)}>

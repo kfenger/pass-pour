@@ -16,8 +16,22 @@ export interface DrawCtx {
 
 /** Modes that are a stream of cards (the rest have their own screens). */
 export const CARD_MODES: ModeId[] = [
-  'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'hot-seat', 'spin', 'custom',
+  'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'hot-seat', 'spin', 'custom',
 ];
+
+/** Snusboksen: a toast every 10th question, final toast at 100. */
+export const SNUS_TOTAL = 100;
+
+/** The two players sitting back to back; a new pair every 4 questions. */
+export function b2bPair(players: Player[], questionNo: number): [Player | null, Player | null] {
+  const n = players.length;
+  if (n < 2) return [players[0] ?? null, null];
+  const round = Math.floor(questionNo / 4);
+  const a = (round * 2) % n;
+  let b = (round * 2 + 1) % n;
+  if (b === a) b = (a + 1) % n;
+  return [players[a], players[b]];
+}
 
 export function tier(t: Tiered, level: Level): string[] {
   const out = [...t[1]];
@@ -108,6 +122,7 @@ const gens: Record<string, Gen> = {
     return { kind: 'category', player: p?.name ?? c.someone, text: fromBag(d, 'category', c.pack.categories, r) };
   },
   'td-turn': (d, c) => ({ kind: 'td-turn', player: nextPlayer(d, c.players)?.name ?? c.someone }),
+  who: (d, c, r) => ({ kind: 'who', text: fromBag(d, 'who', tier(c.pack.who, c.level), r) }),
   'hot-seat': (d, c, r) => {
     const p = nextPlayer(d, c.players);
     const questions = Array.from({ length: 6 }, () => fromBag(d, 'hotSeat', c.pack.hotSeat, r));
@@ -132,11 +147,12 @@ const gens: Record<string, Gen> = {
 
 /** Weighted card types for Party Mix. */
 const MIX_WEIGHTS: [string, number][] = [
-  ['drink-if', 17],
-  ['never', 14],
-  ['most-likely', 14],
-  ['wyr', 11],
-  ['challenge', 20],
+  ['drink-if', 15],
+  ['never', 12],
+  ['who', 13],
+  ['most-likely', 8],
+  ['wyr', 9],
+  ['challenge', 24],
   ['td-turn', 10],
   ['category', 6],
   ['rule', 4],
@@ -158,9 +174,15 @@ function pickMixGen(ctx: DrawCtx, rng: Rng, lastKind?: string): string {
   return options[options.length - 1][0];
 }
 
-export function drawCard(mode: ModeId, deck: Deck, ctx: DrawCtx, lastKind?: string): Card {
+export function drawCard(mode: ModeId, deck: Deck, ctx: DrawCtx, lastKind?: string, questionNo = 0): Card {
   const rng = ctx.rng ?? cryptoRng;
   switch (mode) {
+    case 'snus':
+      return { kind: 'snus', n: questionNo + 1, text: fromBag(deck, 'who', tier(ctx.pack.who, ctx.level), rng) };
+    case 'b2b': {
+      const [a, b] = b2bPair(ctx.players, questionNo);
+      return { kind: 'b2b', a: a?.name ?? ctx.someone, b: b?.name ?? ctx.someone, text: fromBag(deck, 'who', tier(ctx.pack.who, ctx.level), rng) };
+    }
     case 'mix':
       return gens[pickMixGen(ctx, rng, lastKind)](deck, ctx, rng);
     case 'truth-dare':
@@ -202,20 +224,30 @@ export function advance(s: Session, ctx: DrawCtx, waterEvery: number): Session {
     return next;
   }
   let card: Card;
-  if (waterEvery > 0 && next.sinceWater >= waterEvery) {
+  const last = next.history[next.history.length - 1];
+  const asked = questionCount(next);
+  if (next.mode === 'snus' && asked > 0 && asked % 10 === 0 && last?.kind === 'snus') {
+    // Snusboksen: everyone toasts after every 10th question
+    card = { kind: 'toast', n: asked / 10 };
+  } else if (next.mode !== 'snus' && waterEvery > 0 && next.sinceWater >= waterEvery) {
     card = { kind: 'water' };
     next.sinceWater = 0;
   } else {
-    const last = next.history[next.history.length - 1]?.kind;
-    card = drawCard(next.mode, next.deck, ctx, last);
+    card = drawCard(next.mode, next.deck, ctx, last?.kind, asked);
     next.sinceWater += 1;
   }
   if (card.kind === 'rule') next.rules = [...next.rules, card.text].slice(-3);
+  if (card.kind === 'snus' || card.kind === 'b2b') next.asked = asked + 1;
   next.history.push(card);
   // Keep the saved session small: only the last 60 cards are kept for "back".
   if (next.history.length > 60) next.history.splice(0, next.history.length - 60);
   next.pos = next.history.length - 1;
   return next;
+}
+
+/** Questions asked so far in Snusboksen / back-to-back (kept outside the trimmed history). */
+export function questionCount(s: Session): number {
+  return s.asked ?? 0;
 }
 
 export function goBack(s: Session): Session {

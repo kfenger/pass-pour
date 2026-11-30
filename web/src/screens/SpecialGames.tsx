@@ -5,13 +5,14 @@ import { modeMeta } from '../game/modes';
 import { shuffle, cryptoRng } from '../game/random';
 import { PACKS } from '../i18n';
 import { CardView } from '../ui/CardView';
-import { Confetti, useWakeLock } from '../ui/kit';
-import { Close, Trophy } from '../ui/icons';
+import { Avatar, Confetti, useWakeLock } from '../ui/kit';
 import { sfx } from '../feedback';
-import { ScoreStrip, Scoreboard } from './CardGame';
+import { GameTop, Scoreboard } from './CardGame';
+import { addScore } from '../game/engine';
+import type { Player } from '../game/types';
 
-function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop?: React.ReactNode }) {
-  const { t, session, setSession, confirm, replace, players } = useApp();
+export function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop?: React.ReactNode }) {
+  const { t, session, setSession, confirm, replace } = useApp();
   const [board, setBoard] = useState(false);
   useWakeLock();
   if (!session) return null;
@@ -21,22 +22,30 @@ function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop
   };
   return (
     <div className="game">
-      <div className="game-top">
-        <button className="icon-btn" onClick={end} aria-label={t.common.endGame}>
-          <Close />
-        </button>
-        <div className="title">
-          <span aria-hidden="true">{meta.emoji}</span>
-          <span>{t.modes[session.mode].name}</span>
-        </div>
-        <button className="icon-btn" onClick={() => setBoard(true)} aria-label={t.game.scoreboard}>
-          <Trophy />
-        </button>
-      </div>
+      <GameTop onEnd={end} onBoard={meta.scoring ? () => setBoard(true) : undefined} />
       {extraTop}
       {children}
-      {players.length > 0 && <ScoreStrip session={session} onChange={setSession} />}
       {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
+    </div>
+  );
+}
+
+/** "Who …?" player buttons that add sips automatically. */
+export function PickPlayer({ title, onPick }: { title: string; onPick: (p: Player) => void }) {
+  const { players, session } = useApp();
+  if (!players.length) return null;
+  return (
+    <div className="pick-panel">
+      <div className="pick-title">{title}</div>
+      <div className="pick-grid" style={{ marginTop: 8 }}>
+        {players.map((p) => (
+          <button key={p.id} className="pick-btn" onClick={() => onPick(p)}>
+            <Avatar name={p.name} color={p.color} />
+            <span>{p.name}</span>
+            <span className="n">{session?.scores[p.id] ?? 0}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -125,7 +134,8 @@ export function SpinGame() {
 /* ------------------------------ The Bomb ------------------------------ */
 
 export function BombGame() {
-  const { t, settings } = useApp();
+  const { t, settings, session, setSession } = useApp();
+  const [counted, setCounted] = useState<string | null>(null);
   const categories = useMemo(() => shuffle(cryptoRng, PACKS[settings.lang].categories), [settings.lang]);
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'ticking' | 'boom'>('idle');
@@ -140,6 +150,7 @@ export function BombGame() {
 
   const light = () => {
     clear();
+    setCounted(null);
     setPhase('ticking');
     const fuse = fuseSeconds() * 1000;
     const start = Date.now();
@@ -181,6 +192,17 @@ export function BombGame() {
         </div>
       </div>
       {flash > 0 && phase === 'boom' && <div className="flash" key={flash} />}
+      {phase === 'boom' && session && !counted && (
+        <PickPlayer
+          title={`💥 ${t.scoring.whoHeld}`}
+          onPick={(p) => {
+            setSession(addScore(session, p.id, 3));
+            setCounted(t.scoring.counted(p.name, 3));
+            sfx.tap();
+          }}
+        />
+      )}
+      {phase === 'boom' && counted && <p className="event-line">{counted}</p>}
       <div className="game-bottom">
         {phase === 'boom' ? (
           <button
@@ -283,7 +305,7 @@ export function KingsGame() {
 /* ------------------------------ Higher or Lower ------------------------------ */
 
 export function HigherLowerGame() {
-  const { t, settings, players } = useApp();
+  const { t, settings, players, session, setSession } = useApp();
   const [deck, setDeck] = useState(() => fullDeck());
   const [current, setCurrent] = useState<PlayingCard>(() => deck[0]);
   const [pos, setPos] = useState(1);
@@ -306,8 +328,10 @@ export function HigherLowerGame() {
     setCurrent(nextCard);
     setPos(p + 1);
     setFlip((f) => f + 1);
+    const who = players.length ? players[turn % players.length] : null;
     if (diff === 0) {
       setResult('same');
+      if (session) setSession(players.reduce((acc, p) => addScore(acc, p.id, 1), session));
       sfx.fail();
     } else if ((diff > 0) === (g === 'higher')) {
       setResult('correct');
@@ -315,6 +339,7 @@ export function HigherLowerGame() {
       sfx.success();
     } else {
       setPenalty(Math.max(1, streak));
+      if (session && who) setSession(addScore(session, who.id, Math.max(1, streak)));
       setResult('wrong');
       setStreak(0);
       sfx.fail();

@@ -1547,3 +1547,420 @@ textarea.text-field {
   font-size: 19px;
   border-radius: 18px;
 }
+
+/* ---------- Rules sheet ---------- */
+
+.rules-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  color: #fff;
+  background: var(--tile);
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.18));
+  margin-bottom: 14px;
+}
+
+.rules-hero-emoji {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.rules-hero-name {
+  font-family: var(--font-round);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.rules-hero-blurb {
+  opacity: 0.9;
+  font-size: 15px;
+}
+
+.rules-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fact {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 12px;
+  font-size: 15px;
+}
+
+.fact > span {
+  font-size: 22px;
+}
+
+.fact-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.rules-h {
+  font-size: 18px;
+  margin: 20px 4px 10px;
+}
+
+.rules-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rules-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 12px 14px;
+  font-size: 16px;
+}
+
+.step-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  flex: none;
+}
+
+.step-num {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.step-text {
+  flex: 1;
+}
+
+.rules-drinks {
+  margin: 0;
+  padding: 14px 16px 14px 34px;
+  background: var(--surface);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.rules-tip {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-1) 16%, transparent);
+  font-size: 15px;
+}
+
+/* ---------- Mode tile info button ---------- */
+
+.tile-wrap {
+  position: relative;
+}
+
+.tile-wrap.wide {
+  grid-column: span 2;
+}
+
+.tile-wrap .mode-tile {
+  width: 100%;
+  height: 100%;
+}
+
+.tile-info {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-weight: 800;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 18px;
+  z-index: 1;
+}
+
+.tile-info:active {
+  transform: scale(0.92);
+}
+
+.mode-meta {
+  font-size: 12px;
+  opacity: 0.85;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+/* ---------- Pick-a-player panel (auto scoring) ---------- */
+
+.pick-panel {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.pick-title {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.pick-hint {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.pick-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 14px;
+  background: var(--fill-2);
+  font-weight: 650;
+  font-size: 15px;
+  text-align: left;
+  transition: transform 0.12s;
+}
+
+.pick-btn:active {
+  transform: scale(0.95);
+}
+
+.pick-btn .n {
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-btn span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-line {
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  min-height: 24px;
+  margin: 8px 0 0;
+}
+
+/* ---------- Bus pyramid ---------- */
+
+.pyramid {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+}
+
+.pyr-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pyr-row .row-label {
+  width: 26px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-2);
+  text-align: right;
+}
+
+.mini-card {
+  width: clamp(44px, 14vw, 58px);
+  aspect-ratio: 5 / 7;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: clamp(14px, 4.5vw, 19px);
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+  line-height: 1.05;
+}
+
+.mini-card.up {
+  background: #fff;
+  color: #1c1c1e;
+  animation: flip 0.4s var(--ease);
+}
+
+.mini-card.up.red {
+  color: #e0245e;
+}
+
+.mini-card.bad {
+  box-shadow: 0 0 0 3px var(--danger), 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.mini-card:disabled {
+  opacity: 1;
+}
+
+.mini-card.dim {
+  opacity: 0.45;
+}
+
+.pyr-row.active .mini-card:not(.up) {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255, 194, 75, 0.8);
+}
+
+/* ---------- Horse race ---------- */
+
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.lane {
+  position: relative;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.lane .finish {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: repeating-linear-gradient(0deg, var(--text) 0 6px, transparent 6px 12px);
+  opacity: 0.6;
+}
+
+.horse {
+  position: absolute;
+  top: 50%;
+  transform: translate(0, -50%);
+  font-size: 32px;
+  transition: left 0.45s var(--ease);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.horse .runner {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+.horse .suit {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.horse .suit.red {
+  color: #e0245e;
+}
+
+.lane.win {
+  box-shadow: 0 0 0 3px #FFD60A inset;
+}
+
+/* ---------- Dice ---------- */
+
+.dice-row {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+}
+
+.die {
+  width: clamp(92px, 28vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.08);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 16%;
+}
+
+.die.rolling {
+  animation: roll 0.5s var(--ease);
+}
+
+@keyframes roll {
+  0% {
+    transform: rotate(-200deg) scale(0.6);
+  }
+}
+
+.die i {
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1c1c1e;
+  place-self: center;
+}
+
+.die.three i {
+  background: #e0245e;
+}
+
+.badge-line {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.sticky-cta {
+  position: sticky;
+  bottom: 0;
+  margin: 20px calc(-1 * var(--gutter)) calc(-1 * var(--safe-bottom) - 28px);
+  padding: 14px var(--gutter) calc(var(--safe-bottom) + 16px);
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  z-index: 5;
+}

@@ -5,7 +5,9 @@ import { newSession } from '../game/engine';
 import { LANGS } from '../i18n';
 import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
 import { clearAll } from '../store';
-import { Avatar, Cell, Confetti, NavBar, Segmented, Switch } from '../ui/kit';
+import { Avatar, Cell, Confetti, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
+import { CLASSICS, type ClassicGame } from '../content/rules';
+import { RulesBody } from '../ui/RulesSheet';
 import { Plus, Trash } from '../ui/icons';
 import type { Theme } from '../game/types';
 import { sfx } from '../feedback';
@@ -26,7 +28,7 @@ export function AgeGate() {
         <button
           className="btn btn-secondary"
           onClick={() => {
-            setSettings({ drink: 'sober', level: 1 });
+            setSettings({ drink: 'points', level: 1 });
             setAgeOk('sober');
           }}
         >
@@ -50,6 +52,7 @@ export function Summary() {
   const { t, session, setSession, players, settings, goHome, replace } = useApp();
   if (!session) return null;
   const meta = modeMeta(session.mode);
+  const showScores = meta.scoring && players.length > 0;
   const ranked = players
     .map((p) => ({ ...p, score: session.scores[p.id] ?? 0 }))
     .sort((a, b) => (settings.drink === 'points' ? a.score - b.score : b.score - a.score));
@@ -67,7 +70,7 @@ export function Summary() {
           {session.history.length > 0 && ` · ${t.game.cards(session.history.length)}`} · {t.game.minutes(minutes)}
         </p>
       </div>
-      {ranked.length > 0 && (
+      {showScores && (
         <>
           <h2 className="section-title">{t.game.winner(settings.drink)}</h2>
           <div className="podium">
@@ -112,7 +115,7 @@ export function Summary() {
 /* ------------------------------ Settings ------------------------------ */
 
 export function SettingsScreen() {
-  const { t, settings, setSettings, confirm } = useApp();
+  const { t, settings, setSettings, confirm, ageOk, setAgeOk } = useApp();
   return (
     <main className="screen">
       <NavBar />
@@ -131,6 +134,21 @@ export function SettingsScreen() {
 
       <h2 className="section-title">{t.common.settings}</h2>
       <div className="group">
+        <Cell icon="🥤" iconBg="#30D158" title={t.settings.alcoholFree} sub={t.settings.alcoholFreeSub}>
+          <Switch
+            label={t.settings.alcoholFree}
+            checked={settings.drink === 'points'}
+            onChange={async (on) => {
+              if (on) return setSettings({ drink: 'points' });
+              // switching drinking back on needs the 18+ confirmation
+              if (ageOk !== 'drinks') {
+                if (!(await confirm({ title: '🍻 18+', body: t.age.body, ok: t.age.confirm }))) return;
+                setAgeOk('drinks');
+              }
+              setSettings({ drink: 'sips' });
+            }}
+          />
+        </Cell>
         <Cell icon="🔊" iconBg="#FF375F" title={t.settings.sound}>
           <Switch label={t.settings.sound} checked={settings.sound} onChange={(sound) => setSettings({ sound })} />
         </Cell>
@@ -245,6 +263,35 @@ export function CustomCards() {
         <button className="btn btn-primary" style={{ marginTop: 24 }} onClick={() => push({ name: 'setup', mode: 'custom' })}>
           {t.custom.playDeck}
         </button>
+      )}
+    </main>
+  );
+}
+
+/* ------------------------------ Classic games rulebook ------------------------------ */
+
+export function Classics() {
+  const { t, settings } = useApp();
+  const [open, setOpen] = useState<ClassicGame | null>(null);
+  const games = CLASSICS[settings.lang];
+  return (
+    <main className="screen">
+      <NavBar />
+      <h1 className="large-title">📖 {t.rules.classics}</h1>
+      <p className="subtitle">{t.rules.classicsSub}</p>
+      <div className="group">
+        {games.map((g) => (
+          <Cell key={g.id} icon={g.emoji} iconBg="var(--fill)" title={g.name} sub={g.needs} onClick={() => setOpen(g)} chevron />
+        ))}
+      </div>
+      {open && (
+        <Sheet title={open.name} onClose={() => setOpen(null)}>
+          <div className="rules-hero" style={{ ['--tile' as string]: '#3A3A3C' }}>
+            <span className="rules-hero-emoji" aria-hidden="true">{open.emoji}</span>
+            <div className="rules-hero-name">{open.name}</div>
+          </div>
+          <RulesBody rules={open} color="#FF7A45" />
+        </Sheet>
       )}
     </main>
   );

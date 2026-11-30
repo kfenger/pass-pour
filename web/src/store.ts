@@ -54,7 +54,8 @@ export function loadSettings(): Settings {
   if (!isObj(v)) return d;
   return {
     level: v.level === 1 || v.level === 2 || v.level === 3 ? v.level : d.level,
-    drink: v.drink === 'sips' || v.drink === 'sober' || v.drink === 'points' ? v.drink : d.drink,
+    // 'sober' (removed) is treated as 'sips'
+    drink: v.drink === 'points' ? 'points' : v.drink === 'sips' || v.drink === 'sober' ? 'sips' : d.drink,
     lang: v.lang === 'en' || v.lang === 'no' ? v.lang : d.lang,
     waterEvery: typeof v.waterEvery === 'number' && [0, 10, 15, 25].includes(v.waterEvery) ? v.waterEvery : d.waterEvery,
     sound: typeof v.sound === 'boolean' ? v.sound : d.sound,
@@ -100,6 +101,7 @@ export const saveOnlineName = (n: string) => write(KEYS.name, cleanName(n));
 
 const CARD_KINDS = new Set<Card['kind']>([
   'drink-if', 'never', 'most-likely', 'wyr', 'td-turn', 'truth', 'dare', 'challenge', 'rule', 'category', 'custom', 'hot-seat', 'spin', 'water',
+  'snus', 'toast', 'who', 'b2b',
 ]);
 
 export function validCard(c: unknown): Card | null {
@@ -108,6 +110,13 @@ export function validCard(c: unknown): Card | null {
   switch (c.kind) {
     case 'water':
       return { kind: 'water' };
+    case 'snus':
+    case 'toast': {
+      const n = typeof c.n === 'number' && c.n >= 0 && c.n < 10000 ? Math.floor(c.n) : 0;
+      return c.kind === 'snus' ? { kind: 'snus', n, text: s('text') } : { kind: 'toast', n };
+    }
+    case 'b2b':
+      return { kind: 'b2b', a: s('a', 40), b: s('b', 40), text: s('text') };
     case 'wyr':
       return { kind: 'wyr', a: s('a'), b: s('b') };
     case 'td-turn':
@@ -153,6 +162,9 @@ export function loadSession(): Session | null {
     scores,
     rules: Array.isArray(v.rules) ? v.rules.filter((r): r is string => typeof r === 'string').slice(-3) : [],
     sinceWater: typeof v.sinceWater === 'number' ? v.sinceWater : 0,
+    asked: typeof v.asked === 'number' && v.asked >= 0 ? Math.floor(v.asked) : 0,
+    thrower: typeof v.thrower === 'string' ? v.thrower.slice(0, 64) : null,
+    holder: typeof v.holder === 'string' ? v.holder.slice(0, 64) : null,
     startedAt: typeof v.startedAt === 'number' ? v.startedAt : Date.now(),
   };
 }

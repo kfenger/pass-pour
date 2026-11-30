@@ -2,17 +2,54 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
 import { modeMeta } from '../game/modes';
-import type { Session } from '../game/types';
+import type { Player, Session } from '../game/types';
 import { CardView } from '../ui/CardView';
 import { Avatar, Sheet, useWakeLock } from '../ui/kit';
+import { RulesSheet } from '../ui/RulesSheet';
 import { ChevronLeft, Close, Trophy } from '../ui/icons';
 import { sfx } from '../feedback';
 
-/** Card-stream games: Party Mix, Drink If, Never, Most Likely, WYR, Truth or Dare, Hot Seat, House Rules. */
+/** Add sips/points to several players at once. */
+export function addMany(s: Session, entries: [string, number][]): Session {
+  return entries.reduce((acc, [id, n]) => addScore(acc, id, n), s);
+}
+
+/** Top bar shared by every game: close, title, rules (i) and scoreboard. */
+export function GameTop({ onEnd, onBoard }: { onEnd: () => void; onBoard?: () => void }) {
+  const { t, session } = useApp();
+  const [rules, setRules] = useState(false);
+  if (!session) return null;
+  const meta = modeMeta(session.mode);
+  return (
+    <div className="game-top">
+      <button className="icon-btn" onClick={onEnd} aria-label={t.common.endGame}>
+        <Close />
+      </button>
+      <div className="title">
+        <span aria-hidden="true">{meta.emoji}</span>
+        <span>{t.modes[session.mode].name}</span>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[session.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
+          i
+        </button>
+        {onBoard && (
+          <button className="icon-btn" onClick={onBoard} aria-label={t.game.scoreboard}>
+            <Trophy />
+          </button>
+        )}
+      </div>
+      {rules && <RulesSheet mode={session.mode} onClose={() => setRules(false)} />}
+    </div>
+  );
+}
+
+/** Card-stream games: Snusboksen, Party Mix, Drink If, Never, Most Likely, WYR, Truth or Dare, Back to Back, Hot Seat, House Rules. */
 export function CardGame() {
   const { t, settings, session, setSession, drawCtx, players, confirm, replace } = useApp();
   const [dir, setDir] = useState<1 | -1>(1);
   const [board, setBoard] = useState(false);
+  const [event, setEvent] = useState<string | null>(null);
   useWakeLock();
 
   // Draw the first card when a new session starts.
@@ -21,17 +58,32 @@ export function CardGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.startedAt]);
 
-  const next = useCallback(() => {
-    if (!session) return;
-    sfx.card();
-    setDir(1);
-    setSession(advance(session, drawCtx(), settings.waterEvery));
-  }, [session, setSession, drawCtx, settings.waterEvery]);
+  const step = useCallback(
+    (from: Session) => {
+      sfx.card();
+      setDir(1);
+      setEvent(null);
+      let next = advance(from, drawCtx(), settings.waterEvery);
+      const card = next.history[next.pos];
+      const isNew = from.pos === from.history.length - 1; // not just re-showing a card we went back from
+      // Snusboksen toast: everyone drinks, counted automatically
+      if (card?.kind === 'toast' && isNew) {
+        const n = card.n >= 10 ? 5 : card.n;
+        next = addMany(next, players.map((p) => [p.id, n]));
+        sfx.success();
+      }
+      setSession(next);
+    },
+    [drawCtx, settings.waterEvery, setSession, players],
+  );
+
+  const next = useCallback(() => session && step(session), [session, step]);
 
   const prev = useCallback(() => {
     if (!session || session.pos <= 0) return;
     sfx.tap();
     setDir(-1);
+    setEvent(null);
     setSession(goBack(session));
   }, [session, setSession]);
 
@@ -51,6 +103,8 @@ export function CardGame() {
   if (!session) return null;
   const card = session.history[session.pos];
   const meta = modeMeta(session.mode);
+  const latest = session.pos === session.history.length - 1;
+  const finished = card?.kind === 'toast' && card.n >= 10;
 
   const end = async () => {
     if (await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true })) {
@@ -58,20 +112,42 @@ export function CardGame() {
     }
   };
 
+  /** Snusboksen: the box went to `p`. Receiver 2, neighbours 1, throw-back = both chug. */
+  const boxTo = (p: Player) => {
+    const n = players.length;
+    const i = players.findIndex((x) => x.id === p.id);
+    const left = players[(i - 1 + n) % n];
+    const right = players[(i + 1) % n];
+    const holder = players.find((x) => x.id === session.holder) ?? null;
+    let s = session;
+    let msg: string;
+    if (holder && session.thrower === p.id && holder.id !== p.id) {
+      s = addMany(s, [[p.id, 5], [holder.id, 5]]);
+      msg = t.snus.throwBack(p.name, holder.name);
+      sfx.boom();
+    } else {
+      s = addMany(s, [[p.id, 2], ...(left && left.id !== p.id ? [[left.id, 1] as [string, number]] : []), ...(right && right.id !== p.id && right.id !== left?.id ? [[right.id, 1] as [string, number]] : [])]);
+      msg = t.snus.gave(p.name, left?.name ?? '', right?.name ?? '');
+    }
+    s = { ...s, thrower: holder?.id ?? null, holder: p.id };
+    step(s);
+    setEvent(msg);
+  };
+
+  const refuse = () => {
+    if (card?.kind !== 'truth' && card?.kind !== 'dare') return;
+    const p = players.find((x) => x.name === card.player);
+    if (p) {
+      step(addScore(session, p.id, 3));
+      setEvent(t.scoring.counted(p.name, 3));
+    } else next();
+  };
+
+  const showPick = card?.kind === 'snus' && latest && players.length > 0;
+
   return (
     <div className="game">
-      <div className="game-top">
-        <button className="icon-btn" onClick={end} aria-label={t.common.endGame}>
-          <Close />
-        </button>
-        <div className="title">
-          <span aria-hidden="true">{meta.emoji}</span>
-          <span>{t.modes[session.mode].name}</span>
-        </div>
-        <button className="icon-btn" onClick={() => setBoard(true)} aria-label={t.game.scoreboard}>
-          <Trophy />
-        </button>
-      </div>
+      <GameTop onEnd={end} onBoard={meta.scoring ? () => setBoard(true) : undefined} />
 
       {session.rules.length > 0 && (
         <div className="rules-bar" aria-label={t.cardTitle.activeRules}>
@@ -91,7 +167,7 @@ export function CardGame() {
             drink={settings.drink}
             animKey={`${session.startedAt}-${session.pos}-${session.history.length}`}
             dir={dir}
-            onSwipe={(d) => (d === 1 ? next() : prev())}
+            onSwipe={showPick || finished ? undefined : (d) => (d === 1 ? next() : prev())}
             onTruthOrDare={(choice) => {
               if (card.kind !== 'td-turn') return;
               sfx.card();
@@ -103,17 +179,54 @@ export function CardGame() {
         )}
       </div>
 
-      {players.length > 0 && <ScoreStrip session={session} onChange={setSession} />}
+      {event && <p className="event-line" aria-live="polite">{event}</p>}
 
-      <div className="game-bottom">
-        <button className="round-btn" onClick={prev} disabled={session.pos <= 0} aria-label={t.common.back}>
-          <ChevronLeft />
-        </button>
-        <button className="btn btn-primary" onClick={next}>
-          {t.common.next}
-        </button>
-      </div>
-      <p className="hint">{t.game.tapHint}</p>
+      {showPick ? (
+        <div className="pick-panel">
+          <div className="pick-title">🫳 {t.snus.gotIt}</div>
+          <div className="pick-hint">{t.snus.gotItHint}</div>
+          <div className="pick-grid">
+            {players.map((p) => (
+              <button key={p.id} className="pick-btn" onClick={() => boxTo(p)}>
+                <Avatar name={p.name} color={p.color} />
+                <span>{p.name}</span>
+                <span className="n">{session.scores[p.id] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+          <div className="game-bottom" style={{ marginTop: 10 }}>
+            <button className="round-btn" onClick={prev} disabled={session.pos <= 0} aria-label={t.common.back}>
+              <ChevronLeft />
+            </button>
+            <button className="btn btn-secondary" onClick={next}>
+              {t.snus.skip}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="game-bottom">
+            <button className="round-btn" onClick={prev} disabled={session.pos <= 0} aria-label={t.common.back}>
+              <ChevronLeft />
+            </button>
+            {(card?.kind === 'truth' || card?.kind === 'dare') && latest && players.some((p) => p.name === card.player) && (
+              <button className="btn btn-danger" style={{ flex: '0 0 auto', width: 'auto' }} onClick={refuse}>
+                🚫 {t.scoring.refuse(t.penalty(settings.drink, 3))}
+              </button>
+            )}
+            {finished ? (
+              <button className="btn btn-primary" onClick={() => replace({ name: 'summary' })}>
+                🏆 {t.game.results}
+              </button>
+            ) : (
+              <button className="btn btn-primary" onClick={next}>
+                {t.common.next}
+              </button>
+            )}
+          </div>
+          <p className="hint">{t.game.tapHint}</p>
+        </>
+      )}
 
       {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
     </div>
@@ -159,19 +272,21 @@ export function Scoreboard({ session, onChange, onClose }: { session: Session; o
         <div className="empty">{t.players.empty}</div>
       ) : (
         <div className="group">
-          {players.map((p) => (
-            <div className="cell" key={p.id}>
-              <Avatar name={p.name} color={p.color} />
-              <span className="cell-main cell-title">{p.name}</span>
-              <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, -1))} aria-label={`${p.name} −1`}>
-                −
-              </button>
-              <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{session.scores[p.id] ?? 0}</span>
-              <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, 1))} aria-label={`${p.name} +1`}>
-                +
-              </button>
-            </div>
-          ))}
+          {[...players]
+            .sort((a, b) => (session.scores[b.id] ?? 0) - (session.scores[a.id] ?? 0))
+            .map((p) => (
+              <div className="cell" key={p.id}>
+                <Avatar name={p.name} color={p.color} />
+                <span className="cell-main cell-title">{p.name}</span>
+                <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, -1))} aria-label={`${p.name} −1`}>
+                  −
+                </button>
+                <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{session.scores[p.id] ?? 0}</span>
+                <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, 1))} aria-label={`${p.name} +1`}>
+                  +
+                </button>
+              </div>
+            ))}
         </div>
       )}
     </Sheet>

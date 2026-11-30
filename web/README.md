@@ -7,19 +7,27 @@ launches full‑screen like a native app, and works offline.
 
 ## What's inside
 
-**12 games** — Party Mix, Drink If…, Never Have I Ever, Most Likely To,
-Would You Rather, Truth or Dare, Hot Seat (30‑second timer), The Bomb (hot
-potato with a hidden fuse), Ring of Fire (52‑card deck), Higher or Lower,
-Spin the Bottle, and House Rules (your own cards).
+**17 games** — Snusboksen (100 questions), Party Mix, Drink If…, Never Have
+I Ever, Most Likely To, Would You Rather, Truth or Dare, Back to Back (Rygg
+mot rygg), Hot Seat, The Bomb, Ring of Fire, Ride the Bus (Bussruten), Horse
+Race (Hesteløpet), Three Man (Terningen), Higher or Lower, Spin the Bottle and
+House Rules (your own cards) — plus a rulebook for classics you play without
+the phone (beer pong, flip cup, the thumb game, Thunderstruck, Buzz, 21 …).
 
+- **Rules for every game:** tap ⓘ on a game (or in a game) for an illustrated,
+  step‑by‑step rules sheet: players, what you need, how it works, who drinks.
+- **Automatic scoring** only in games that need it: Snusboksen counts the
+  receiver and neighbours (and throw‑backs), Truth or Dare counts refusals,
+  and the Bomb, Bussruten, Hesteløpet, Terningen and Higher or Lower count
+  sips by themselves. Other games have no scoreboard.
 - **Two ways to play:** pass one phone around, or **online rooms** where
   everyone joins on their own phone (QR code / link / 6‑letter code) and votes
   on their own phone in Most Likely To and Would You Rather.
 - **3 intensity levels:** Chill, Party, Spicy 18+ (needs an extra confirmation).
-- **Penalty modes:** Sips, Sober (soft drinks), Points (no drinking, keep score).
-- **Scoreboard**, results screen, active "virus" rules, water‑break reminders,
-  resume a game after closing the app, keyboard and swipe controls.
-- **English + Norsk** (UI and ~490 cards in each language).
+- **Sips for 18+**, or **alcohol‑free mode** where every sip becomes a point.
+- Results screen, active "virus" rules, water‑break reminders, resume a game
+  after closing the app, keyboard and swipe controls.
+- **English + Norsk** (UI and ~640 cards in each language).
 - Apple‑style design: system fonts (SF Pro on Apple, Inter elsewhere), light
   and dark mode, large titles, grouped lists, safe‑area aware, haptics on
   Android, synthesized sound effects, screen stays awake during games.

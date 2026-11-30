@@ -3,7 +3,6 @@ import qrcode from 'qrcode-generator';
 import { useApp } from '../app-context';
 import { MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
 import { ROOM_CODE_RE, randInt, cryptoRng, roomCode, uid } from '../game/random';
-import type { DrinkMode } from '../game/types';
 import type { Level } from '../content/types';
 import { MAX_CARD, MAX_NAME, cleanCard, cleanName } from '../sanitize';
 import { loadOnlineName, saveOnlineName } from '../store';
@@ -393,13 +392,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
             onChange={(level) => room.setOptions({ level })}
           />
-          <h2 className="section-title">{t.setup.drinkMode}</h2>
-          <Segmented<DrinkMode>
-            label={t.setup.drinkMode}
-            value={st.drink}
-            options={(['sips', 'sober', 'points'] as DrinkMode[]).filter((d) => adult || d !== 'sips').map((d) => ({ value: d, label: t.setup.drinkModes[d].label }))}
-            onChange={(drink) => room.setOptions({ drink })}
-          />
           <div className="spacer" />
           <button
             className="btn btn-primary"
@@ -408,7 +400,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             onClick={() => {
               sfx.success();
               // cards are drawn in the host's language
-              room.setOptions({ lang: settings.lang });
+              room.setOptions({ lang: settings.lang, drink: settings.drink });
               room.start(st.mode);
             }}
           >

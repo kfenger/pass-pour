@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advance, drawCard, fill, goBack, newDeck, newSession, resolveTruthOrDare, tier, type DrawCtx } from '../src/game/engine';
 import { seeded, roomCode, ROOM_CODE_RE } from '../src/game/random';
-import { en } from '../src/content/en';
-import { no } from '../src/content/no';
+import { PACKS } from '../src/i18n';
 import type { ContentPack } from '../src/content/types';
 
 const players = [
@@ -22,9 +21,13 @@ const ctx = (over: Partial<DrawCtx> = {}): DrawCtx => ({
   ...over,
 });
 
+const en = PACKS.en;
+const no = PACKS.no;
+
 describe('content packs', () => {
   const shape = (p: ContentPack) => ({
     drinkIf: [p.drinkIf[1].length, p.drinkIf[2].length, p.drinkIf[3].length],
+    who: [p.who[1].length, p.who[2].length, p.who[3].length],
     neverHaveI: [p.neverHaveI[1].length, p.neverHaveI[2].length, p.neverHaveI[3].length],
     mostLikely: [p.mostLikely[1].length, p.mostLikely[2].length, p.mostLikely[3].length],
     wouldYouRather: [p.wouldYouRather[1].length, p.wouldYouRather[2].length, p.wouldYouRather[3].length],
@@ -127,5 +130,33 @@ describe('engine', () => {
 
   it('room codes are 6 chars from an unambiguous alphabet', () => {
     for (let i = 0; i < 200; i++) expect(roomCode()).toMatch(ROOM_CODE_RE);
+  });
+});
+
+describe('new games', () => {
+  it('Snusboksen numbers questions and inserts a toast every 10th', () => {
+    let s = newSession('snus', players);
+    const c = ctx();
+    for (let i = 0; i < 23; i++) s = advance(s, c, 15);
+    const kinds = s.history.map((h) => (h.kind === 'snus' ? `q${h.n}` : h.kind === 'toast' ? `t${h.n}` : h.kind));
+    expect(kinds.slice(8, 13)).toEqual(['q9', 'q10', 't1', 'q11', 'q12']);
+    expect(kinds).toContain('t2');
+    expect(kinds).not.toContain('water');
+  });
+
+  it('back to back rotates pairs every 4 questions', () => {
+    let s = newSession('b2b', players);
+    const c = ctx();
+    for (let i = 0; i < 8; i++) s = advance(s, c, 0);
+    const pairs = s.history.map((h) => (h.kind === 'b2b' ? `${h.a}+${h.b}` : ''));
+    expect(new Set(pairs.slice(0, 4)).size).toBe(1);
+    expect(pairs[4]).not.toBe(pairs[0]);
+    for (const p of pairs) expect(p.split('+')[0]).not.toBe(p.split('+')[1]);
+  });
+
+  it('every mode has rules in both languages', async () => {
+    const { RULES } = await import('../src/content/rules');
+    const { MODES } = await import('../src/game/modes');
+    for (const lang of ['en', 'no'] as const) for (const m of MODES) expect(RULES[lang][m.id].steps.length).toBeGreaterThan(0);
   });
 });

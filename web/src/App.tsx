@@ -7,6 +7,8 @@ import { CardGame } from './screens/CardGame';
 import { BombGame, HigherLowerGame, KingsGame, SpinGame } from './screens/SpecialGames';
 import { AgeGate, CustomCards, SettingsScreen, Summary } from './screens/Misc';
 import { OnlineStart, RoomScreen } from './screens/Online';
+import { BusGame, DiceGame, HorseGame } from './screens/MoreGames';
+import { Classics } from './screens/Misc';
 
 function Play() {
   const { session, goHome } = useApp();
@@ -23,6 +25,12 @@ function Play() {
       return <HigherLowerGame />;
     case 'spin':
       return <SpinGame />;
+    case 'bus':
+      return <BusGame />;
+    case 'horse':
+      return <HorseGame />;
+    case 'dice':
+      return <DiceGame />;
     default:
       return <CardGame />;
   }
@@ -53,6 +61,9 @@ export function App() {
       break;
     case 'custom':
       screen = <CustomCards />;
+      break;
+    case 'classics':
+      screen = <Classics />;
       break;
     case 'online':
       screen = <OnlineStart key={route.tab + (route.code ?? '')} />;

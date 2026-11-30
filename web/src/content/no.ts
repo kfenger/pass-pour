@@ -1,6 +1,6 @@
 import type { ContentPack } from './types';
 
-export const no: ContentPack = {
+export const no: Omit<ContentPack, 'who'> = {
   drinkIf: {
     1: [
       "du noen gang har sendt en melding til feil person",

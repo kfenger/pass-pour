@@ -15,6 +15,7 @@ export type Route =
   | { name: 'summary' }
   | { name: 'settings' }
   | { name: 'custom' }
+  | { name: 'classics' }
   | { name: 'online'; tab: 'create' | 'join'; code?: string; pin?: string }
   | { name: 'room' };
 

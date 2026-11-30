@@ -18,6 +18,10 @@ export const KIND_STYLE: Record<Card['kind'], { color: string; emoji: string }> 
   'hot-seat': { color: '#FF453A', emoji: '🔥' },
   spin: { color: '#00B5AD', emoji: '🍾' },
   water: { color: '#40C8E0', emoji: '💧' },
+  snus: { color: '#1F8A70', emoji: '🫳' },
+  toast: { color: '#E5A000', emoji: '🥂' },
+  who: { color: '#1F8A70', emoji: '🫵' },
+  b2b: { color: '#8E44AD', emoji: '🪑' },
 };
 
 export interface WyrState {
@@ -162,6 +166,14 @@ function kicker(card: Card, t: Strings): string {
       return t.modes.spin.name;
     case 'water':
       return c.water;
+    case 'snus':
+      return t.snus.question(card.n);
+    case 'toast':
+      return card.n >= 10 ? t.snus.finalTitle : t.snus.toastTitle(card.n);
+    case 'who':
+      return t.modes.snus.name;
+    case 'b2b':
+      return t.modes.b2b.name;
   }
 }
 
@@ -180,6 +192,8 @@ function heading(card: Card, t: Strings, drink: DrinkMode): string | null {
       return c.hotSeat(card.player);
     case 'spin':
       return c.spinFor(card.player);
+    case 'b2b':
+      return t.b2b.pair(card.a, card.b);
     default:
       return null;
   }
@@ -196,6 +210,8 @@ function mainText(card: Card, t: Strings, drink: DrinkMode): string | null {
       return card.text;
     case 'water':
       return t.cardTitle.waterText;
+    case 'toast':
+      return card.n >= 10 ? t.snus.finalText : t.snus.toast(card.n);
     case 'drink-if':
     case 'never':
     case 'most-likely':
@@ -222,6 +238,10 @@ function footer(card: Card, t: Strings, drink: DrinkMode, online?: boolean): str
       return c.categoryRule(card.player, t.penalty(drink, 2));
     case 'hot-seat':
       return c.hotSeatRule;
+    case 'who':
+      return t.cardTitle.mostLikelyRule(drink);
+    case 'b2b':
+      return t.b2b.raise;
     default:
       return null;
   }

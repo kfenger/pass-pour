@@ -2,21 +2,26 @@ import type { Level } from '../content/types';
 
 export type Lang = 'en' | 'no';
 export type ModeId =
+  | 'snus'
   | 'mix'
   | 'drink-if'
   | 'never'
   | 'most-likely'
   | 'wyr'
   | 'truth-dare'
+  | 'b2b'
   | 'hot-seat'
   | 'bomb'
   | 'kings'
   | 'higher-lower'
+  | 'bus'
+  | 'horse'
+  | 'dice'
   | 'spin'
   | 'custom';
 
-/** sips = drinking, sober = soft drinks, points = no drinking, keep score */
-export type DrinkMode = 'sips' | 'sober' | 'points';
+/** sips = drinking (18+), points = alcohol-free: every sip counts as a point */
+export type DrinkMode = 'sips' | 'points';
 export type Theme = 'system' | 'dark' | 'light';
 
 export interface Player {
@@ -50,7 +55,11 @@ export type Card =
   | { kind: 'custom'; text: string }
   | { kind: 'hot-seat'; player: string; questions: string[] }
   | { kind: 'spin'; player: string; text: string }
-  | { kind: 'water' };
+  | { kind: 'water' }
+  | { kind: 'snus'; n: number; text: string }
+  | { kind: 'toast'; n: number }
+  | { kind: 'who'; text: string }
+  | { kind: 'b2b'; a: string; b: string; text: string };
 
 export type CardKind = Card['kind'];
 
@@ -72,4 +81,9 @@ export interface Session {
   rules: string[];
   sinceWater: number;
   startedAt: number;
+  /** questions asked (Snusboksen, back to back) */
+  asked?: number;
+  /** Snusboksen: who threw the box last, and who holds it now (player ids) */
+  thrower?: string | null;
+  holder?: string | null;
 }

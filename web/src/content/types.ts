@@ -12,6 +12,8 @@ export interface KingsRule {
 export interface ContentPack {
   /** Statement completing "Drink if …" */
   drinkIf: Tiered;
+  /** Snusboksen / "who" questions ("Who is the worst driver?") */
+  who: Tiered;
   /** Statement completing "Never have I ever …" */
   neverHaveI: Tiered;
   /** Statement completing "Who's most likely …" */

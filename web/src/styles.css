@@ -78,18 +78,12 @@ body {
   min-height: 100dvh;
 }
 
-/*
- * Tablets and computers: the whole app is scaled up to fit the screen
- * (--zoom is set in main.tsx from the window size). Viewport heights inside
- * the zoomed app use --app-h so they still fill exactly one screen.
- */
+/* full screen height (tablets are scaled with the viewport meta tag, see main.tsx) */
 :root {
-  --zoom: 1;
-  --app-h: calc(100dvh / var(--zoom));
+  --app-h: 100dvh;
 }
 
 #root {
-  zoom: var(--zoom);
   min-height: var(--app-h);
 }
 
@@ -4991,6 +4985,10 @@ textarea.text-field {
 
   .mode-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .mode-tile.classics-tile {
+    grid-column: 1 / -1;
   }
 
   .game,

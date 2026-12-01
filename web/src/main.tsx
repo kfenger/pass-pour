@@ -7,27 +7,34 @@ import { App } from './App';
 import { unlockAudio } from './feedback';
 
 /**
- * Fit the app to the screen. Phones use the design as is (zoom 1). On tablets
- * and computers (shortest side 700px+) everything is scaled up so it fills the
- * screen instead of sitting in a small column: by width, but never taller than
- * the screen, and at most 1.5x.
+ * Fit the app to the screen on tablets (iPad, Android tablets).
+ *
+ * Phones use the design as is. On a tablet we tell the browser how wide the
+ * page is (the viewport meta tag), and the browser scales everything up by
+ * itself — text, cards, screen heights, taps. It is computed from the device
+ * screen and only changes when the tablet is rotated, so it never jumps while
+ * you scroll (the browser toolbar coming and going doesn't affect it).
  */
+const VIEWPORT_DEFAULT = 'width=device-width, initial-scale=1, viewport-fit=cover';
 function fitToScreen() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const big = Math.min(w, h) >= 700;
-  const zoom = big ? Math.min(1.5, Math.max(1, Math.min(w / 520, h / 740))) : 1;
-  const root = document.documentElement.style;
-  root.setProperty('--zoom', zoom.toFixed(3));
-  // zoomed: give the app the exact screen height in (zoomed) pixels, which every
-  // browser scales the same way; phones keep the CSS default (100dvh)
-  if (zoom > 1) root.setProperty('--app-h', `${(window.visualViewport?.height ?? h) / zoom}px`);
-  else root.removeProperty('--app-h');
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (!meta) return;
+  const long = Math.max(screen.width, screen.height);
+  const short = Math.min(screen.width, screen.height);
+  const tablet = navigator.maxTouchPoints > 0 && short >= 700;
+  if (!tablet) {
+    meta.setAttribute('content', VIEWPORT_DEFAULT);
+    return;
+  }
+  const landscape = screen.orientation?.type?.startsWith('landscape') ?? window.matchMedia('(orientation: landscape)').matches;
+  const w = landscape ? long : short;
+  const h = (landscape ? short : long) * 0.92; // room for the browser bar
+  const zoom = Math.min(1.5, Math.max(1, Math.min(w / 520, h / 740)));
+  meta.setAttribute('content', `width=${Math.round(w / zoom)}, viewport-fit=cover`);
 }
 fitToScreen();
-window.addEventListener('resize', fitToScreen);
-window.visualViewport?.addEventListener('resize', fitToScreen);
-window.addEventListener('orientationchange', () => setTimeout(fitToScreen, 200));
+screen.orientation?.addEventListener?.('change', () => setTimeout(fitToScreen, 50));
+window.addEventListener('orientationchange', () => setTimeout(fitToScreen, 50));
 
 // sound needs one tap to wake up (also lets it play when an iPhone is on silent)
 unlockAudio();

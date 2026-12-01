@@ -272,7 +272,8 @@ export function StartScreen() {
       </div>
       <div className="start-hero">
         <img className="start-logo" src="./icons/icon-192.png" alt="" width={112} height={112} />
-        <h1 className="brand" style={{ fontSize: 36 }}>{t.appName}</h1>
+        <h1 className="brand wordmark" style={{ fontSize: 40 }}>{t.appName}</h1>
+        <div className="brand-tagline">{t.tagline}</div>
         <div className="brand-sub">{t.start.title}</div>
       </div>
       <div className="stack" style={{ gap: 14 }}>

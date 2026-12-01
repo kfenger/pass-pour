@@ -21,8 +21,8 @@ export const LANGS: { code: Lang; label: string; flag: string }[] = [
 type ModeText = { name: string; blurb: string; how: string };
 
 const en = {
-  appName: 'Pass & Pour',
-  tagline: 'The all‑in‑one party game',
+  appName: 'Vorslag',
+  tagline: 'The pre-party game',
   common: {
     back: 'Back',
     next: 'Next',
@@ -59,7 +59,7 @@ const en = {
   },
   age: {
     title: 'Before we pour…',
-    body: 'Pass & Pour contains drinking games for adults of legal drinking age. Play responsibly, drink water, and never drink and drive. Every game also works without alcohol.',
+    body: 'Vorslag contains drinking games for adults of legal drinking age. Play responsibly, drink water, and never drink and drive. Every game also works without alcohol.',
     confirm: "I'm of legal drinking age",
     sober: 'Play without alcohol (points)',
   },
@@ -88,7 +88,7 @@ const en = {
     customDeckSub: (n: number) => (n ? `${n} cards` : 'Write your own questions'),
   },
   installHelp: {
-    title: 'Install Pass & Pour',
+    title: 'Install Vorslag',
     ios: [
       'Open this page in Safari',
       'Tap the Share button',
@@ -216,7 +216,7 @@ const en = {
     lobby: 'Lobby',
     inviteTitle: 'Invite friends',
     inviteSub: 'Scan the code or share the link',
-    shareText: (code: string) => `Join my Pass & Pour room: ${code}`,
+    shareText: (code: string) => `Join my Vorslag room: ${code}`,
     waiting: 'Waiting for the host to start…',
     chooseGame: 'Choose a game',
     start: 'Start',
@@ -681,8 +681,8 @@ const en = {
 export type Strings = typeof en;
 
 const no: Strings = {
-  appName: 'Pass & Pour',
-  tagline: 'Alt‑i‑ett festspillet',
+  appName: 'Vorslag',
+  tagline: 'Kveldens beste forslag',
   common: {
     back: 'Tilbake',
     next: 'Neste',
@@ -719,7 +719,7 @@ const no: Strings = {
   },
   age: {
     title: 'Før vi skjenker…',
-    body: 'Pass & Pour inneholder drikkeleker for voksne over lovlig alder. Drikk ansvarlig, drikk vann, og kjør aldri i påvirket tilstand. Alle spillene fungerer også uten alkohol.',
+    body: 'Vorslag inneholder drikkeleker for voksne over lovlig alder. Drikk ansvarlig, drikk vann, og kjør aldri i påvirket tilstand. Alle spillene fungerer også uten alkohol.',
     confirm: 'Jeg er over lovlig alder',
     sober: 'Spill uten alkohol (poeng)',
   },
@@ -748,7 +748,7 @@ const no: Strings = {
     customDeckSub: (n: number) => (n ? `${n} kort` : 'Skriv egne spørsmål'),
   },
   installHelp: {
-    title: 'Installer Pass & Pour',
+    title: 'Installer Vorslag',
     ios: ['Åpne siden i Safari', 'Trykk på Del‑knappen', 'Velg «Legg til på Hjem‑skjerm»'],
     android: 'Trykk «Installer» i nettlesermenyen, eller bruk knappen under.',
     installNow: 'Installer nå',
@@ -868,7 +868,7 @@ const no: Strings = {
     lobby: 'Lobby',
     inviteTitle: 'Inviter venner',
     inviteSub: 'Skann koden eller del lenken',
-    shareText: (code: string) => `Bli med i Pass & Pour-rommet mitt: ${code}`,
+    shareText: (code: string) => `Bli med i Vorslag-rommet mitt: ${code}`,
     waiting: 'Venter på at verten starter…',
     chooseGame: 'Velg et spill',
     start: 'Start',

@@ -135,7 +135,7 @@ export const drinkChallengesNo: Tiered = {
     "{p}, ta {n1} for hver person i rommet du har kjent i over 5 år.",
     "Alle som har sjekket mobilen det siste minuttet, tar {n1}.",
     "Minifoss! Alle drikker til {p} stopper.",
-    "{p}, si «Pass & Pour» ti ganger fort. Feil = {n2}.",
+    "{p}, si «vors-slag, forslag, vorslag» ti ganger fort. Feil = {n2}.",
     "Alle som har bursdag om sommeren, tar {n1}.",
     "{p}, velg to spillere som drikker {n2} sammen.",
     "Alle drikker {n1} for hver eks de har hatt i år.",

@@ -1,4 +1,4 @@
-/* Pass & Pour — design tokens + components.
+/* Vorslag — design tokens + components.
    Apple Human-Interface feel: system font (SF Pro on Apple devices, Inter elsewhere),
    large titles, grouped lists, glass materials, generous touch targets. */
 
@@ -4996,4 +4996,25 @@ textarea.text-field {
     max-width: 620px;
     margin: 0 auto;
   }
+}
+
+/* Vorslag wordmark on the start screen */
+.brand.wordmark {
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #ffc24b 0%, #ff7a45 50%, #ff2d6f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.start-hero .brand.wordmark {
+  margin-bottom: 0;
+  line-height: 1.1;
+}
+
+.brand-tagline {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
 }

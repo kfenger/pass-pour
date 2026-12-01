@@ -136,7 +136,7 @@ export const drinkChallengesEn: Tiered = {
     "{p}, take {n1} for every person in the room you've known for over 5 years.",
     "Everyone who checked their phone in the last minute takes {n1}.",
     "Mini waterfall! Everyone drinks until {p} stops.",
-    "{p}, say \"Pass & Pour\" ten times fast. Fail = {n2}.",
+    "{p}, say \"pre-party party pre-party\" ten times fast. Fail = {n2}.",
     "Everyone who is born in the summer takes {n1}.",
     "{p}, choose two players to drink {n2} together.",
     "Everyone drinks {n1} for every ex they have had this year.",

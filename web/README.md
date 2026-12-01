@@ -1,4 +1,6 @@
-# Pass & Pour — web app (v2)
+# Vorslag — web app
+
+_Formerly “Pass & Pour”._
 
 The all‑in‑one party & drinking game, rebuilt as a fast, installable web app
 (PWA). Runs on GitHub Pages today and on your own domain later — no App Store

@@ -1,8 +1,8 @@
-/* Pass & Pour service worker: makes the app load offline after the first visit.
+/* Vorslag service worker: makes the app load offline after the first visit.
  * - Page navigations: network first, fall back to the cached app shell.
  * - Same-origin assets (hashed JS/CSS, icons, fonts): cache first, refreshed in the background.
  * Cross-origin requests (e.g. the realtime server) are never touched. */
-const CACHE = 'pp-v3';
+const CACHE = 'vorslag-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

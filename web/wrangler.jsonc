@@ -1,0 +1,11 @@
+// Cloudflare Workers (static assets) config for the web app.
+// Cloudflare builds with `npm ci && npm run build` in this folder, then
+// `npx wrangler deploy` uploads the built app from ./dist.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pass-pour",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

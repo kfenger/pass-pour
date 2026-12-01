@@ -1218,12 +1218,13 @@ textarea.text-field {
   border-radius: 16px;
   text-align: center;
   overflow: hidden;
-  animation: pop 0.3s var(--spring);
+  animation: dialog-in 0.22s var(--ease);
 }
 
-@keyframes pop {
+/* own name: "pop" is also a demo animation, which made the dialog flash twice */
+@keyframes dialog-in {
   from {
-    transform: scale(1.1);
+    transform: scale(1.06);
     opacity: 0;
   }
 }
@@ -2208,9 +2209,10 @@ textarea.text-field {
 
 .drive-off {
   position: fixed;
-  left: -80px;
+  left: -140px;
   top: 40%;
   font-size: 64px;
+  white-space: nowrap;
   z-index: 35;
   pointer-events: none;
   animation: drive 1.8s cubic-bezier(0.5, 0, 0.6, 1) forwards;
@@ -2218,8 +2220,20 @@ textarea.text-field {
 
 @keyframes drive {
   to {
-    transform: translateX(calc(100vw + 160px));
+    transform: translateX(calc(100vw + 200px));
   }
+}
+
+.drive-off .bus-forward {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+.drive-off .exhaust {
+  display: inline-block;
+  font-size: 0.6em;
+  transform: scaleX(-1);
+  opacity: 0.8;
 }
 
 .result-big {
@@ -2947,9 +2961,9 @@ textarea.text-field {
 
 /* Opus: the die goes round until the drop */
 .op-eq { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 3px; align-items: flex-end; height: 22px; }
-.op-eq i { width: 4px; background: #bf5af2; border-radius: 2px; animation: eq .5s ease-in-out infinite alternate; }
+.op-eq i { width: 4px; background: #bf5af2; border-radius: 2px; animation: op-eq .5s ease-in-out infinite alternate; }
 .op-eq i:nth-child(2) { animation-delay: .1s; } .op-eq i:nth-child(3) { animation-delay: .2s; } .op-eq i:nth-child(4) { animation-delay: .3s; } .op-eq i:nth-child(5) { animation-delay: .15s; }
-@keyframes eq { from { height: 4px; } to { height: 22px; } }
+@keyframes op-eq { from { height: 4px; } to { height: 22px; } }
 .demo-opus .op1 { left: 12%; top: 96px; } .demo-opus .op2 { left: 46%; top: 96px; } .demo-opus .op3 { left: 80%; top: 96px; }
 .op-die { position: absolute; top: 58px; font-size: 26px; animation: op-pass 4s ease-in-out; }
 @keyframes op-pass { 0%, 15% { left: 13%; transform: rotate(0); } 25% { left: 13%; transform: rotate(360deg); } 40%, 50% { left: 47%; transform: rotate(0); } 60% { left: 47%; transform: rotate(360deg); } 72%, 100% { left: 81%; } }
@@ -4729,4 +4743,19 @@ textarea.text-field {
 .turn-big b {
   font-size: 26px;
   font-weight: 900;
+}
+
+.spin-card-pen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 15px;
+}
+
+.spin-card-pen b {
+  font-size: 18px;
 }

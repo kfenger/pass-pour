@@ -240,7 +240,11 @@ export function BusView(props: TableProps) {
     <>
       {pub.status === 'off' && (
         <>
-          <div className="drive-off" aria-hidden="true">🚌💨</div>
+          <div className="drive-off" aria-hidden="true">
+            {/* the bus emoji faces left: mirror it so it drives forwards (to the right), exhaust behind */}
+            <span className="exhaust">💨</span>
+            <span className="bus-forward">🚌</span>
+          </div>
         </>
       )}
       <div className="card-area" style={{ flexDirection: 'column', gap: 10 }}>

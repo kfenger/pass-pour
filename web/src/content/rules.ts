@@ -191,11 +191,11 @@ const EN: Record<ModeId, GameRules> = {
     needs: 'Nothing',
     steps: [
       ['🍾', 'The spinner taps Spin — the bottle points at someone (never the spinner).'],
-      ['🤔', 'The one it points at chooses: 🤫 Truth or 🌰 Dare.'],
-      ['🃏', 'They get a card made just for them — answer honestly or do the dare.'],
+      ['🃏', 'The one it points at gets a party task: take a shot, sing, dance, toast with the spinner …'],
+      ['🍺', 'Every task shows its penalty — won’t do it? Drink that instead.'],
       ['🔁', 'Whoever the bottle picked spins next.'],
     ],
-    drinks: ['Refuse the card = 3 sips.', 'Did it = nobody drinks.'],
+    drinks: ['Won’t do the task = the penalty on the card (2–4 sips, or finish your glass).', 'Did it = nobody drinks.'],
   },
   'higher-lower': {
     players: '2+ players in a circle',
@@ -534,11 +534,11 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'Ingenting',
     steps: [
       ['🍾', 'Den som spinner trykker Spinn — flaska peker på noen (aldri den som spant).'],
-      ['🤔', 'Den flaska peker på velger: 🤫 Sannhet eller 🌰 Nøtt.'],
-      ['🃏', 'Hen får et kort laget bare til seg — svar ærlig eller knekk nøtta.'],
+      ['🃏', 'Den flaska peker på får en festoppgave: ta en shot, syng, dans, skål med den som spant …'],
+      ['🍺', 'Hver oppgave viser straffen — vil du ikke? Drikk den i stedet.'],
       ['🔁', 'Den flaska valgte spinner neste gang.'],
     ],
-    drinks: ['Nekter du kortet = 3 slurker.', 'Gjort = ingen drikker.'],
+    drinks: ['Vil du ikke gjøre oppgaven = straffen på kortet (2–4 slurker, eller tøm glasset).', 'Gjort = ingen drikker.'],
   },
   'higher-lower': {
     players: '2+ spillere i en ring',

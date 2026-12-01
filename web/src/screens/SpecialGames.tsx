@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
-import { fuseSeconds, resolveTruthOrDare } from '../game/engine';
+import { fuseSeconds } from '../game/engine';
+import { SPIN_TASKS, type SpinTask } from '../content/spin';
 import { modeMeta } from '../game/modes';
 import { shuffle, cryptoRng } from '../game/random';
 import { PACKS } from '../i18n';
@@ -64,12 +65,13 @@ export function PickPlayer({ title, onPick }: { title: string; onPick: (p: Playe
  * refuse = 3 sips. The one the bottle picked spins next.
  */
 export function SpinGame() {
-  const { t, settings, session, setSession, drawCtx, players } = useApp();
+  const { t, settings, session, players } = useApp();
   const [rotation, setRotation] = useState(0);
-  const [phase, setPhase] = useState<'idle' | 'spinning' | 'choose' | 'card' | 'done'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'spinning' | 'card' | 'done'>('idle');
   const [spinner, setSpinner] = useState(() => Math.floor(Math.random() * Math.max(1, players.length)));
   const [target, setTarget] = useState<number | null>(null);
-  const [task, setTask] = useState<{ kind: 'truth' | 'dare'; text: string } | null>(null);
+  const [task, setTask] = useState<SpinTask | null>(null);
+  const bag = useRef<number[]>([]);
   const [result, setResult] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -92,25 +94,22 @@ export function SpinGame() {
     setResult(null);
     sfx.spin();
     timer.current = setTimeout(() => {
+      // a task for the one the bottle picked — every task once before any repeats
+      const all = SPIN_TASKS[settings.lang];
+      if (!bag.current.length) bag.current = shuffle(cryptoRng, all.map((_, i) => i));
+      const pickT = all[bag.current.pop()!];
+      setTask({ ...pickT, text: pickT.text.replace(/\{p\}/g, players[idx].name).replace(/\{s\}/g, players[spinner % n]?.name ?? '') });
       setTarget(idx);
-      setPhase('choose');
+      setPhase('card');
       sfx.success();
     }, 3300);
   };
 
-  const choose = (kind: 'truth' | 'dare') => {
-    if (!tg) return;
-    sfx.card();
-    const card = resolveTruthOrDare(kind, tg.name, session.deck, drawCtx());
-    setTask({ kind, text: 'text' in card ? card.text : '' });
-    setPhase('card');
-  };
-
+  const penText = (p: SpinTask['pen']) => (p === 'chug' ? t.spin.chug : t.penalty(settings.drink, p));
   const finish = (done: boolean) => {
-    if (!tg) return;
+    if (!tg || !task) return;
     if (!done) {
-      setSession(addScore(session, tg.id, 3));
-      setResult(t.spin.refused(tg.name, t.penalty(settings.drink, 3)));
+      setResult(t.spin.refused(tg.name, penText(task.pen)));
       sfx.fail();
     } else {
       setResult(t.spin.did(tg.name));
@@ -124,9 +123,9 @@ export function SpinGame() {
   return (
     <GameShell>
       <div className="card-area" style={{ flexDirection: 'column', gap: 14 }}>
-        {phase === 'idle' || phase === 'spinning' || phase === 'choose' ? (
+        {phase === 'idle' || phase === 'spinning' ? (
           <>
-            <div className="spin-who">{phase === 'choose' && tg ? t.spin.pointsAt(tg.name) : sp ? t.spin.turn(sp.name) : ''}</div>
+            <div className="spin-who">{sp ? t.spin.turn(sp.name) : ''}</div>
             <div className="bottle-wrap">
               <div className="bottle-ring">
                 {players.map((p, i) => {
@@ -134,7 +133,7 @@ export function SpinGame() {
                   return (
                     <span
                       key={p.id}
-                      className={`bottle-name${target === i && phase === 'choose' ? ' on' : ''}${i === spinner % n && phase !== 'choose' ? ' spinner' : ''}`}
+                      className={`bottle-name${i === spinner % n ? ' spinner' : ''}`}
                       style={{ left: `${50 + 44 * Math.cos(a)}%`, top: `${50 + 44 * Math.sin(a)}%` }}
                     >
                       {p.name}
@@ -159,12 +158,15 @@ export function SpinGame() {
             </div>
           </>
         ) : phase === 'card' && task && tg ? (
-          <div className={`spin-card ${task.kind}`}>
+          <div className="spin-card dare">
             <div className="spin-card-who">
-              {task.kind === 'truth' ? '🤫' : '🌰'} {task.kind === 'truth' ? t.cardTitle.truth : t.cardTitle.dare} · <b>{tg.name}</b>
+              🍾 {t.spin.pointsAt(tg.name)}
             </div>
             <div className="spin-card-text">{task.text}</div>
-            <div className="spin-card-rule">{t.spin.rule(t.penalty(settings.drink, 3))}</div>
+            <div className="spin-card-pen">
+              <span>{t.spin.ifNot}</span>
+              <b>🍺 {penText(task.pen)}</b>
+            </div>
           </div>
         ) : (
           <div className="spin-result">
@@ -174,16 +176,7 @@ export function SpinGame() {
         )}
       </div>
       <div className="game-bottom">
-        {phase === 'choose' ? (
-          <>
-            <button className="btn btn-secondary" onClick={() => choose('truth')}>
-              🤫 {t.cardTitle.truth}
-            </button>
-            <button className="btn btn-primary" onClick={() => choose('dare')}>
-              🌰 {t.cardTitle.dare}
-            </button>
-          </>
-        ) : phase === 'card' ? (
+        {phase === 'card' ? (
           <>
             <button className="btn btn-danger" onClick={() => finish(false)}>
               ✗ {t.spin.refuse}
@@ -198,7 +191,6 @@ export function SpinGame() {
           </button>
         )}
       </div>
-      {phase === 'choose' && tg && <p className="hint">{t.spin.chooseHint(tg.name)}</p>}
     </GameShell>
   );
 }

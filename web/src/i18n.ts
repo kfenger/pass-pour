@@ -44,7 +44,7 @@ const en = {
     someone: 'someone',
     continue: 'Continue',
     endGame: 'End game',
-    endConfirm: 'End this game? Scores will be shown.',
+    endConfirm: 'Stop playing and go back to the games?',
     yes: 'Yes',
     no: 'No',
   },
@@ -548,7 +548,7 @@ const en = {
   },
   spin: {
     turn: (p: string) => `${p} spins the bottle`,
-    pointsAt: (p: string) => `🍾 The bottle points at ${p}!`,
+    pointsAt: (p: string) => `The bottle points at ${p}!`,
     chooseHint: (p: string) => `${p}: truth or dare? The card is just for you.`,
     rule: (pen: string) => `Do it — or refuse and drink ${pen}.`,
     refuse: 'Refuse',
@@ -556,6 +556,8 @@ const en = {
     refused: (p: string, pen: string) => `${p} refused — ${pen}! 🍺`,
     did: (p: string) => `${p} did it! 👏`,
     next: (p: string) => `${p} spins next`,
+    ifNot: 'Won’t do it?',
+    chug: 'finish your glass',
   },
   kings: {
     cup: "King's Cup",
@@ -693,7 +695,7 @@ const no: Strings = {
     someone: 'noen',
     continue: 'Fortsett',
     endGame: 'Avslutt spill',
-    endConfirm: 'Avslutte spillet? Poengene vises.',
+    endConfirm: 'Vil du slutte å spille og gå tilbake til spillene?',
     yes: 'Ja',
     no: 'Nei',
   },
@@ -1189,7 +1191,7 @@ const no: Strings = {
   },
   spin: {
     turn: (p: string) => `${p} spinner flaska`,
-    pointsAt: (p: string) => `🍾 Flaska peker på ${p}!`,
+    pointsAt: (p: string) => `Flaska peker på ${p}!`,
     chooseHint: (p: string) => `${p}: nøtt eller sannhet? Kortet er bare til deg.`,
     rule: (pen: string) => `Gjør det — eller nekt og drikk ${pen}.`,
     refuse: 'Nekter',
@@ -1197,6 +1199,8 @@ const no: Strings = {
     refused: (p: string, pen: string) => `${p} nektet — ${pen}! 🍺`,
     did: (p: string) => `${p} klarte det! 👏`,
     next: (p: string) => `${p} spinner neste gang`,
+    ifNot: 'Vil du ikke?',
+    chug: 'tøm glasset',
   },
   kings: {
     cup: 'Kongens beger',

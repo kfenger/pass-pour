@@ -14,8 +14,8 @@ import { miniOptions } from '../game/minigames';
 import { RulesSheet } from '../ui/RulesSheet';
 import type { AppMode, ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
-import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
-import { Close, Copy, RoomIcon, Share, Trophy } from '../ui/icons';
+import { Avatar, NavBar, Segmented, Switch, useWakeLock } from '../ui/kit';
+import { Close, Copy, RoomIcon, Share } from '../ui/icons';
 import { sfx } from '../feedback';
 import { LevelNote } from '../ui/Level';
 
@@ -543,7 +543,6 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
   const endGame = async () => {
     if (await confirm({ title: t.online.endToLobby, body: t.online.endConfirm, ok: t.online.endToLobby })) room.backToLobby();
   };
-  const [board, setBoard] = useState(false);
   const [rules, setRules] = useState(false);
   const [override, setOverride] = useState(false);
   const card = st.card;
@@ -604,9 +603,6 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
         </div>
         <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[st.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
           i
-        </button>
-        <button className="icon-btn" onClick={() => setBoard(true)} aria-label={t.game.scoreboard}>
-          <Trophy />
         </button>
       </div>
       {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
@@ -696,33 +692,6 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
         </>
       )}
       {rules && <RulesSheet mode={st.mode} onClose={() => setRules(false)} />}
-      {board && (
-        <Sheet title={t.game.scoreboard} onClose={() => setBoard(false)}>
-          <div className="group">
-            {[...st.players]
-              .sort((a, b) => (st.scores[b.id] ?? 0) - (st.scores[a.id] ?? 0))
-              .map((p) => (
-                <div className="cell" key={p.id}>
-                  <Avatar name={p.name} color={p.color} />
-                  <span className="cell-main cell-title">{p.name}</span>
-                  {host && (
-                    <button className="icon-btn" onClick={() => room.addScore(p.id, -1)} aria-label={`${p.name} −1`}>
-                      −
-                    </button>
-                  )}
-                  <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700 }}>{st.scores[p.id] ?? 0}</span>
-                  {host && (
-                    <button className="icon-btn" onClick={() => room.addScore(p.id, 1)} aria-label={`${p.name} +1`}>
-                      +
-                    </button>
-                  )}
-                </div>
-              ))}
-          </div>
-          <h2 className="section-title">✍️ {t.online.addCard}</h2>
-          <AddCard room={room} />
-        </Sheet>
-      )}
     </div>
   );
 }

@@ -1,0 +1,26 @@
+# Cloudflare Pages headers (GitHub Pages ignores this file).
+# The Content-Security-Policy is already inside index.html (added at build time).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Frame-Options: DENY
+
+# The app shell and service worker must always be fresh, so updates show up.
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Built files have a content hash in their name: cache them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The Opus song: cache for a week.
+/opus.mp3
+  Cache-Control: public, max-age=604800

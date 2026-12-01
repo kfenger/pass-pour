@@ -166,7 +166,7 @@ function kicker(card: Card, t: Strings): string {
     case 'custom':
       return c.custom;
     case 'hot-seat':
-      return t.modes['hot-seat'].name;
+      return '🔥';
     case 'spin':
       return t.modes.spin.name;
     case 'water':

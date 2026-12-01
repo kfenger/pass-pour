@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { addScore, isRed, type PlayingCard } from '../game/engine';
 import {
-  HORSE_FINISH, HOST, RING_SIZE, SUIT_LIST, applyMini, casinoGameOf, initMini, miniOptions, ringLeft, turnPlayer,
+  HORSE_FINISH, HOST, OPUS_ROLL_MS, RING_SIZE, SUIT_LIST, applyMini, casinoGameOf, initMini, miniOptions, ringLeft, turnPlayer,
   type Drink, type MiniAction, type MiniKind, type MiniPub, type MiniState,
 } from '../game/minigames';
 import { PACKS } from '../i18n';
 import type { Player } from '../game/types';
 import { Avatar, Confetti } from '../ui/kit';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
-import { sfx } from '../feedback';
+import { sfx, vibrate } from '../feedback';
 import { opusMusicPlaying, startOpusMusic, stopOpusMusic } from '../music';
+import { OPUS_VIDEO, YouTube, type YouTubeHandle } from '../ui/YouTube';
 import { GameShell, PickPlayer } from './SpecialGames';
 import { BlackjackView, CTurnView, PokerView, RouletteView } from './CasinoTables';
 
@@ -532,6 +533,38 @@ export function HlView(props: TableProps) {
 
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
+/** A die that tumbles through random faces for a moment before it lands. */
+function RollingDie({ value, rollKey, highlight }: { value: number; rollKey: string; highlight?: boolean }) {
+  const [face, setFace] = useState(value);
+  const [rolling, setRolling] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      setFace(value);
+      return;
+    }
+    setRolling(true);
+    sfx.tick();
+    const iv = setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 90);
+    const done = setTimeout(() => {
+      clearInterval(iv);
+      setFace(value);
+      setRolling(false);
+      if (value === 6) sfx.success();
+    }, OPUS_ROLL_MS - 150);
+    return () => {
+      clearInterval(iv);
+      clearTimeout(done);
+    };
+  }, [rollKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className={`die opus-die${rolling ? ' spinning' : ' landed'}${!rolling && value === 6 && highlight ? ' six' : ''}`} role="img" aria-label={rolling ? '…' : String(face)}>
+      {Array.from({ length: 9 }, (_, i) => (PIPS[face].includes(i) ? <i key={i} /> : <span key={i} />))}
+    </div>
+  );
+}
+
 export function OpusView(props: TableProps) {
   const { t, settings } = useApp();
   const pub = props.pub as Extract<MiniPub, { kind: 'opus' }>;
@@ -539,15 +572,13 @@ export function OpusView(props: TableProps) {
   const [now, setNow] = useState(Date.now());
   const name = (id?: string) => props.players.find((p) => p.id === id)?.name ?? '';
   const holderOf = (i: number) => props.players[pub.dice[i].holder % Math.max(1, props.players.length)];
+  const yt = useRef<YouTubeHandle>(null);
+  const [handoff, setHandoff] = useState<{ to: string; key: number } | null>(null);
 
-  useEffect(() => {
-    if (pub.phase !== 'playing') return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [pub.phase]);
   // the built-in track: the host / shared phone plays it; guests can switch it on too
   const [musicOn, setMusicOn] = useState(!props.online || props.isHost);
-  const playMusic = pub.music && musicOn;
+  const builtIn = pub.music === 'app';
+  const playMusic = builtIn && musicOn;
   useEffect(() => {
     if (!playMusic || pub.phase !== 'playing' || pub.startedAt === null) return;
     startOpusMusic(Math.max(0, (Date.now() - pub.startedAt) / 1000), pub.dropAt);
@@ -559,14 +590,35 @@ export function OpusView(props: TableProps) {
   }, [playMusic, pub.phase, pub.startedAt, pub.dropAt]);
   useEffect(() => () => stopOpusMusic(), []);
 
+  // YouTube: back to the start when a new game is set up
+  useEffect(() => {
+    if (pub.phase === 'ready') yt.current?.restart();
+  }, [pub.phase, pub.seq]);
+
+  useEffect(() => {
+    if (pub.phase !== 'playing') return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [pub.phase]);
+
   useEffect(() => {
     const e = pub.events[pub.events.length - 1];
     if (!e) return;
     if (e.k === 'drop') {
-      if (!opusMusicPlaying()) sfx.boom();
-    }
-    else if (e.k === 'pass' || e.k === 'gave') sfx.success();
-    else if (e.k === 'collision' || e.k === 'dropped') sfx.fail();
+      if (!opusMusicPlaying() && pub.music !== 'yt') sfx.boom();
+    } else if (e.k === 'pass' || e.k === 'gave') {
+      // a big, clear "the die moves on" moment — after the 6 has landed
+      const timer = setTimeout(() => {
+        setHandoff({ to: e.to ?? '', key: pub.seq });
+        sfx.success();
+        if (props.online && e.to === props.me) vibrate([60, 40, 120]);
+      }, e.k === 'pass' ? OPUS_ROLL_MS - 100 : 0);
+      const hide = setTimeout(() => setHandoff(null), (e.k === 'pass' ? OPUS_ROLL_MS : 0) + 1700);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(hide);
+      };
+    } else if (e.k === 'collision' || e.k === 'dropped') sfx.fail();
   }, [pub.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elapsed = pub.startedAt ? Math.max(0, (now - pub.startedAt) / 1000) : 0;
@@ -586,11 +638,38 @@ export function OpusView(props: TableProps) {
         return '💥 DROP!';
     }
   };
+  const [ytFailed, setYtFailed] = useState(false);
+  const [ytNudge, setYtNudge] = useState(false);
+  const showYt = pub.music === 'yt' && host;
+  // YouTube didn't load: the timer decides the drop instead
+  useEffect(() => {
+    if (!showYt || !ytFailed || pub.phase !== 'playing' || pub.startedAt === null) return;
+    if (now - pub.startedAt >= pub.dropAt * 1000) props.act({ a: 'opusDrop' });
+  }, [showYt, ytFailed, pub.phase, pub.startedAt, pub.dropAt, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       {pub.phase === 'drop' && (!props.online || (props.me && !pub.losers.includes(props.me))) && <Confetti />}
-      <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center' }}>
+      {showYt && !(ytFailed && pub.phase !== 'ready') && (
+        <div className={`opus-yt${pub.phase === 'ready' ? '' : ' mini'}`}>
+          <YouTube
+            ref={yt}
+            video={OPUS_VIDEO}
+            loading={t.opus.ytLoading}
+            failed={t.opus.ytFailed}
+            onFailed={() => setYtFailed(true)}
+            onPlaying={(time) => {
+              // the game starts the moment the music starts
+              if (pub.phase === 'ready') props.act({ a: 'opusStart', offset: time });
+            }}
+            onTime={(time) => {
+              if (pub.phase === 'playing' && time >= pub.dropAt) props.act({ a: 'opusDrop' });
+            }}
+          />
+          {pub.phase === 'ready' && !ytFailed && <p className={`hint${ytNudge ? ' nudge' : ''}`} style={{ textAlign: 'center' }}>{t.opus.ytHint}</p>}
+        </div>
+      )}
+      <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center', position: 'relative' }}>
         <div className={`opus-clock${pub.phase === 'playing' ? ' live' : ''}`}>
           <span className="eq" aria-hidden="true">
             <i />
@@ -599,22 +678,22 @@ export function OpusView(props: TableProps) {
             <i />
           </span>
           🎵 {pub.phase === 'playing' ? fmtTime(elapsed) : pub.phase === 'drop' ? '💥' : t.opus.ready}
-          {pub.music && (
+          {builtIn && (
             <button className="music-toggle" onClick={() => setMusicOn(!musicOn)} aria-pressed={musicOn} aria-label={musicOn ? t.opus.musicOn : t.opus.musicOff}>
               {musicOn ? '🔊' : '🔈'}
             </button>
           )}
         </div>
-        {pub.music && pub.phase === 'playing' && (
+        {pub.music !== 'own' && pub.phase === 'playing' && (
           <div className="opus-build" aria-label={t.opus.buildUp}>
             <i style={{ width: `${Math.min(100, (elapsed / pub.dropAt) * 100)}%` }} />
           </div>
         )}
-        {pub.music && !musicOn && pub.phase !== 'drop' && <p className="hint">{t.opus.guestMusic}</p>}
+        {builtIn && !musicOn && pub.phase !== 'drop' && <p className="hint">{t.opus.guestMusic}</p>}
 
         {pub.phase === 'drop' ? (
-          <div className="stack" style={{ gap: 8 }}>
-            <div className="result-big bad" style={{ fontSize: 40 }}>💥 DROP!</div>
+          <div className="stack opus-dropped" style={{ gap: 8 }}>
+            <div className="result-big bad" style={{ fontSize: 44 }}>💥 DROP!</div>
             <div style={{ fontWeight: 700 }}>{t.opus.losers(pub.losers.map(name).join(' & '), t.penalty(settings.drink, pub.penalty))}</div>
           </div>
         ) : (
@@ -622,13 +701,14 @@ export function OpusView(props: TableProps) {
             {pub.dice.map((d, i) => {
               const holder = holderOf(i);
               const mineDie = !props.online || props.override || holder?.id === props.me;
+              const busy = d.at !== undefined && now - d.at < OPUS_ROLL_MS;
               return (
                 <div key={i} className={`opus-die-card${mineDie && pub.phase === 'playing' ? ' mine' : ''}`}>
-                  <div className="opus-holder">
+                  <div className="opus-holder" key={d.holder}>
                     {holder && <Avatar name={holder.name} color={holder.color} />}
                     <b>{props.online && holder?.id === props.me ? t.opus.youHave : t.opus.has(holder?.name ?? '')}</b>
                   </div>
-                  <Die value={d.value} animKey={`${i}-${pub.seq}-${d.rolls}`} />
+                  <RollingDie value={d.value} rollKey={`${i}-${d.rolls}-${d.holder}-${pub.seq}`} highlight />
                   {d.choosing && mineDie ? (
                     <div className="stack" style={{ gap: 6 }}>
                       <div style={{ fontWeight: 800 }}>{t.opus.choose}</div>
@@ -645,9 +725,12 @@ export function OpusView(props: TableProps) {
                     </div>
                   ) : (
                     <div className="stack" style={{ gap: 6 }}>
-                      <button className="btn btn-primary btn-large" disabled={!mineDie || pub.phase !== 'playing'} onClick={() => props.act({ a: 'opusRoll', die: i })}>
-                        🎲 {mineDie ? t.opus.roll : t.fx.waitingFor(holder?.name ?? '')}
-                      </button>
+                      <RollButton
+                        disabled={!mineDie || pub.phase !== 'playing'}
+                        busyUntil={d.at !== undefined ? d.at + OPUS_ROLL_MS : 0}
+                        label={mineDie ? (busy ? t.opus.rolling : t.opus.roll) : t.fx.waitingFor(holder?.name ?? '')}
+                        onRoll={() => props.act({ a: 'opusRoll', die: i })}
+                      />
                       {mineDie && pub.phase === 'playing' && (
                         <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => props.act({ a: 'opusDropped', die: i })}>
                           🫳 {t.opus.dropped}
@@ -658,6 +741,15 @@ export function OpusView(props: TableProps) {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {handoff && pub.phase === 'playing' && (
+          <div key={handoff.key} className={`opus-handoff${props.online && handoff.to === props.me ? ' me' : ''}`} role="status">
+            <span className="oh-die">🎲</span>
+            <span className="oh-six">6!</span>
+            <span className="oh-arrow">➜</span>
+            <b>{props.online && handoff.to === props.me ? t.opus.yourDie : t.opus.sixTo(name(handoff.to))}</b>
           </div>
         )}
 
@@ -675,13 +767,17 @@ export function OpusView(props: TableProps) {
               className="btn btn-primary"
               onClick={() => {
                 setMusicOn(true);
-                props.act({ a: 'opusStart' });
+                if (pub.music === 'yt' && !ytFailed) {
+                  // the game starts when the video plays — iPhone may need a tap on the video itself
+                  yt.current?.play();
+                  setTimeout(() => setYtNudge(true), 1500);
+                } else props.act({ a: 'opusStart' });
               }}
             >
-              ▶️ {pub.music ? t.opus.startMusic : t.opus.start}
+              ▶️ {pub.music === 'own' ? t.opus.start : t.opus.startMusic}
             </button>
           ) : pub.phase === 'playing' ? (
-            pub.music ? (
+            builtIn ? (
               <p className="hint" style={{ flex: 1 }}>🎶 {t.opus.buildUp}…</p>
             ) : (
               <button className="btn btn-danger" onClick={() => props.act({ a: 'opusDrop' })}>
@@ -697,8 +793,33 @@ export function OpusView(props: TableProps) {
           <p className="hint" style={{ flex: 1 }}>{pub.phase === 'ready' ? t.opus.waitHost : ''}</p>
         )}
       </div>
-      {pub.phase === 'ready' && <p className="hint">{pub.music ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
+      {pub.phase === 'ready' && pub.music !== 'yt' && <p className="hint">{builtIn ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
     </>
+  );
+}
+
+/** Roll button that stays locked while the die is still tumbling (no spamming). */
+function RollButton({ disabled, busyUntil, label, onRoll }: { disabled: boolean; busyUntil: number; label: string; onRoll: () => void }) {
+  const [, force] = useState(0);
+  const [pressed, setPressed] = useState(0);
+  const lockedUntil = Math.max(busyUntil, pressed + OPUS_ROLL_MS);
+  const locked = Date.now() < lockedUntil;
+  useEffect(() => {
+    if (!locked) return;
+    const id = setTimeout(() => force((n) => n + 1), lockedUntil - Date.now() + 20);
+    return () => clearTimeout(id);
+  }, [locked, lockedUntil]);
+  return (
+    <button
+      className={`btn btn-primary btn-large${locked ? ' rolling-btn' : ''}`}
+      disabled={disabled || locked}
+      onClick={() => {
+        setPressed(Date.now());
+        onRoll();
+      }}
+    >
+      🎲 {label}
+    </button>
   );
 }
 
@@ -711,31 +832,63 @@ const SLOTS = Array.from({ length: RING_SIZE }, (_, i) => {
   return { left: 50 + 44 * Math.cos(a), top: 50 + 44 * Math.sin(a), rot: (i / RING_SIZE) * 360 };
 });
 
+/** Tiny animated scene for each card rule. */
+const ROF_FX: Record<string, string> = {
+  A: '🌊', '2': '👉', '3': '🫵', '4': '✋', '4g': '👩', '5': '👍', '6': '👨', '7': '☝️', '8': '🤝', '9': '🎤', '10': '🗂️', J: '📜', Q: '❓', K: '👑',
+};
+
+function PlayerPick({ players, exclude, onPick, title }: { players: Player[]; exclude?: string | null; onPick: (id: string) => void; title: string }) {
+  return (
+    <div className="pick-panel rof-pick">
+      <div className="pick-title">{title}</div>
+      <div className="pick-grid" style={{ marginTop: 8 }}>
+        {players
+          .filter((p) => p.id !== exclude)
+          .map((p) => (
+            <button key={p.id} className="pick-btn" onClick={() => onPick(p.id)}>
+              <Avatar name={p.name} color={p.color} />
+              <span>{p.name}</span>
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+}
+
 export function KingsView(props: TableProps) {
   const { t, settings } = useApp();
   const pub = props.pub as Extract<MiniPub, { kind: 'kings' }>;
   const canAct = useCanAct(props);
   const [pickBreaker, setPickBreaker] = useState(false);
+  const [catching, setCatching] = useState(false);
+  const [rule, setRule] = useState('');
+  const [showRules, setShowRules] = useState(false);
   const turn = turnPlayer(pub, props.players);
   const mine = canAct(turn);
-  const drawer = props.players.find((p) => p.id === pub.drawer);
+  const name = (id: string | null | undefined) => props.players.find((p) => p.id === id)?.name ?? '';
+  const drawer = props.players.find((p) => p.id === pub.drawer) ?? null;
+  const drawerMine = canAct(drawer);
   const rules = PACKS[settings.lang].kings;
   const top = pub.pile[pub.pile.length - 1];
-  const rule = top ? rules[top.c.rank] : null;
-  const left = ringLeft(pub);
-  const over = left === 0 || pub.kings >= 4;
+  const key = top ? (top.c.rank === '4' && pub.four === 'girls' ? '4g' : top.c.rank) : null;
+  const ruleText = key ? rules[key] : null;
+  const over = pub.over || ringLeft(pub) === 0;
+  const blocked = pub.need === 'give' || pub.need === 'mate';
   const breaker = props.players.find((p) => p.id === pub.breaker);
   const meBroke = !props.online || pub.breaker === props.me;
   const meDrew = !props.online || pub.drawer === props.me;
+  // Thumb Master / Question Master can report who they caught
+  const catcher = props.online ? (props.me && (props.me === pub.thumb || props.me === pub.qm) ? props.me : null) : pub.thumb || pub.qm;
 
   useEffect(() => {
     if (!pub.count) return;
     if (pub.event === 'king4') sfx.boom();
     else if (top?.c.rank === 'K') sfx.success();
     else sfx.card();
+    setRule('');
   }, [pub.count]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (pub.event === 'ring') sfx.boom();
+    if (pub.event === 'ring') sfx.fail();
   }, [pub.event, pub.breaker]);
 
   const drawRandom = () => {
@@ -746,29 +899,48 @@ export function KingsView(props: TableProps) {
   return (
     <>
       {pub.event === 'king4' && meDrew && <Confetti />}
-      <p className="footnote" style={{ textAlign: 'center', margin: '0 0 4px' }}>
-        {t.game.kingsLeft(left)} · 👑 {pub.kings}/4
-      </p>
+      <div className="rof-status">
+        <span className="rof-chip cup">🍺 {t.kings.cupLevel(pub.kings)}</span>
+        {pub.thumb && <span className="rof-chip">👍 {t.kings.thumb}: <b>{name(pub.thumb)}</b></span>}
+        {pub.qm && <span className="rof-chip">❓ {t.kings.qm}: <b>{name(pub.qm)}</b></span>}
+        {pub.mates.map((m) => (
+          <span key={m.join()} className="rof-chip">🤝 {t.kings.mateOf(name(m[0]), name(m[1]))}</span>
+        ))}
+        {pub.rules.length > 0 && (
+          <button className="rof-chip" onClick={() => setShowRules(!showRules)} aria-expanded={showRules}>
+            📜 {t.kings.rules} · {pub.rules.length}
+          </button>
+        )}
+      </div>
+      {showRules && (
+        <ol className="rof-rules">
+          {pub.rules.map((r, i) => (
+            <li key={i}>{r}</li>
+          ))}
+        </ol>
+      )}
       <div className="card-area" style={{ flexDirection: 'column', gap: 10, textAlign: 'center' }}>
-        {props.online && turn && !over ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && !over && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
-        <div className={`ring${pub.event === 'ring' ? ' ring-broken' : ''}${mine && !over ? ' can-draw' : ''}`} key={pub.round}>
-          {SLOTS.map((s, i) => (
+        {props.online && turn && !over && !blocked ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && !over && !blocked && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
+        <div className={`ring${pub.event === 'ring' ? ' ring-broken' : ''}${mine && !over && !blocked ? ' can-draw' : ''}`} key={pub.round}>
+          {SLOTS.map((sl, i) => (
             <button
               key={i}
               className={`ring-card deal-in${pub.ring[i] === '0' ? ' gone' : ''}`}
-              style={{ left: `${s.left}%`, top: `${s.top}%`, ['--rot' as string]: `${s.rot}deg`, ['--i' as string]: i * 0.35 }}
-              disabled={!mine || over || pub.ring[i] === '0'}
+              style={{ left: `${sl.left}%`, top: `${sl.top}%`, ['--rot' as string]: `${sl.rot}deg`, ['--i' as string]: i * 0.35 }}
+              disabled={!mine || over || blocked || pub.ring[i] === '0'}
               onClick={() => props.act({ a: 'draw', slot: i })}
               aria-label={t.game.draw}
             />
           ))}
           <div className="ring-center">
-            <div className="cup" aria-hidden="true">
-              🍺
-              <span className="cup-level" style={{ height: `${pub.kings * 25}%` }} />
+            <div className={`cup${pub.event === 'king4' ? ' chug' : ''}`} aria-hidden="true">
+              <span className="cup-glass">
+                <span className="cup-level" style={{ height: `${pub.event === 'king4' ? 0 : pub.kings * 25}%` }} />
+              </span>
+              {top?.c.rank === 'K' && pub.event !== 'king4' && <span key={pub.count} className="cup-pour" />}
             </div>
             {pub.pile.map((p, i) => {
-              const s = SLOTS[p.s];
+              const sl = SLOTS[p.s];
               const latest = i === pub.pile.length - 1;
               return (
                 <div
@@ -776,9 +948,9 @@ export function KingsView(props: TableProps) {
                   className={`pile-card${latest ? ' fly-in' : ''}${isRed(p.c) ? ' red' : ''}`}
                   style={{
                     transform: `translate(-50%, -50%) translate(${p.x}px, ${p.y}px) rotate(${p.r}deg)`,
-                    ['--fx' as string]: `${((s.left - 50) / 56) * 100}%`,
-                    ['--fy' as string]: `${((s.top - 50) / 56) * 100}%`,
-                    ['--fr' as string]: `${s.rot}deg`,
+                    ['--fx' as string]: `${((sl.left - 50) / 56) * 100}%`,
+                    ['--fy' as string]: `${((sl.top - 50) / 56) * 100}%`,
+                    ['--fr' as string]: `${sl.rot}deg`,
                     zIndex: i + 1,
                   }}
                   aria-label={`${p.c.rank}${p.c.suit}`}
@@ -794,23 +966,73 @@ export function KingsView(props: TableProps) {
             })}
           </div>
         </div>
-        <div style={{ minHeight: 68 }} aria-live="polite">
+        <div style={{ minHeight: 84 }} aria-live="polite">
           {pub.event === 'ring' && breaker ? (
-            meBroke ? <div className="result-big bad">{t.kings.broken(breaker.name)}</div> : <div className="small-note">{t.kings.broken(breaker.name)}</div>
-          ) : rule && top ? (
-            <div key={pub.count} className="drink-row">
-              <div className="card-text" style={{ fontSize: 22 }}>
-                {top.c.rank}
-                {top.c.suit} · {rule.title}
-                {drawer ? ` · ${drawer.name}` : ''}
+            <div className={meBroke ? 'result-big bad' : 'small-note'}>{t.kings.brokeSips(breaker.name, pub.ringPen)}</div>
+          ) : ruleText && top && key ? (
+            <div key={pub.count} className="rof-rule">
+              <span className={`rof-fx fx-${key}`} aria-hidden="true">
+                {pub.event === 'king4' ? '🍻' : ROF_FX[key]}
+              </span>
+              <div>
+                <div className="card-text" style={{ fontSize: 21 }}>
+                  {top.c.rank}
+                  {top.c.suit} · {ruleText.title}
+                  {drawer ? ` · ${drawer.name}` : ''}
+                </div>
+                <div className="rof-text">
+                  {pub.event === 'king4' ? t.kings.drinkCup(drawer?.name ?? '') : top.c.rank === 'K' ? `${t.kings.pour(drawer?.name ?? '')} ${t.kings.cupLevel(pub.kings)}` : ruleText.text}
+                </div>
               </div>
-              <div style={{ color: 'var(--text-2)', fontSize: 15 }}>{pub.event === 'king4' ? t.game.kingsCup : rule.text}</div>
             </div>
           ) : (
             <div className="small-note">{mine ? t.kings.tapRing : turn ? t.fx.waitingFor(turn.name) : ''}</div>
           )}
         </div>
+        {pub.need && drawer && !drawerMine && <div className="small-note">{t.kings.waitDrawer(drawer.name)}</div>}
       </div>
+
+      {pub.need === 'give' && drawerMine && <PlayerPick players={props.players} onPick={(id) => props.act({ a: 'give', id })} title={`👉 ${t.kings.pickGive}`} />}
+      {pub.need === 'mate' && drawerMine && <PlayerPick players={props.players} exclude={drawer?.id} onPick={(id) => props.act({ a: 'mate', id })} title={`🤝 ${t.kings.pickMate}`} />}
+      {pub.need === 'loser' && drawerMine && (
+        <>
+          <PlayerPick players={props.players} onPick={(id) => props.act({ a: 'loser', id })} title={`🍺 ${t.kings.pickLoser}`} />
+          <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center', marginTop: 6 }} onClick={() => props.act({ a: 'skip' })}>
+            {t.kings.nobody}
+          </button>
+        </>
+      )}
+      {pub.need === 'rule' && drawerMine && (
+        <form
+          className="pick-panel rof-pick"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (rule.trim()) props.act({ a: 'rule', text: rule });
+          }}
+        >
+          <div className="pick-title">📜 {t.kings.writeRule}</div>
+          <input className="text-field" value={rule} maxLength={80} placeholder={t.kings.rulePh} onChange={(e) => setRule(e.target.value)} aria-label={t.kings.writeRule} />
+          <div className="row" style={{ gap: 8, marginTop: 8 }}>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => props.act({ a: 'skip' })}>
+              {t.kings.skip}
+            </button>
+            <button type="submit" className="btn btn-primary btn-small" disabled={!rule.trim()}>
+              {t.kings.save}
+            </button>
+          </div>
+        </form>
+      )}
+      {catching && catcher && (
+        <PlayerPick
+          players={props.players}
+          exclude={props.online ? catcher : null}
+          title={`🫵 ${t.kings.whoCaught}`}
+          onPick={(id) => {
+            props.act({ a: 'caught', id });
+            setCatching(false);
+          }}
+        />
+      )}
       {pickBreaker && !props.online && (
         <PickPlayer
           title={`⭕ ${t.kings.whoBroke}`}
@@ -820,7 +1042,8 @@ export function KingsView(props: TableProps) {
           }}
         />
       )}
-      <div className="game-bottom" style={{ marginTop: 8 }}>
+      {over && <div className="result-big good" style={{ textAlign: 'center' }}>👑 {t.kings.gameOver}</div>}
+      <div className="game-bottom" style={{ marginTop: 8, flexWrap: 'wrap' }}>
         <button
           className="btn btn-danger"
           style={{ flex: '0 0 auto', width: 'auto' }}
@@ -829,13 +1052,18 @@ export function KingsView(props: TableProps) {
         >
           ⭕ {props.online ? t.kings.iBroke : t.kings.broke}
         </button>
+        {catcher && !over && (
+          <button className="btn btn-secondary" style={{ flex: '0 0 auto', width: 'auto' }} onClick={() => setCatching(!catching)}>
+            🫵 {t.kings.caught}
+          </button>
+        )}
         {over ? (
           <button className="btn btn-primary" onClick={() => props.act({ a: 'newDeck' })} disabled={!mine && !(props.online && props.isHost)}>
             🔄 {t.game.playAgain}
           </button>
         ) : (
-          <button className="btn btn-primary" onClick={drawRandom} disabled={!mine}>
-            🃏 {mine ? t.kings.drawAny : t.fx.waitingFor(turn?.name ?? '')}
+          <button className="btn btn-primary" onClick={drawRandom} disabled={!mine || blocked}>
+            🃏 {blocked && drawer ? t.kings.waitDrawer(drawer.name) : mine ? t.kings.drawAny : t.fx.waitingFor(turn?.name ?? '')}
           </button>
         )}
       </div>
@@ -843,7 +1071,12 @@ export function KingsView(props: TableProps) {
   );
 }
 
+/** Table games never squash their content: if it doesn't fit, the screen scrolls. */
 export function TableView(props: TableProps) {
+  return <div className={`table-view tv-${props.pub.kind}`}>{tableBody(props)}</div>;
+}
+
+function tableBody(props: TableProps) {
   switch (props.pub.kind) {
     case 'dice':
       return <DiceView {...props} />;

@@ -51,7 +51,9 @@ export const defaultSettings = (): Settings => ({
   opusPenalty: 5,
   opusDrop: 223,
   opusDice: 0,
-  opusMusic: true,
+  opusMusic: 'yt',
+  ringPen: 2,
+  kingsFour: 'floor',
 });
 
 export function loadSettings(): Settings {
@@ -72,7 +74,10 @@ export function loadSettings(): Settings {
     opusPenalty: typeof v.opusPenalty === 'number' && v.opusPenalty >= 1 && v.opusPenalty <= 10 ? Math.round(v.opusPenalty) : d.opusPenalty,
     opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 ? Math.round(v.opusDrop) : d.opusDrop,
     opusDice: v.opusDice === 1 || v.opusDice === 2 ? v.opusDice : 0,
-    opusMusic: v.opusMusic !== false,
+    // older versions stored true (app track) / false (own song)
+    opusMusic: v.opusMusic === 'app' || v.opusMusic === true ? 'app' : v.opusMusic === 'own' || v.opusMusic === false ? 'own' : 'yt',
+    ringPen: v.ringPen === 1 || v.ringPen === 3 ? v.ringPen : 2,
+    kingsFour: v.kingsFour === 'girls' ? 'girls' : 'floor',
   };
 }
 export const saveSettings = (s: Settings) => write(KEYS.settings, s);

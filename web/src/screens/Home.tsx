@@ -27,7 +27,9 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 export function Home() {
   const { t, push, players, session, custom, room, back, appMode } = useApp();
   const appMeta = APP_MODES.find((m) => m.id === appMode)!;
-  const games = modesFor(appMode).filter((m) => m.id !== 'custom' && !m.onlineOnly);
+  // Casino is a group game: every table is played in a room, each on their own phone
+  const casino = appMode === 'casino';
+  const games = modesFor(appMode).filter((m) => m.id !== 'custom' && (casino || !m.onlineOnly));
   const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
@@ -121,7 +123,7 @@ export function Home() {
 
       {games.length > 0 && (
       <h2 className="section-title">
-        {t.home.games} · {t.home.passPlaySub}
+        {casino ? t.home.casinoTables : `${t.home.games} · ${t.home.passPlaySub}`}
       </h2>
       )}
       <div className="mode-grid">
@@ -132,7 +134,9 @@ export function Home() {
               style={{ ['--tile' as string]: m.color }}
               onClick={() => {
                 sfx.tap();
-                push({ name: 'setup', mode: m.id });
+                // casino tables open a room with that table picked
+                if (casino) push({ name: 'online', tab: 'create', mode: m.id });
+                else push({ name: 'setup', mode: m.id });
               }}
             >
               <span className="mode-emoji" aria-hidden="true">{m.emoji}</span>

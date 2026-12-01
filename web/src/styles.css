@@ -667,7 +667,11 @@ textarea.text-field {
   display: flex;
   flex-direction: column;
   padding: calc(var(--safe-top) + 6px) var(--gutter) calc(var(--safe-bottom) + 14px);
-  overflow: hidden;
+  /* tall tables (roulette, poker) scroll; short games still fill the screen */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   animation: screen-in 0.35s var(--ease);
 }
 
@@ -2392,7 +2396,6 @@ textarea.text-field {
 }
 
 .cup {
-  font-size: 56px;
   position: relative;
 }
 
@@ -2713,11 +2716,11 @@ textarea.text-field {
 }
 
 /* Snusboksen: the box flies to the receiver, sips pop up */
-.snus .p1 { left: 12%; top: 58%; }
-.snus .p2 { left: 32%; top: 22%; }
-.snus .p3 { left: 58%; top: 22%; }
-.snus .p4 { left: 80%; top: 58%; }
-.snus .demo-q { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-weight: 900; font-size: 20px; opacity: 0.8; }
+.demo-snus .p1 { left: 12%; top: 58%; }
+.demo-snus .p2 { left: 32%; top: 22%; }
+.demo-snus .p3 { left: 58%; top: 22%; }
+.demo-snus .p4 { left: 80%; top: 58%; }
+.demo-snus .demo-q { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-weight: 900; font-size: 20px; opacity: 0.8; }
 .snus-box {
   position: absolute;
   width: 22px;
@@ -2732,9 +2735,9 @@ textarea.text-field {
   40% { left: 38%; top: 0%; transform: scale(1.3) rotate(220deg); }
   62%, 100% { left: 61%; top: 26%; transform: scale(1) rotate(360deg); }
 }
-.snus .pop-main { left: 56%; top: 6%; animation: pop 4s ease; animation-delay: 0s; }
-.snus .pop-l { left: 34%; top: 6%; animation: pop 4s ease; }
-.snus .pop-r { left: 82%; top: 42%; animation: pop 4s ease; }
+.demo-snus .pop-main { left: 56%; top: 6%; animation: pop 4s ease; animation-delay: 0s; }
+.demo-snus .pop-l { left: 34%; top: 6%; animation: pop 4s ease; }
+.demo-snus .pop-r { left: 82%; top: 42%; animation: pop 4s ease; }
 @keyframes pop {
   0%, 62% { opacity: 0; transform: translateY(8px) scale(0.6); }
   70%, 92% { opacity: 1; transform: translateY(0) scale(1); }
@@ -2742,22 +2745,22 @@ textarea.text-field {
 }
 
 /* Ride the bus: flip one card per row, face card = drink */
-.bus .d-row { position: absolute; left: 50%; display: flex; gap: 6px; transform: translateX(-50%); }
-.bus .d-row .demo-card { position: relative; }
-.bus .r1 { top: 104px; }
-.bus .r2 { top: 56px; opacity: 0; }
-.bus .r2b { top: 56px; }
-.bus .r3 { top: 8px; }
-.bus .show1 { animation: show-at-25 5s steps(1); }
-.bus .hide1 { animation: hide-at-25 5s steps(1); }
-.bus .show2 { animation: show-at-60 5s steps(1); }
-.bus .hide2 { animation: hide-at-60 5s steps(1); }
-.bus .show1, .bus .show2 { position: absolute !important; left: 0; top: 0; }
+.demo-bus .d-row { position: absolute; left: 50%; display: flex; gap: 6px; transform: translateX(-50%); }
+.demo-bus .d-row .demo-card { position: relative; }
+.demo-bus .r1 { top: 104px; }
+.demo-bus .r2 { top: 56px; opacity: 0; }
+.demo-bus .r2b { top: 56px; }
+.demo-bus .r3 { top: 8px; }
+.demo-bus .show1 { animation: show-at-25 5s steps(1); }
+.demo-bus .hide1 { animation: hide-at-25 5s steps(1); }
+.demo-bus .show2 { animation: show-at-60 5s steps(1); }
+.demo-bus .hide2 { animation: hide-at-60 5s steps(1); }
+.demo-bus .show1, .demo-bus .show2 { position: absolute !important; left: 0; top: 0; }
 @keyframes show-at-25 { 0%, 24% { opacity: 0; } 25%, 100% { opacity: 1; } }
 @keyframes hide-at-25 { 0%, 24% { opacity: 1; } 25%, 100% { opacity: 0; } }
 @keyframes show-at-60 { 0%, 59% { opacity: 0; } 60%, 100% { opacity: 1; } }
 @keyframes hide-at-60 { 0%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.bus .finger {
+.demo-bus .finger {
   position: absolute;
   font-size: 26px;
   animation: bus-finger 5s ease-in-out;
@@ -2768,7 +2771,7 @@ textarea.text-field {
   50%, 62% { left: 43%; top: 80px; }
   100% { left: 30%; top: 140px; }
 }
-.bus .pop-bus { left: 62%; top: 60px; animation: pop-late 5s ease; color: #ffd35c; font-size: 22px; }
+.demo-bus .pop-bus { left: 62%; top: 60px; animation: pop-late 5s ease; color: #ffd35c; font-size: 22px; }
 @keyframes pop-late {
   0%, 62% { opacity: 0; transform: scale(0.5); }
   70%, 92% { opacity: 1; transform: scale(1.15); }
@@ -2776,27 +2779,27 @@ textarea.text-field {
 }
 
 /* Horse race */
-.horse .d-lane {
+.demo-horse .d-lane {
   position: relative;
   height: 32px;
   margin: 6px 10px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.07);
 }
-.horse .d-lane:first-child { margin-top: 10px; }
+.demo-horse .d-lane:first-child { margin-top: 10px; }
 .d-horse { position: absolute; left: 4px; top: 2px; font-size: 20px; display: flex; align-items: center; gap: 2px; }
 .d-horse .runner { display: inline-block; transform: scaleX(-1); }
 .d-horse b { font-size: 14px; }
 .d-horse b.red { color: #ff6482; }
-.h0 { animation: race-0 4s linear; }
-.h1 { animation: race-1 4s linear; }
-.h2 { animation: race-2 4s linear; }
-.h3 { animation: race-3 4s linear; }
+.demo-horse .h0 { animation: race-0 4s linear; }
+.demo-horse .h1 { animation: race-1 4s linear; }
+.demo-horse .h2 { animation: race-2 4s linear; }
+.demo-horse .h3 { animation: race-3 4s linear; }
 @keyframes race-0 { 0% { left: 4px; } 70%, 100% { left: 52%; } }
 @keyframes race-1 { 0% { left: 4px; } 70%, 100% { left: 62%; } }
 @keyframes race-2 { 0% { left: 4px; } 70%, 100% { left: calc(100% - 48px); } }
 @keyframes race-3 { 0% { left: 4px; } 70%, 100% { left: 38%; } }
-.horse .pop-horse { right: 14px; top: 64px; animation: pop-late 4s ease; font-size: 20px; }
+.demo-horse .pop-horse { right: 14px; top: 64px; animation: pop-late 4s ease; font-size: 20px; }
 
 /* Three Man */
 .d-die {
@@ -2815,15 +2818,15 @@ textarea.text-field {
   90% { opacity: 1; }
   100% { opacity: 0; }
 }
-.dice .pop-dice { left: 50%; bottom: 14px; transform: translateX(-50%); animation: pop-dice 3.5s ease; }
+.demo-dice .pop-dice { left: 50%; bottom: 14px; transform: translateX(-50%); animation: pop-dice 3.5s ease; }
 @keyframes pop-dice { 0%, 35% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Ring of Fire */
-.kings .ring-dot { width: 14px; height: 20px; font-size: 0; }
-.kings .ring-dot.taken { animation: ring-take 4s ease; }
+.demo-kings .ring-dot { width: 14px; height: 20px; font-size: 0; }
+.demo-kings .ring-dot.taken { animation: ring-take 4s ease; }
 @keyframes ring-take { 0%, 15% { opacity: 1; } 25%, 100% { opacity: 0; } }
 .d-cup { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 30px; }
-.kings .d-drawn {
+.demo-kings .d-drawn {
   left: calc(50% - 15px);
   top: calc(50% - 21px);
   animation: ring-fly 4s cubic-bezier(0.2, 0.9, 0.25, 1.1);
@@ -2834,24 +2837,24 @@ textarea.text-field {
   45%, 90% { transform: translate(0, 0) rotate(-8deg) scale(1.1); opacity: 1; }
   100% { opacity: 0; }
 }
-.kings .pop-kings { left: 50%; bottom: 8px; transform: translateX(-50%); animation: pop-dice 4s ease; }
+.demo-kings .pop-kings { left: 50%; bottom: 8px; transform: translateX(-50%); animation: pop-dice 4s ease; }
 
 /* Higher or Lower */
-.hl .hl-a { left: 26%; top: 56px; }
-.hl .hl-b { left: 62%; top: 56px; animation: hl-in 3.5s ease; }
-.hl .hl-arrow { position: absolute; left: 47%; top: 64px; font-size: 24px; animation: hl-arrow 3.5s ease; }
+.demo-hl .hl-a { left: 26%; top: 56px; }
+.demo-hl .hl-b { left: 62%; top: 56px; animation: hl-in 3.5s ease; }
+.demo-hl .hl-arrow { position: absolute; left: 47%; top: 64px; font-size: 24px; animation: hl-arrow 3.5s ease; }
 @keyframes hl-in {
   0%, 35% { transform: translateX(60px) rotateY(90deg); opacity: 0; }
   50%, 90% { transform: none; opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes hl-arrow { 0%, 30% { transform: scale(1); } 15% { transform: scale(1.4); } 100% { transform: scale(1); } }
-.hl .pop-hl { left: 68%; top: 18px; color: #30d158; font-size: 28px; animation: pop-dice 3.5s ease; }
+.demo-hl .pop-hl { left: 68%; top: 18px; color: #30d158; font-size: 28px; animation: pop-dice 3.5s ease; }
 
 /* The Bomb */
-.bomb .b1 { left: 14%; top: 92px; }
-.bomb .b2 { left: 46%; top: 92px; }
-.bomb .b3 { left: 78%; top: 92px; }
+.demo-bomb .b1 { left: 14%; top: 92px; }
+.demo-bomb .b2 { left: 46%; top: 92px; }
+.demo-bomb .b3 { left: 78%; top: 92px; }
 .d-bomb { position: absolute; top: 40px; font-size: 32px; animation: bomb-pass 4s ease-in-out; }
 @keyframes bomb-pass {
   0% { left: 14%; transform: rotate(0); }
@@ -2864,16 +2867,131 @@ textarea.text-field {
 @keyframes boom-at { 0%, 68% { opacity: 0; transform: scale(0.3); } 74%, 92% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; } }
 
 /* Most likely: everyone points at one person */
-.ml .m1 { left: 14%; top: 96px; }
-.ml .m2 { left: 46%; top: 96px; }
-.ml .m3 { left: 78%; top: 40px; }
-.ml .target { animation: target 4s ease; }
+.demo-ml .m1 { left: 14%; top: 96px; }
+.demo-ml .m2 { left: 46%; top: 96px; }
+.demo-ml .m3 { left: 78%; top: 40px; }
+.demo-ml .target { animation: target 4s ease; }
 @keyframes target { 0%, 45% { box-shadow: 0 0 0 3px #fff; } 55%, 90% { box-shadow: 0 0 0 4px #ffd60a, 0 0 22px #ffd60a; } }
-.ml .pt { position: absolute; font-size: 26px; opacity: 0; animation: point 4s ease; }
-.ml .pt1 { left: 24%; top: 70px; transform: rotate(-20deg); }
-.ml .pt2 { left: 56%; top: 70px; transform: rotate(-30deg); animation-delay: 0.15s; }
+.demo-ml .pt { position: absolute; font-size: 26px; opacity: 0; animation: point 4s ease; }
+.demo-ml .pt1 { left: 24%; top: 70px; transform: rotate(-20deg); }
+.demo-ml .pt2 { left: 56%; top: 70px; transform: rotate(-30deg); animation-delay: 0.15s; }
 @keyframes point { 0%, 25% { opacity: 0; } 35%, 90% { opacity: 1; } 100% { opacity: 0; } }
-.ml .pop-ml { left: 66%; top: 12px; animation: pop-late 4s ease; }
+.demo-ml .pop-ml { left: 66%; top: 12px; animation: pop-late 4s ease; }
+
+/* card stack: swipe the top card away */
+.sw-card { position: absolute; left: 50%; top: 18px; width: 92px; height: 124px; margin-left: -46px; border-radius: 14px; display: grid; place-items: center; font-size: 40px; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+.sw-under { transform: rotate(-6deg) translate(-6px, 4px); opacity: .55; }
+.sw-a { animation: sw-out 4s ease; }
+.sw-b { animation: sw-in 4s ease; }
+@keyframes sw-out { 0%, 35% { transform: none; opacity: 1; } 55%, 100% { transform: translateX(-180px) rotate(-24deg); opacity: 0; } }
+@keyframes sw-in { 0%, 40% { transform: scale(.85); opacity: 0; } 60%, 100% { transform: none; opacity: 1; } }
+.sw-finger { position: absolute; font-size: 26px; animation: sw-finger 4s ease; }
+@keyframes sw-finger { 0%, 25% { left: 62%; top: 110px; opacity: 0; } 32% { opacity: 1; } 50% { left: 30%; top: 100px; opacity: 1; } 60%, 100% { opacity: 0; } }
+.pop-sw { right: 12%; top: 22px; animation: pop-late 4s ease; }
+
+/* faces that drink */
+.dr-card { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; font-weight: 900; font-size: 18px; animation: drink-pop .5s var(--spring); }
+.dr-slot { position: absolute; top: 96px; width: 34px; height: 34px; }
+.dr-slot .demo-face { left: 0; top: 0; }
+.dr-sip { position: absolute; left: 4px; top: -30px; font-size: 22px; opacity: 0; animation: pop 4s ease; }
+
+/* would you rather: everyone votes, the smaller side drinks */
+.wyr-opt { position: absolute; top: 22px; width: 38%; height: 64px; border-radius: 14px; display: grid; place-items: center; font: 900 26px var(--font-round); }
+.wyr-opt.a { left: 8%; background: #0a84ff; }
+.wyr-opt.b { right: 8%; background: #ff375f; animation: wyr-lose 4s ease; }
+@keyframes wyr-lose { 0%, 60% { box-shadow: none; } 70%, 95% { box-shadow: 0 0 0 4px #ffd60a; } }
+.wyr-f1, .wyr-f2, .wyr-f3 { position: absolute; top: 110px; font-size: 24px; opacity: 0; }
+.wyr-f1 { left: 18%; animation: vote-a 4s ease; }
+.wyr-f2 { left: 30%; animation: vote-a 4s ease .2s; }
+.wyr-f3 { left: 70%; animation: vote-b 4s ease .1s; }
+@keyframes vote-a { 0%, 15% { opacity: 0; transform: translateY(20px); } 30%, 90% { opacity: 1; transform: translateY(-20px); } 100% { opacity: 0; } }
+@keyframes vote-b { 0%, 20% { opacity: 0; transform: translateY(20px); } 35%, 90% { opacity: 1; transform: translateY(-20px); } 100% { opacity: 0; } }
+.pop-wyr { right: 12%; top: 96px; animation: pop-late 4s ease; }
+
+/* truth or dare */
+.td-btn { position: absolute; top: 96px; width: 34%; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: rgba(255,255,255,.12); }
+.td-btn.t { left: 10%; }
+.td-btn.d { right: 10%; animation: td-pick 4s ease; }
+@keyframes td-pick { 0%, 30% { background: rgba(255,255,255,.12); } 35%, 100% { background: #ff453a; } }
+.td-finger { position: absolute; font-size: 26px; animation: td-finger 4s ease; }
+@keyframes td-finger { 0% { left: 45%; top: 150px; } 30%, 40% { left: 72%; top: 118px; } 60%, 100% { left: 72%; top: 170px; opacity: 0; } }
+.td-card { position: absolute; left: 50%; top: 10px; padding: 12px 18px; margin-left: -40px; border-radius: 14px; background: #ff453a; font: 900 22px var(--font-round); opacity: 0; animation: td-card 4s var(--spring); }
+@keyframes td-card { 0%, 40% { opacity: 0; transform: scale(.4) rotateY(90deg); } 55%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* back to back: both raise a hand, different answers = drink */
+.demo-b2b .bb1 { left: 36%; top: 60px; }
+.demo-b2b .bb2 { left: 52%; top: 60px; }
+.bb-hand { position: absolute; top: 60px; font-size: 26px; opacity: 0; }
+.bb-hand.h1 { left: 22%; animation: hand-up 4s ease; }
+.bb-hand.h2 { left: 66%; animation: hand-up 4s ease .3s; }
+@keyframes hand-up { 0%, 25% { opacity: 0; transform: translateY(30px); } 35%, 90% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; } }
+.pop-b2b { left: 50%; top: 116px; transform: translateX(-50%); animation: pop-late 4s ease; }
+
+/* spin the bottle */
+.demo-spin .sp0 { left: 46%; top: 6px; }
+.demo-spin .sp1 { left: 80%; top: 62px; }
+.demo-spin .sp2 { left: 46%; top: 118px; }
+.demo-spin .sp3 { left: 10%; top: 62px; }
+.sp-bottle { position: absolute; left: 50%; top: 50%; margin: -18px 0 0 -18px; font-size: 36px; animation: bottle 4s cubic-bezier(.15,.6,.2,1); transform: rotate(45deg); }
+@keyframes bottle { 0% { transform: rotate(0); } 70%, 100% { transform: rotate(1125deg); } }
+.pop-spin { left: 86%; top: 34px; animation: pop-late 4s ease; }
+
+/* Opus: the die goes round until the drop */
+.op-eq { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 3px; align-items: flex-end; height: 22px; }
+.op-eq i { width: 4px; background: #bf5af2; border-radius: 2px; animation: eq .5s ease-in-out infinite alternate; }
+.op-eq i:nth-child(2) { animation-delay: .1s; } .op-eq i:nth-child(3) { animation-delay: .2s; } .op-eq i:nth-child(4) { animation-delay: .3s; } .op-eq i:nth-child(5) { animation-delay: .15s; }
+@keyframes eq { from { height: 4px; } to { height: 22px; } }
+.demo-opus .op1 { left: 12%; top: 96px; } .demo-opus .op2 { left: 46%; top: 96px; } .demo-opus .op3 { left: 80%; top: 96px; }
+.op-die { position: absolute; top: 58px; font-size: 26px; animation: op-pass 4s ease-in-out; }
+@keyframes op-pass { 0%, 15% { left: 13%; transform: rotate(0); } 25% { left: 13%; transform: rotate(360deg); } 40%, 50% { left: 47%; transform: rotate(0); } 60% { left: 47%; transform: rotate(360deg); } 72%, 100% { left: 81%; } }
+.op-six { left: 26%; top: 44px; color: #ffd60a; animation: pop-dice 4s ease; }
+.op-boom { position: absolute; left: 76%; top: 40px; font-size: 44px; opacity: 0; animation: boom-at 4s ease; }
+
+/* quiz */
+.qz-q { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font: 900 22px var(--font-round); }
+.qz-a { position: absolute; top: 60px; width: 26%; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; background: rgba(255,255,255,.12); }
+.qz-a.a1 { left: 6%; } .qz-a.a2 { left: 37%; } .qz-a.a3 { left: 68%; }
+.qz-a.right { animation: qz-right 4s ease; }
+.qz-a.wrong { animation: qz-wrong 4s ease; }
+@keyframes qz-right { 0%, 50% { background: rgba(255,255,255,.12); } 58%, 100% { background: #30d158; } }
+@keyframes qz-wrong { 0%, 25% { background: rgba(255,255,255,.12); } 30%, 50% { background: #0a84ff; } 58%, 100% { background: #ff453a; } }
+.pop-quiz { left: 50%; top: 116px; transform: translateX(-50%); animation: pop-late 4s ease; }
+
+/* roulette */
+.rl-wheel { position: absolute; left: 50%; top: 14px; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: conic-gradient(#1e8449 0 10deg, #c0392b 10deg 30deg, #1c1c1e 30deg 50deg, #c0392b 50deg 70deg, #1c1c1e 70deg 90deg, #c0392b 90deg 110deg, #1c1c1e 110deg 130deg, #c0392b 130deg 150deg, #1c1c1e 150deg 170deg, #c0392b 170deg 190deg, #1c1c1e 190deg 210deg, #c0392b 210deg 230deg, #1c1c1e 230deg 250deg, #c0392b 250deg 270deg, #1c1c1e 270deg 290deg, #c0392b 290deg 310deg, #1c1c1e 310deg 330deg, #c0392b 330deg 350deg, #1e8449 350deg 360deg); box-shadow: 0 0 0 4px #d4ac0d; animation: rl-spin 4s cubic-bezier(.12,.6,.1,1); }
+@keyframes rl-spin { 0% { transform: rotate(0); } 70%, 100% { transform: rotate(1440deg); } }
+.rl-ball { position: absolute; left: 50%; top: 16px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; transform-origin: 5px 58px; animation: rl-ball 4s cubic-bezier(.15,.55,.2,1); }
+@keyframes rl-ball { 0% { transform: rotate(0); } 70%, 100% { transform: rotate(-1800deg); } }
+.rl-chip { position: absolute; left: 10%; top: 100px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 12px; background: #0a84ff; box-shadow: 0 0 0 3px #fff inset; }
+.pop-roul { right: 8%; top: 40px; animation: pop-late 4s ease; }
+
+/* blackjack */
+.demo-bj .bj-d1 { left: 40%; top: 12px; } .demo-bj .bj-d2 { left: 52%; top: 12px; }
+.demo-bj .bj-p1 { left: 40%; top: 96px; animation: deal-a 4s ease; } .demo-bj .bj-p2 { left: 52%; top: 96px; animation: deal-b 4s ease; }
+@keyframes deal-a { 0%, 10% { transform: translate(40px, -80px); opacity: 0; } 25%, 100% { transform: none; opacity: 1; } }
+@keyframes deal-b { 0%, 25% { transform: translate(20px, -80px); opacity: 0; } 40%, 100% { transform: none; opacity: 1; } }
+.pop-bj { left: 50%; top: 62px; transform: translateX(-50%); animation: pop-late 4s ease; color: #ffd60a; }
+
+/* poker */
+.demo-pk .pk-b { top: 20px; opacity: 0; }
+.demo-pk .b0 { left: 14%; animation: show-at-25 5s steps(1); } .demo-pk .b1 { left: 30%; animation: show-at-25 5s steps(1); } .demo-pk .b2 { left: 46%; animation: show-at-25 5s steps(1); }
+.demo-pk .b3 { left: 62%; animation: show-at-60 5s steps(1); } .demo-pk .b4 { left: 78%; animation: show-at-60 5s steps(1); }
+.demo-pk .pk-h { top: 100px; } .demo-pk .h1 { left: 38%; transform: rotate(-8deg); } .demo-pk .h2 { left: 52%; transform: rotate(8deg); }
+.pop-pk { right: 10%; top: 104px; animation: pop-late 5s ease; }
+
+/* high card */
+.demo-hc .demo-card { top: 50px; animation: hl-in 4s ease; }
+.demo-hc .hc1 { left: 22%; } .demo-hc .hc2 { left: 45%; animation-delay: .2s; } .demo-hc .hc3 { left: 68%; animation-delay: .4s; }
+.demo-hc .best { box-shadow: 0 0 0 3px #ffd60a, 0 0 18px #ffd60a; }
+.pop-hc { left: 50%; top: 112px; transform: translateX(-50%); animation: pop-late 4s ease; }
+
+/* red or black */
+.rb-pick { position: absolute; top: 104px; font-size: 30px; }
+.rb-pick.red { left: 26%; } .rb-pick.black { left: 62%; }
+.rb-finger { position: absolute; left: 28%; font-size: 24px; animation: rb-finger 4s ease; }
+@keyframes rb-finger { 0% { top: 160px; opacity: 0; } 20%, 35% { top: 120px; opacity: 1; } 50%, 100% { top: 160px; opacity: 0; } }
+.demo-rb .rb-card { left: 45%; top: 30px; animation: hl-in 4s ease; }
+.pop-rb { right: 10%; top: 40px; animation: pop-late 4s ease; color: #30d158; }
 
 @media (prefers-reduced-motion: reduce) {
   .demo * {
@@ -3802,4 +3920,425 @@ textarea.text-field {
   border-radius: inherit;
   background: linear-gradient(90deg, #8e2de2, #ff2d55, #ffcc00);
   transition: width 0.25s linear;
+}
+
+/* ---------- Ring of Fire: the King's Cup, roles and card effects ---------- */
+.ring-center .cup {
+  position: absolute;
+  /* the glass sits next to the pile, like on a real table */
+  left: 24%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: 30%;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+}
+
+.cup-glass {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0.3));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  backdrop-filter: none;
+}
+
+.cup .cup-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #ffe08a, #f5a623 30%, #c26d06);
+  transition: height 1s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.cup .cup-level::before {
+  /* foam */
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: -5px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffbe8;
+  animation: foam 2.4s ease-in-out infinite;
+}
+
+@keyframes foam {
+  50% {
+    transform: translateY(-2px) scaleX(1.04);
+  }
+}
+
+/* a splash poured into the cup when a King is drawn */
+.cup-pour {
+  position: absolute;
+  left: 46%;
+  bottom: 30%;
+  width: 8%;
+  height: 120%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, transparent, #f5a623);
+  transform-origin: bottom;
+  animation: pour 1.2s ease-in both;
+}
+
+@keyframes pour {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  30% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.2) translateY(30px);
+    opacity: 0;
+  }
+}
+
+/* the 4th King: the cup is lifted, tilted and emptied */
+.cup.chug {
+  animation: chug 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes chug {
+  0% {
+    transform: translate(-50%, -50%);
+  }
+  40% {
+    transform: translate(-50%, -110%) scale(1.5);
+  }
+  100% {
+    transform: translate(-50%, -110%) scale(1.5) rotate(-70deg);
+  }
+}
+
+.rof-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 0 0 6px;
+}
+
+.rof-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  font-size: 13px;
+  font-weight: 600;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.rof-chip.cup {
+  background: color-mix(in srgb, #f5a623 25%, transparent);
+}
+
+.rof-rules {
+  margin: 0 auto 6px;
+  padding: 10px 14px 10px 30px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+  max-width: 420px;
+}
+
+.rof-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  animation: drink-pop 0.45s var(--spring);
+}
+
+.rof-text {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.rof-fx {
+  flex: none;
+  font-size: 44px;
+  line-height: 1;
+  display: inline-block;
+}
+
+/* one small animation per card, acting out the rule */
+.fx-A { animation: fx-wave 1.4s ease-in-out 2; }
+.fx-2 { animation: fx-point 0.9s ease 3; }
+.fx-3 { animation: fx-me 0.8s ease 3; }
+.fx-4 { animation: fx-down 1s ease 2; }
+.fx-4g, .fx-6 { animation: fx-cheers 0.8s ease 3; }
+.fx-5 { animation: fx-press 0.7s ease 3; }
+.fx-7 { animation: fx-up 0.9s ease 2; }
+.fx-8 { animation: fx-shake 0.5s ease 4; }
+.fx-9 { animation: fx-bounce 0.6s ease 4; }
+.fx-10 { animation: fx-flip 1.2s ease 2; }
+.fx-J { animation: fx-write 0.5s ease 5; }
+.fx-Q { animation: fx-spin 1.2s ease 2; }
+.fx-K { animation: fx-crown 1.2s ease 2; }
+@keyframes fx-wave { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-6px) rotate(-10deg); } 75% { transform: translateX(6px) rotate(10deg); } }
+@keyframes fx-point { 50% { transform: translateX(10px) scale(1.15); } }
+@keyframes fx-me { 50% { transform: scale(1.25); } }
+@keyframes fx-down { 50% { transform: translateY(14px) scale(0.9); } }
+@keyframes fx-cheers { 50% { transform: rotate(-14deg) scale(1.1); } }
+@keyframes fx-press { 50% { transform: translateY(6px) scaleY(0.85); } }
+@keyframes fx-up { 50% { transform: translateY(-16px) scale(1.15); } }
+@keyframes fx-shake { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+@keyframes fx-bounce { 50% { transform: translateY(-10px); } }
+@keyframes fx-flip { 50% { transform: rotateY(180deg); } }
+@keyframes fx-write { 50% { transform: translate(4px, 3px) rotate(8deg); } }
+@keyframes fx-spin { 100% { transform: rotate(360deg); } }
+@keyframes fx-crown { 0% { transform: translateY(-18px) scale(0.6); opacity: 0; } 40% { transform: translateY(0) scale(1.2); opacity: 1; } 100% { transform: none; } }
+
+.rof-pick {
+  margin-top: 6px;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rof-fx, .cup-pour, .cup.chug, .cup .cup-level::before {
+    animation: none !important;
+  }
+}
+
+/* ---------- Opus: YouTube, rolling dice, the 6 hand-over ---------- */
+.opus-yt {
+  margin: 0 0 8px;
+}
+
+.yt-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+}
+
+.opus-yt.mini .yt-wrap {
+  /* keep playing but take less room once the game is on */
+  max-width: 220px;
+  border-radius: 12px;
+}
+
+.yt-frame,
+.yt-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+}
+
+.yt-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.opus-die.spinning {
+  animation: opus-tumble 0.18s linear infinite;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent), var(--shadow);
+}
+
+.opus-die.landed {
+  animation: opus-land 0.35s var(--spring);
+}
+
+.opus-die.six {
+  box-shadow: 0 0 0 4px #ffd60a, 0 0 28px #ffd60a;
+}
+
+@keyframes opus-tumble {
+  0% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(180deg) translateY(-8px) scale(0.92); }
+  100% { transform: rotate(360deg) translateY(0); }
+}
+
+@keyframes opus-land {
+  0% { transform: scale(1.25) rotate(-8deg); }
+  100% { transform: none; }
+}
+
+.rolling-btn {
+  opacity: 0.7;
+}
+
+.opus-holder {
+  animation: drink-pop 0.45s var(--spring);
+}
+
+.opus-handoff {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 30;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #8e2de2, #ff2d55);
+  color: #fff;
+  font-size: 17px;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: handoff 1.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  pointer-events: none;
+}
+
+.opus-handoff.me {
+  background: linear-gradient(135deg, #ffcc00, #ff9500);
+  color: #1c1c1e;
+  font-size: 20px;
+}
+
+.opus-handoff .oh-six {
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.opus-handoff .oh-die {
+  font-size: 30px;
+  animation: oh-die 0.6s ease 2;
+}
+
+.opus-handoff .oh-arrow {
+  font-size: 26px;
+  animation: oh-arrow 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes handoff {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  25%, 82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(10%, -50%) scale(0.8); }
+}
+
+@keyframes oh-die {
+  50% { transform: rotate(180deg) scale(1.2); }
+}
+
+@keyframes oh-arrow {
+  to { transform: translateX(8px); }
+}
+
+.opus-dropped {
+  animation: drink-pop 0.5s var(--spring);
+}
+
+/* penalty size: what it means in sips */
+.pen-table {
+  margin-top: 10px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.pen-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  gap: 4px;
+  padding: 5px 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pen-row > span:first-child {
+  text-align: left;
+  color: var(--text-2);
+}
+
+.pen-row.head {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.pen-row .on {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  font-weight: 800;
+}
+
+/* lobby: a game that needs more players */
+.mode-meta.short {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffd60a;
+  font-weight: 800;
+}
+
+.warn-banner {
+  background: color-mix(in srgb, #ff9f0a 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #ff9f0a 60%, transparent);
+  font-weight: 600;
+  margin-top: 14px;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+/* table games: keep everything at its natural size and let the screen scroll */
+.table-view {
+  display: contents;
+}
+
+.table-view .card-area {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+/* Ring of Fire: pile to the right of the King's Cup */
+.tv-kings .pile-card {
+  left: 66%;
+}
+
+/* stacked bottom controls: buttons keep their height */
+.game-bottom.col {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.game-bottom.col > * {
+  flex: none;
+}
+
+/* nothing in a game screen gets squashed when it scrolls */
+.table-view > *,
+.game > .game-bottom,
+.game > .row,
+.game > .game-top {
+  flex-shrink: 0;
+}
+
+.hint.nudge {
+  color: var(--text);
+  font-weight: 700;
+  animation: shake 0.5s ease;
 }

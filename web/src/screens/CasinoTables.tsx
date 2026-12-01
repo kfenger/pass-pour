@@ -226,7 +226,7 @@ export function RouletteView(props: CasinoProps & { pub: RoulettePub }) {
         </div>
       )}
 
-      <div className="game-bottom" style={{ marginTop: 10, flexDirection: 'column', alignItems: 'stretch' }}>
+      <div className="game-bottom col" style={{ marginTop: 10 }}>
         {pub.phase === 'bet' ? (
           props.online ? (
             <>

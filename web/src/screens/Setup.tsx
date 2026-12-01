@@ -1,10 +1,11 @@
 import { useApp } from '../app-context';
 import { modeMeta } from '../game/modes';
-import { newSession } from '../game/engine';
+import { newSession, scaleSips } from '../game/engine';
 import { RULES } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { RulesDemo } from '../ui/RulesDemo';
 import type { Level } from '../content/types';
+import type { OpusMusic } from '../game/types';
 import { Avatar, Cell, NavBar, Segmented, Switch } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
 import { sfx } from '../feedback';
@@ -105,7 +106,6 @@ export function Setup() {
         </>
       )}
 
-      <h2 className="section-title">{t.rules.title}</h2>
       {SCALED.has(route.mode) && (
         <>
           <h2 className="section-title">{t.penaltyScale.title}</h2>
@@ -115,6 +115,7 @@ export function Setup() {
             options={([0.5, 1, 2] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
             onChange={(penaltyScale) => setSettings({ penaltyScale })}
           />
+          <PenaltyTable scale={settings.penaltyScale} />
         </>
       )}
 
@@ -129,6 +130,28 @@ export function Setup() {
         </>
       )}
 
+      {route.mode === 'kings' && (
+        <>
+          <h2 className="section-title">⚙️ {t.common.settings}</h2>
+          <div className="group">
+            <Cell title={t.kings.ringPen} sub={t.kings.ringPenSub}>
+              <Stepper label={t.kings.ringPen} value={settings.ringPen} min={1} max={3} onChange={(ringPen) => setSettings({ ringPen })} />
+            </Cell>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Segmented<'floor' | 'girls'>
+              label={t.kings.four}
+              value={settings.kingsFour}
+              options={[
+                { value: 'floor', label: `4 · ${t.kings.fourFloor}` },
+                { value: 'girls', label: `4 · ${t.kings.fourGirls}` },
+              ]}
+              onChange={(kingsFour) => setSettings({ kingsFour })}
+            />
+          </div>
+        </>
+      )}
+
       {route.mode === 'opus' && (
         <>
           <h2 className="section-title">⚙️ {t.common.settings}</h2>
@@ -136,21 +159,22 @@ export function Setup() {
             <Cell title={t.opus.penalty} sub={t.penalty(settings.drink, settings.opusPenalty)}>
               <Stepper label={t.opus.penalty} value={settings.opusPenalty} min={1} max={10} onChange={(opusPenalty) => setSettings({ opusPenalty })} />
             </Cell>
-            <Cell title={t.opus.dropAt} sub={settings.opusMusic ? undefined : t.opus.dropHint}>
+            <Cell title={t.opus.dropAt} sub={settings.opusMusic === 'app' ? undefined : t.opus.dropHint}>
               <Stepper label={t.opus.dropAt} value={settings.opusDrop} min={20} max={900} step={5} format={mmss} onChange={(opusDrop) => setSettings({ opusDrop })} />
             </Cell>
           </div>
           <div style={{ marginTop: 10 }}>
-            <Segmented<'app' | 'own'>
+            <Segmented<OpusMusic>
               label={t.opus.music}
-              value={settings.opusMusic ? 'app' : 'own'}
+              value={settings.opusMusic}
               options={[
+                { value: 'yt', label: t.opus.musicYt },
                 { value: 'app', label: t.opus.musicApp },
                 { value: 'own', label: t.opus.musicOwn },
               ]}
-              onChange={(v) => setSettings({ opusMusic: v === 'app' })}
+              onChange={(opusMusic) => setSettings({ opusMusic })}
             />
-            <p className="footnote" style={{ marginTop: 6 }}>{t.opus.musicSub}</p>
+            <p className="footnote" style={{ marginTop: 6 }}>{t.opus.musicSubs[settings.opusMusic]}</p>
           </div>
           <div style={{ marginTop: 10 }}>
             <Segmented<0 | 1 | 2>
@@ -167,6 +191,7 @@ export function Setup() {
         </>
       )}
 
+      <h2 className="section-title">{t.rules.title}</h2>
       <RulesDemo mode={route.mode} />
       <RulesBody rules={RULES[settings.lang][route.mode]} color={meta.color} />
 
@@ -189,5 +214,34 @@ export function Setup() {
         )}
       </div>
     </main>
+  );
+}
+
+/** What each penalty size means, in actual sips. */
+function PenaltyTable({ scale }: { scale: 0.5 | 1 | 2 }) {
+  const { t } = useApp();
+  const scales = [0.5, 1, 2] as const;
+  return (
+    <div className="pen-table" role="table" aria-label={t.penaltyScale.title}>
+      <div className="pen-row head" role="row">
+        <span role="columnheader">{t.penaltyScale.card}</span>
+        {scales.map((v, i) => (
+          <span key={v} role="columnheader" className={v === scale ? 'on' : ''}>
+            {t.penaltyScale.options[i]}
+          </span>
+        ))}
+      </div>
+      {[1, 2, 3, 5].map((n) => (
+        <div key={n} className="pen-row" role="row">
+          <span role="cell">{t.penaltyScale.says(n)}</span>
+          {scales.map((v) => (
+            <span key={v} role="cell" className={v === scale ? 'on' : ''}>
+              {scaleSips(n, v)} 🍺
+            </span>
+          ))}
+        </div>
+      ))}
+      <p className="footnote" style={{ margin: '8px 4px 0' }}>{t.penaltyScale.explain[scales.indexOf(scale)]}</p>
+    </div>
   );
 }

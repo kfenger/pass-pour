@@ -11,7 +11,7 @@
  * is. `HOST` is the override actor: a single phone (everyone shares it) or the
  * room host deliberately acting for a player who left their phone.
  */
-import type { ModeId, Player } from './types';
+import type { ModeId, OpusMusic, Player } from './types';
 import { fullDeck, rankValue, udValue, type PlayingCard } from './engine';
 import { cryptoRng, randInt, type Rng } from './random';
 import type { CasinoGame } from './casino';
@@ -47,7 +47,7 @@ export const HORSE_FINISH = 7;
 export const RING_SIZE = 52;
 export const SUIT_LIST = ['♠', '♥', '♦', '♣'] as const;
 
-export type DrinkWhy = 'opus' | 'collision' | 'dropped' | 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr';
+export type DrinkWhy = 'mate' | 'caught' | 'you' | 'lost' | 'opus' | 'collision' | 'dropped' | 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr';
 
 export interface Drink {
   id: string;
@@ -150,6 +150,22 @@ export interface KingsPub {
   breaker: string | null;
   /** who drew the latest card */
   drawer: string | null;
+  /** 5: Thumb Master until the next 5 */
+  thumb: string | null;
+  /** Q: Question Master until the next Queen */
+  qm: string | null;
+  /** 8: drinking mates [drawer, mate] — until the next 8 */
+  mates: string[][];
+  /** J: rules made this game */
+  rules: string[];
+  /** what the drawer must do before the next card: pick who drinks (2), pick a mate (8), write a rule (J), or who lost (4/7/9/10) */
+  need: 'give' | 'mate' | 'rule' | 'loser' | null;
+  /** sips for breaking the ring (agreed before the game) */
+  ringPen: number;
+  /** 4: 'floor' = last hand on the floor drinks, 'girls' = all girls drink */
+  four: 'floor' | 'girls';
+  /** the 4th King was drawn: the game is over */
+  over: boolean;
   round: number;
 }
 export interface OpusDie {
@@ -161,7 +177,12 @@ export interface OpusDie {
   fresh: boolean;
   /** rolled a 6 on the first roll: the holder chooses who gets it */
   choosing: boolean;
+  /** time of the last roll / hand-over (ms) — a die can't be rolled again while it is still tumbling */
+  at?: number;
 }
+
+/** how long one throw takes: no spamming the roll button */
+export const OPUS_ROLL_MS = 900;
 export interface OpusEvent {
   k: 'pass' | 'choose' | 'gave' | 'collision' | 'dropped' | 'drop';
   id?: string;
@@ -180,7 +201,7 @@ export interface OpusPub {
   events: OpusEvent[];
   seq: number;
   /** the app plays its built-in track (otherwise the group plays the real song) */
-  music: boolean;
+  music: OpusMusic;
 }
 export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub | CasinoPub;
 
@@ -209,7 +230,11 @@ export interface MiniOptions {
   /** Opus: number of dice */
   opusDice?: number;
   /** Opus: the app plays its own track */
-  opusMusic?: boolean;
+  opusMusic?: OpusMusic;
+  /** Ring of Fire: sips for breaking the ring (1–3) */
+  ringPen?: number;
+  /** Ring of Fire: 4 = floor or girls */
+  kingsFour?: 'floor' | 'girls';
   /** Casino: everyone's chips carried over from the last casino game */
   chips?: Record<string, number>;
   /** Casino: which turn game (Higher or Lower, Red or Black, …) */
@@ -217,8 +242,8 @@ export interface MiniOptions {
 }
 
 /** Game options from the player's settings. */
-export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number; opusMusic?: boolean }): MiniOptions {
-  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined, opusMusic: s.opusMusic !== false };
+export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number; opusMusic?: OpusMusic; ringPen?: number; kingsFour?: 'floor' | 'girls' }): MiniOptions {
+  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined, opusMusic: s.opusMusic, ringPen: s.ringPen, kingsFour: s.kingsFour };
 }
 
 export { udValue } from './engine';
@@ -238,10 +263,16 @@ export type MiniAction =
   | { a: 'draw'; slot: number }
   | { a: 'broke'; id?: string }
   | { a: 'newDeck' }
+  | { a: 'give'; id: string }
+  | { a: 'mate'; id: string }
+  | { a: 'rule'; text: string }
+  | { a: 'loser'; id: string }
+  | { a: 'caught'; id: string }
+  | { a: 'skip' }
   | { a: 'opusRoll'; die: number }
   | { a: 'opusGive'; die: number; id: string }
   | { a: 'opusDropped'; die: number }
-  | { a: 'opusStart' }
+  | { a: 'opusStart'; offset?: number }
   | { a: 'opusTick' }
   | { a: 'opusDrop' }
   | { a: 'opusReset' }
@@ -305,7 +336,7 @@ export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng
       return initCasinoMini(kind, players, rng, { chips: opts.chips, game: opts.casinoGame });
     case 'kings':
       priv.slots = fullDeck(rng);
-      return { priv, pub: { kind, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, turn: start(players, rng), count: 0, event: null, breaker: null, drawer: null, round: 1 } };
+      return { priv, pub: { kind, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, turn: start(players, rng), count: 0, event: null, breaker: null, drawer: null, round: 1, ...kingsFresh(opts) } };
   }
 }
 
@@ -321,7 +352,7 @@ function opusFresh(players: Player[], rng: Rng, opts: MiniOptions): OpusPub {
   return {
     kind: 'opus', phase: 'ready', dice: opusDice(players, rng, dice), startedAt: null,
     dropAt: Math.min(900, Math.max(20, Math.round(opts.opusDrop ?? 240))), penalty: Math.min(10, Math.max(1, Math.round(opts.opusPenalty ?? 5))),
-    losers: [], events: [], seq: 0, music: opts.opusMusic !== false,
+    losers: [], events: [], seq: 0, music: opts.opusMusic ?? 'yt',
   };
 }
 
@@ -558,7 +589,9 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
       const ev = (e: OpusEvent) => [...pub.events, e].slice(-4);
       if (act.a === 'opusStart') {
         if (!host || pub.phase !== 'ready') return null;
-        return { st: { priv, pub: { ...pub, phase: 'playing', startedAt: now, losers: [], events: [], seq: pub.seq + 1 } }, drinks };
+        // the song may already be a few seconds in (YouTube started before the tap reached us)
+        const offset = Math.min(900, Math.max(0, Number(act.offset) || 0));
+        return { st: { priv, pub: { ...pub, phase: 'playing', startedAt: now - offset * 1000, losers: [], events: [], seq: pub.seq + 1 } }, drinks };
       }
       if (act.a === 'opusReset') {
         if (!host || pub.phase === 'playing') return null;
@@ -568,6 +601,8 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
         if (!host || pub.phase !== 'playing' || pub.startedAt === null) return null;
         // the timer reached the drop — or the host tapped "Drop!" when it hit
         if (act.a === 'opusTick' && now - pub.startedAt < pub.dropAt * 1000) return null;
+        // with the real song on YouTube the video's own clock decides (it may be paused)
+        if (act.a === 'opusTick' && pub.music === 'yt') return null;
         // THE DROP: whoever holds a die loses
         const losers = [...new Set(pub.dice.map((d) => at(players, d.holder).id))];
         for (const id of losers) drinks.push({ id, n: pub.penalty, why: 'opus' });
@@ -591,7 +626,7 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
           events.push({ k: 'collision', id: at(players, target).id });
           target = (target + 1) % n; // the die moves on so nobody holds both
         }
-        dice[di] = { holder: target, value: dice[di].value, rolls: 0, fresh: true, choosing: false };
+        dice[di] = { holder: target, value: dice[di].value, rolls: 0, fresh: true, choosing: false, at: now };
       };
       if (act.a === 'opusDropped') {
         drinks.push({ id: holder.id, n: 1, why: 'dropped' });
@@ -606,14 +641,15 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
       }
       // roll
       if (die.choosing) return null;
+      if (die.at !== undefined && now - die.at < OPUS_ROLL_MS) return null; // still tumbling
       const value = 1 + randInt(rng, 6);
       if (value !== 6) {
-        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false };
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, at: now };
         return { st: { priv, pub: { ...pub, dice, seq: pub.seq + 1 } }, drinks };
       }
       if (die.fresh) {
         // a 6 on the very first roll: you choose who gets the die
-        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, choosing: true };
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, choosing: true, at: now };
         return { st: { priv, pub: { ...pub, dice, events: ev({ k: 'choose', id: holder.id }), seq: pub.seq + 1 } }, drinks };
       }
       dice[di] = { ...die, value };
@@ -625,44 +661,128 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
     /* ---------------- Ring of Fire ---------------- */
     case 'kings': {
       const left = ringLeft(pub);
+      const drawerP = pub.drawer ? (players.find((p) => p.id === pub.drawer) ?? null) : null;
+      const isPlayer = (id?: string): id is string => !!id && players.some((p) => p.id === id);
+      /** sips for one player — their drinking mate drinks the same (no chain) */
+      const sip = (id: string, k: number, why: DrinkWhy, chug = false) => {
+        drinks.push({ id, n: k, why, ...(chug ? { chug: true } : {}) });
+        for (const pair of pub.mates) {
+          const other = pair[0] === id ? pair[1] : pair[1] === id ? pair[0] : null;
+          if (other && isPlayer(other)) drinks.push({ id: other, n: k, why: 'mate', ...(chug ? { chug: true } : {}) });
+        }
+      };
       if (act.a === 'broke') {
         // Self-report on your own phone, or the host marks who broke the ring.
         const id = override ? act.id : by;
-        if (!id || !players.some((p) => p.id === id) || left === 0 || pub.kings >= 4) return null;
-        drinks.push({ id, n: 1, chug: true, why: 'ring' });
+        if (!isPlayer(id) || pub.over) return null;
+        sip(id, pub.ringPen, 'ring');
         return { st: { priv, pub: { ...pub, event: 'ring', breaker: id } }, drinks };
       }
       if (act.a === 'newDeck') {
-        if (!(left === 0 || pub.kings >= 4)) return null;
+        if (!pub.over && left > 0) return null;
         const drawer = n ? at(players, pub.turn) : null;
         if (!host && !mine(drawer)) return null;
         priv.slots = fullDeck(rng);
-        return { st: { priv, pub: { ...pub, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, event: null, breaker: null, drawer: null, round: pub.round + 1 } }, drinks };
+        return {
+          st: { priv, pub: { ...pub, ring: '1'.repeat(RING_SIZE), pile: [], kings: 0, event: null, breaker: null, drawer: null, round: pub.round + 1, thumb: null, qm: null, mates: [], rules: [], need: null, over: false } },
+          drinks,
+        };
+      }
+      if (act.a === 'caught') {
+        // the Thumb Master / Question Master caught someone
+        const catcher = override ? null : by;
+        if (!override && catcher !== pub.thumb && catcher !== pub.qm) return null;
+        if (!isPlayer(act.id) || act.id === catcher || pub.over) return null;
+        sip(act.id, 1, 'caught');
+        return { st: { priv, pub: { ...pub, event: null } }, drinks };
+      }
+      // answers to the latest card (the drawer, or the host for an absent drawer)
+      if (act.a === 'give' || act.a === 'mate' || act.a === 'rule' || act.a === 'loser' || act.a === 'skip') {
+        if (!pub.need || !drawerP || !mine(drawerP)) return null;
+        if (act.a === 'skip') return pub.need === 'give' || pub.need === 'mate' ? null : { st: { priv, pub: { ...pub, need: null } }, drinks };
+        if (act.a === 'give') {
+          if (pub.need !== 'give' || !isPlayer(act.id)) return null;
+          sip(act.id, 1, 'you');
+          return { st: { priv, pub: { ...pub, need: null } }, drinks };
+        }
+        if (act.a === 'mate') {
+          if (pub.need !== 'mate' || !isPlayer(act.id) || act.id === drawerP.id) return null;
+          return { st: { priv, pub: { ...pub, need: null, mates: [[drawerP.id, act.id]] } }, drinks };
+        }
+        if (act.a === 'rule') {
+          const text = act.text.replace(/\s+/g, ' ').trim().slice(0, 80);
+          if (pub.need !== 'rule' || !text) return null;
+          return { st: { priv, pub: { ...pub, need: null, rules: [...pub.rules, text].slice(-6) } }, drinks };
+        }
+        if (pub.need !== 'loser' || !isPlayer(act.id)) return null;
+        sip(act.id, 1, 'lost');
+        return { st: { priv, pub: { ...pub, need: null } }, drinks };
       }
       if (act.a !== 'draw') return null;
       const drawer = n ? at(players, pub.turn) : null;
-      if (!mine(drawer)) return null;
-      const s = act.slot;
-      if (!Number.isInteger(s) || s < 0 || s >= RING_SIZE || pub.ring[s] !== '1' || pub.kings >= 4) return null;
-      const card = priv.slots![s];
-      const ring = pub.ring.slice(0, s) + '0' + pub.ring.slice(s + 1);
+      if (!mine(drawer) || pub.over) return null;
+      // a 2 or an 8 has to be finished first
+      if (pub.need === 'give' || pub.need === 'mate') return null;
+      const sl = act.slot;
+      if (!Number.isInteger(sl) || sl < 0 || sl >= RING_SIZE || pub.ring[sl] !== '1') return null;
+      const card = priv.slots![sl];
+      const ring = pub.ring.slice(0, sl) + '0' + pub.ring.slice(sl + 1);
       const kings = pub.kings + (card.rank === 'K' ? 1 : 0);
-      if (drawer && card.rank === '3') drinks.push({ id: drawer.id, n: 2, why: 'me' });
       const fourth = kings === 4 && card.rank === 'K';
-      if (drawer && fourth) drinks.push({ id: drawer.id, n: 1, chug: true, why: 'king4' });
-      const top: PileCard = { c: card, s, r: Math.round(rng() * 50 - 25), x: Math.round(rng() * 24 - 12), y: Math.round(rng() * 16 - 8) };
+      let { thumb, qm, mates } = pub;
+      let need: KingsPub['need'] = null;
+      switch (card.rank) {
+        case '2':
+          need = players.length > 1 ? 'give' : null;
+          break;
+        case '3':
+          if (drawer) sip(drawer.id, 1, 'me');
+          break;
+        case '4':
+          need = pub.four === 'floor' ? 'loser' : null;
+          break;
+        case '5':
+          thumb = drawer?.id ?? null;
+          break;
+        case '7':
+        case '9':
+        case '10':
+          need = 'loser';
+          break;
+        case '8':
+          mates = [];
+          need = players.length > 1 ? 'mate' : null;
+          break;
+        case 'J':
+          need = 'rule';
+          break;
+        case 'Q':
+          qm = drawer?.id ?? null;
+          break;
+      }
+      // the 4th King: drink the whole King's Cup — the game is over
+      if (drawer && fourth) sip(drawer.id, 1, 'king4', true);
+      const top: PileCard = { c: card, s: sl, r: Math.round(rng() * 50 - 25), x: Math.round(rng() * 24 - 12), y: Math.round(rng() * 16 - 8) };
       return {
         st: {
           priv,
           pub: {
             ...pub, ring, pile: [...pub.pile, top].slice(-8), kings, count: pub.count + 1,
             turn: n ? (pub.turn + 1) % n : 0, event: fourth ? 'king4' : null, breaker: null, drawer: drawer?.id ?? null,
+            thumb, qm, mates, need: fourth ? null : need, over: fourth,
           },
         },
         drinks,
       };
     }
   }
+}
+
+function kingsFresh(opts: MiniOptions) {
+  return {
+    thumb: null, qm: null, mates: [] as string[][], rules: [] as string[], need: null,
+    ringPen: Math.min(3, Math.max(1, Math.round(opts.ringPen ?? 2))), four: opts.kingsFour === 'girls' ? ('girls' as const) : ('floor' as const), over: false,
+  };
 }
 
 /* ------------------------- network validation ------------------------- */
@@ -759,9 +879,16 @@ export function validMiniPub(v: unknown): MiniPub | null {
       }
       if (!int(v.kings, 0, 4) || !int(v.turn, 0, 64) || !int(v.count, 0, 1e7) || !int(v.round, 0, 1e7)) return null;
       if (!(v.event === null || v.event === 'king4' || v.event === 'ring') || !(v.breaker === null || str(v.breaker)) || !(v.drawer === null || str(v.drawer))) return null;
+      const optId = (x: unknown) => x === null || x === undefined || str(x);
+      if (!optId(v.thumb) || !optId(v.qm) || !['give', 'mate', 'rule', 'loser', null, undefined].includes(v.need as string)) return null;
+      if (!Array.isArray(v.mates) || v.mates.length > 1 || !v.mates.every((m) => Array.isArray(m) && m.length === 2 && m.every((x) => str(x)))) return null;
+      if (!Array.isArray(v.rules) || v.rules.length > 6 || !v.rules.every((x) => typeof x === 'string' && x.length <= 80)) return null;
+      if (!int(v.ringPen, 1, 3) || !(v.four === 'floor' || v.four === 'girls')) return null;
       return {
         kind: 'kings', ring: v.ring, pile, kings: v.kings as number, turn: v.turn as number, count: v.count as number,
         event: v.event as KingsPub['event'], breaker: v.breaker as string | null, drawer: v.drawer as string | null, round: v.round as number,
+        thumb: (v.thumb as string) ?? null, qm: (v.qm as string) ?? null, mates: v.mates as string[][], rules: v.rules as string[],
+        need: (v.need as KingsPub['need']) ?? null, ringPen: v.ringPen as number, four: v.four, over: v.over === true,
       };
     }
     case 'opus': {
@@ -769,12 +896,13 @@ export function validMiniPub(v: unknown): MiniPub | null {
       const dice: OpusDie[] = [];
       for (const d of v.dice) {
         if (!isObj(d) || !int(d.holder, 0, 64) || !int(d.value, 1, 6) || !int(d.rolls, 0, 1e6)) return null;
-        dice.push({ holder: d.holder as number, value: d.value as number, rolls: d.rolls as number, fresh: d.fresh === true, choosing: d.choosing === true });
+        dice.push({ holder: d.holder as number, value: d.value as number, rolls: d.rolls as number, fresh: d.fresh === true, choosing: d.choosing === true, ...(typeof d.at === 'number' && Number.isFinite(d.at) ? { at: d.at } : {}) });
       }
       if (!(v.startedAt === null || (typeof v.startedAt === 'number' && Number.isFinite(v.startedAt)))) return null;
       if (!int(v.dropAt, 20, 900) || !int(v.penalty, 1, 10) || !int(v.seq, 0, 1e7)) return null;
-      if (v.music === undefined) v.music = false;
-      if (typeof v.music !== 'boolean') return null;
+      if (v.music === undefined || v.music === false) v.music = 'own';
+      if (v.music === true) v.music = 'app';
+      if (!['yt', 'app', 'own'].includes(v.music as string)) return null;
       if (!Array.isArray(v.losers) || v.losers.length > 2 || !v.losers.every((x) => str(x))) return null;
       if (!Array.isArray(v.events) || v.events.length > 4) return null;
       const events: OpusEvent[] = [];
@@ -782,7 +910,7 @@ export function validMiniPub(v: unknown): MiniPub | null {
         if (!isObj(e) || !['pass', 'choose', 'gave', 'collision', 'dropped', 'drop'].includes(e.k as string)) return null;
         events.push({ k: e.k as OpusEvent['k'], ...(str(e.id) ? { id: e.id as string } : {}), ...(str(e.to) ? { to: e.to as string } : {}) });
       }
-      return { kind: 'opus', phase: v.phase as OpusPub['phase'], dice, startedAt: v.startedAt as number | null, dropAt: v.dropAt as number, penalty: v.penalty as number, losers: v.losers as string[], events, seq: v.seq as number, music: v.music as boolean };
+      return { kind: 'opus', phase: v.phase as OpusPub['phase'], dice, startedAt: v.startedAt as number | null, dropAt: v.dropAt as number, penalty: v.penalty as number, losers: v.losers as string[], events, seq: v.seq as number, music: v.music as OpusMusic };
     }
     default:
       return null;
@@ -811,6 +939,15 @@ export function validAction(v: unknown): MiniAction | null {
       return int(v.slot, 0, 51) ? { a: 'draw', slot: v.slot as number } : null;
     case 'broke':
       return { a: 'broke' };
+    case 'give':
+    case 'mate':
+    case 'loser':
+    case 'caught':
+      return str(v.id) ? { a: v.a, id: v.id as string } : null;
+    case 'rule':
+      return typeof v.text === 'string' && v.text.trim().length > 0 && v.text.length <= 200 ? { a: 'rule', text: v.text } : null;
+    case 'skip':
+      return { a: 'skip' };
     case 'opusRoll':
     case 'opusDropped':
       return int(v.die, 0, 1) ? { a: v.a, die: v.die as number } : null;

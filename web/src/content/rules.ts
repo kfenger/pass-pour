@@ -112,16 +112,7 @@ const EN: Record<ModeId, GameRules> = {
       'Only one raised a hand? Everyone else drinks 1 sip.',
     ],
   },
-  'hot-seat': {
-    players: '2+ players',
-    needs: 'Nothing',
-    steps: [
-      ['🔥', 'One player is in the hot seat.'],
-      ['⏱️', 'Start the 30-second timer.'],
-      ['🗣️', 'The others read all six questions, fast. Answer without thinking!'],
-    ],
-    drinks: ['Hesitate, skip or run out of time = 1 sip per question.'],
-  },
+
   bomb: {
     players: '3+ players',
     needs: 'Nothing',
@@ -134,16 +125,22 @@ const EN: Record<ModeId, GameRules> = {
     drinks: ['Holding the phone when it explodes = 3 sips.', 'Repeating something that was already said = 1 sip.'],
   },
   kings: {
-    players: '3+ players',
-    needs: 'An empty glass in the middle (the King’s Cup) — with real cards, lay them in an unbroken ring around it',
+    players: '3+ players, clockwise',
+    needs: 'A big glass in the middle (the King’s Cup). With real cards: an ordinary 52-card deck, face down in a tight, unbroken ring around the glass.',
     steps: [
-      ['🃏', 'Take turns drawing a card from the ring.'],
-      ['📖', 'Every card has a rule — the app shows it.'],
-      ['👑', 'Draw a King? Pour some of your drink into the King’s Cup.'],
-      ['⭕', 'Break the ring (leave a gap between cards) and you drink the King’s Cup. Tap “I broke the ring”.'],
+      ['🃏', 'Take turns clockwise: draw one card from the ring, show it to everyone and do what it says.'],
+      ['🍺', 'Drink after the card’s action is done, before the next player draws.'],
+      ['⭕', 'Leave a gap so two cards no longer touch = you broke the ring: 1–3 sips (set before you start).'],
+      ['👑', 'Kings 1–3: pour a splash of your drink into the King’s Cup. The 4th King drinks the whole cup — game over.'],
     ],
-    drinks: ['The person who draws the 4th King drinks the King’s Cup.', 'Whoever breaks the ring drinks the King’s Cup.', 'Each card says who drinks.'],
+    drinks: [
+      'A Waterfall · 2 You (point at someone) · 3 Me · 4 Floor (or: girls drink) · 5 Thumb Master · 6 Guys drink · 7 Heaven',
+      '8 Mate (drinks when you drink, until the next 8) · 9 Rhyme · 10 Categories · J Make a rule · Q Question Master (until the next Queen) · K King’s Cup',
+      'The app tracks the Thumb Master, Question Master, mates and rules, and counts every sip.',
+    ],
+    tip: 'No toilet without a “toilet card” (agree on one — e.g. the 4 or 5). Keep the cup safe: don’t mix milky drinks with sour or spirits — or let the 4th King chug their own glass instead.',
   },
+
   bus: {
     players: '1+ players, one at a time',
     needs: 'Nothing',
@@ -198,10 +195,10 @@ const EN: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ players in a circle',
-    needs: 'A phone with the volume up — the app plays its own build-up track. Or play “Opus” by Eric Prydz yourself. 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
+    needs: 'A phone with the volume up — the app plays the real “Opus” by Eric Prydz from YouTube (or its own offline track, or your own speaker). 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
     steps: [
-      ['🎵', 'Tap “Start the music” — the app plays a track that builds up to the drop. (Own song? Press play and tap Start at the same moment.)'],
-      ['🎲', 'Roll until you get a 6 …'],
+      ['🎵', 'Tap ▶ on the video (or “Start the music”) — the game starts the moment Opus starts.'],
+      ['🎲', 'Roll until you get a 6 — each throw takes a moment, no spamming …'],
       ['👈', '… then pass the die to the player on your left, who starts rolling at once.'],
       ['⚡', 'As the song builds, roll and pass faster and faster.'],
       ['💥', 'Holding a die when the main drop hits? You lose.'],
@@ -445,16 +442,7 @@ const NO: Record<ModeId, GameRules> = {
     ],
     drinks: ['Begge (eller ingen) rakk opp hånda? Begge drikker 1 slurk.', 'Bare én rakk opp hånda? Alle andre drikker 1 slurk.'],
   },
-  'hot-seat': {
-    players: '2+ spillere',
-    needs: 'Ingenting',
-    steps: [
-      ['🔥', 'Én spiller sitter i den varme stolen.'],
-      ['⏱️', 'Start 30-sekunders-klokka.'],
-      ['🗣️', 'De andre leser alle seks spørsmålene fort. Svar uten å tenke!'],
-    ],
-    drinks: ['Nøler, hopper over eller går tom for tid = 1 slurk per spørsmål.'],
-  },
+
   bomb: {
     players: '3+ spillere',
     needs: 'Ingenting',
@@ -467,16 +455,22 @@ const NO: Record<ModeId, GameRules> = {
     drinks: ['Holder du mobilen når den smeller = 3 slurker.', 'Gjentar du noe som allerede er sagt = 1 slurk.'],
   },
   kings: {
-    players: '3+ spillere',
-    needs: 'Et tomt glass i midten (kongens beger) — med ekte kort legger dere dem i en hel ring rundt det',
+    players: '3+ spillere, med klokka',
+    needs: 'Et stort glass i midten (kongens beger). Med ekte kort: en vanlig kortstokk (52 kort), med bildesiden ned i en tett, sammenhengende ring rundt glasset.',
     steps: [
-      ['🃏', 'Trekk et kort fra ringen hver etter tur.'],
-      ['📖', 'Hvert kort har en regel — appen viser den.'],
-      ['👑', 'Trekker du en konge? Hell litt av drikken din i kongens beger.'],
-      ['⭕', 'Bryter du ringen (det blir et hull mellom kortene), drikker du kongens beger. Trykk «Jeg brøt ringen».'],
+      ['🃏', 'Med klokka: trekk ett kort fra ringen, vis det til alle og gjør det kortet sier.'],
+      ['🍺', 'Man drikker etter at kortets handling er ferdig, før neste spiller trekker.'],
+      ['⭕', 'Blir det et gap så to kort ikke lenger berører hverandre, har du brutt ringen: 1–3 slurker (avtal før dere starter).'],
+      ['👑', 'Konge 1–3: hell en skvett av drikken din i midtglasset. Den 4. kongen drikker hele glasset — spillet er over.'],
     ],
-    drinks: ['Den som trekker den 4. kongen, drikker kongens beger.', 'Den som bryter ringen, drikker kongens beger.', 'Hvert kort sier hvem som drikker.'],
+    drinks: [
+      'Ess Fossefall · 2 Deg (pek på noen) · 3 Meg · 4 Gulv (eller: jentene drikker) · 5 Tommelmester · 6 Gutter drikker · 7 Himmel',
+      '8 Drikkepartner (drikker når du drikker, til neste 8-er) · 9 Rim · 10 Kategori · Knekt Lag en regel · Dame Question Master (til neste dame) · Konge Kongens beger',
+      'Appen holder styr på tommelmester, question master, partnere og regler, og teller alle slurkene.',
+    ],
+    tip: 'Ingen dobesøk uten «do-kort» (avtal hvilket, f.eks. 4 eller 5) — ellers straffeslurk. Trygt midtglass: ikke bland melkedrinker med surt eller sprit — eller la den 4. kongen chugge sitt eget glass i stedet.',
   },
+
   bus: {
     players: '1+ spillere, én om gangen',
     needs: 'Ingenting',
@@ -531,10 +525,10 @@ const NO: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ spillere i en ring',
-    needs: 'En mobil med lyden på — appen spiller sitt eget oppbyggingsspor. Eller spill «Opus» av Eric Prydz selv. 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
+    needs: 'En mobil med lyden på — appen spiller den ekte «Opus» av Eric Prydz fra YouTube (eller sitt eget spor uten nett, eller deres egen høyttaler). 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
     steps: [
-      ['🎵', 'Trykk «Start musikken» — appen spiller et spor som bygger seg opp mot droppet. (Egen sang? Trykk play og Start samtidig.)'],
-      ['🎲', 'Kast til du får 6 …'],
+      ['🎵', 'Trykk ▶ på videoen (eller «Start musikken») — spillet starter i det Opus starter.'],
+      ['🎲', 'Kast til du får 6 — hvert kast tar et lite øyeblikk, ingen spamming …'],
       ['👈', '… og send terningen til spilleren til venstre, som begynner å kaste med en gang.'],
       ['⚡', 'Når sangen bygger seg opp, kaster og sender dere fortere og fortere.'],
       ['💥', 'Holder du en terning når droppet kommer? Da taper du.'],

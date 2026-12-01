@@ -61,8 +61,18 @@ export function CardGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.startedAt]);
 
+  // A fast double-tap must not also answer the card that just appeared.
+  const lastTap = useRef(0);
+  const guard = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 280) return false;
+    lastTap.current = now;
+    return true;
+  };
+
   const step = useCallback(
     (from: Session) => {
+      if (!guard()) return false;
       sfx.card();
       setDir(1);
       setEvent(null);
@@ -76,6 +86,7 @@ export function CardGame() {
         sfx.success();
       }
       setSession(next);
+      return true;
     },
     [drawCtx, settings.waterEvery, setSession, players],
   );
@@ -83,7 +94,7 @@ export function CardGame() {
   const next = useCallback(() => session && step(session), [session, step]);
 
   const prev = useCallback(() => {
-    if (!session || session.pos <= 0) return;
+    if (!session || session.pos <= 0 || !guard()) return;
     sfx.tap();
     setDir(-1);
     setEvent(null);
@@ -133,16 +144,16 @@ export function CardGame() {
       msg = t.snus.gave(p.name, left?.name ?? '', right?.name ?? '');
     }
     s = { ...s, thrower: holder?.id ?? null, holder: p.id };
-    step(s);
-    setEvent(msg);
+    if (step(s))
+      setEvent(msg);
   };
 
   const refuse = () => {
     if (card?.kind !== 'truth' && card?.kind !== 'dare') return;
     const p = players.find((x) => x.name === card.player);
     if (p) {
-      step(addScore(session, p.id, 3));
-      setEvent(t.scoring.counted(p.name, 3));
+      if (step(addScore(session, p.id, 3)))
+        setEvent(t.scoring.counted(p.name, 3));
     } else next();
   };
 
@@ -172,8 +183,7 @@ export function CardGame() {
         sfx.success();
       }
     }
-    step(s2);
-    if (msg) setEvent(msg);
+    if (step(s2) && msg) setEvent(msg);
   };
 
   const julPanel =
@@ -193,8 +203,8 @@ export function CardGame() {
                 title={t.jul.santaPick(card.player)}
                 players={players.filter((p) => p.id !== session.santa)}
                 onPick={(p) => {
-                  step(addScore(session, p.id, 2));
-                  setEvent(t.scoring.counted(p.name, 2));
+                  if (step(addScore(session, p.id, 2)))
+                    setEvent(t.scoring.counted(p.name, 2));
                 }}
               />
             )
@@ -321,8 +331,8 @@ export function CardGame() {
               return;
             }
             if (gift === 'skip') {
-              step(s2);
-              setEvent(used);
+              if (step(s2))
+                setEvent(used);
               return;
             }
             setSession(s2);

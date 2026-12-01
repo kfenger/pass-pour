@@ -19,7 +19,7 @@ export interface DrawCtx {
 
 /** Modes that are a stream of cards (the rest have their own screens). */
 export const CARD_MODES: ModeId[] = [
-  'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'hot-seat', 'spin', 'custom',
+  'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'spin', 'custom',
 ];
 
 /** Snusboksen: a toast every 10th question, final toast at 100. */

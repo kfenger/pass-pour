@@ -363,6 +363,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const adult = ageOk === 'drinks';
   const onlineModes = MODES.filter((m) => m.online && m.app === appMode);
+  const short = Math.max(0, modeMeta(st.mode).min - st.players.length);
 
   return (
     <main className="screen">
@@ -432,6 +433,11 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                 >
                   <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true">{m.emoji}</span>
                   <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
+                  {m.min > 1 && (
+                    <div className={`mode-meta${st.players.length < m.min ? ' short' : ''}`}>
+                      👥 {st.players.length < m.min ? t.online.needMore(m.min - st.players.length) : `${m.min}+`}
+                    </div>
+                  )}
                 </button>
                 <button className="tile-info" onClick={() => setRulesFor(m.id)} aria-label={t.rules.open(t.modes[m.id].name)}>
                   i
@@ -439,14 +445,23 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
               </div>
             ))}
           </div>
-          <h2 className="section-title">{t.setup.intensity}</h2>
-          <Segmented<Level>
-            label={t.setup.intensity}
-            value={st.level}
-            options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
-            onChange={(level) => room.setOptions({ level })}
-          />
+          {appMode !== 'casino' && (
+            <>
+              <h2 className="section-title">{t.setup.intensity}</h2>
+              <Segmented<Level>
+                label={t.setup.intensity}
+                value={st.level}
+                options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
+                onChange={(level) => room.setOptions({ level })}
+              />
+            </>
+          )}
           <div className="spacer" />
+          {short > 0 && (
+            <div className="banner warn-banner" role="alert">
+              ⚠️ {t.online.tooFew(t.modes[st.mode].name, modeMeta(st.mode).min, st.players.length)}
+            </div>
+          )}
           <button
             className="btn btn-primary"
             style={{ marginTop: 26 }}
@@ -458,7 +473,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
               room.start(st.mode, miniOptions(settings));
             }}
           >
-            {t.online.start} · {t.modes[st.mode].name}
+            {short > 0 ? t.online.waitingMore(short) : `${t.online.start} · ${t.modes[st.mode].name}`}
           </button>
         </>
       )}

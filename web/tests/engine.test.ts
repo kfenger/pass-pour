@@ -243,7 +243,7 @@ describe('table games', async () => {
   });
 
   it('Opus: roll until a 6, pass left; first-roll 6 lets you choose; holders at the drop lose', () => {
-    let st = initMini('opus', players, rng, { opusDice: 1, opusDrop: 60, opusPenalty: 4 });
+    let st = initMini('opus', players, rng, { opusDice: 1, opusDrop: 60, opusPenalty: 4, opusMusic: 'app' });
     expect(applyMini(st, { a: 'opusRoll', die: 0 }, HOST, players, o)).toBeNull(); // not started
     st = applyMini(st, { a: 'opusStart' }, HOST, players, { rng, now: 0 })!.st;
     let passes = 0;
@@ -253,14 +253,18 @@ describe('table games', async () => {
       const d = pub.dice[0];
       const holder = players[d.holder];
       const other = players.find((p) => p.id !== holder.id)!;
-      expect(applyMini(st, { a: 'opusRoll', die: 0 }, other.id, players, { rng, now: 1 })).toBeNull(); // not your die
+      const now = 1000 + i * 1000;
+      expect(applyMini(st, { a: 'opusRoll', die: 0 }, other.id, players, { rng, now })).toBeNull(); // not your die
       if (d.choosing) {
         chooses++;
-        st = applyMini(st, { a: 'opusGive', die: 0, id: other.id }, holder.id, players, { rng, now: 1 })!.st;
+        st = applyMini(st, { a: 'opusGive', die: 0, id: other.id }, holder.id, players, { rng, now })!.st;
         expect((st.pub as typeof pub).dice[0].holder).toBe(players.indexOf(other));
         continue;
       }
-      const res = applyMini(st, { a: 'opusRoll', die: 0 }, holder.id, players, { rng, now: 1 })!;
+      const res = applyMini(st, { a: 'opusRoll', die: 0 }, holder.id, players, { rng, now })!;
+      // no spamming: the die is still tumbling a moment later
+      const again = res.st.pub as typeof pub;
+      if (!again.dice[0].choosing) expect(applyMini(res.st, { a: 'opusRoll', die: 0 }, players[again.dice[0].holder].id, players, { rng, now: now + 300 })).toBeNull();
       if ((res.st.pub as typeof pub).dice[0].holder !== d.holder) {
         passes++;
         expect((res.st.pub as typeof pub).dice[0].holder).toBe((d.holder + 1) % players.length);
@@ -271,6 +275,9 @@ describe('table games', async () => {
     expect(chooses).toBeGreaterThan(0);
     expect(applyMini(st, { a: 'opusTick' }, HOST, players, { rng, now: 30_000 })).toBeNull(); // not yet
     const drop = applyMini(st, { a: 'opusTick' }, HOST, players, { rng, now: 60_000 })!;
+    // with YouTube the video's clock decides, never the wall clock
+    const ytSt = { ...st, pub: { ...st.pub, music: 'yt' } } as typeof st;
+    expect(applyMini(ytSt, { a: 'opusTick' }, HOST, players, { rng, now: 600_000 })).toBeNull();
     const holder = players[(st.pub as { dice: { holder: number }[] }).dice[0].holder];
     expect(drop.drinks).toEqual([{ id: holder.id, n: 4, why: 'opus' }]);
     expect(validMiniPub(JSON.parse(JSON.stringify(drop.st.pub)))).not.toBeNull();
@@ -315,8 +322,56 @@ describe('table games', async () => {
     expect(pub.pile[0].s).toBe(10);
     expect(applyMini(st, { a: 'draw', slot: 10 }, HOST, players, o)).toBeNull(); // already taken
     const res = applyMini(st, { a: 'broke' }, 'c', players, o)!;
-    expect(res.drinks).toEqual([{ id: 'c', n: 1, chug: true, why: 'ring' }]);
+    expect(res.drinks).toEqual([{ id: 'c', n: 2, why: 'ring' }]); // 2 sips by default (1–3)
     expect(validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+  });
+
+  it("King's Cup: card rules, mates, roles and the 4th King ends the game", () => {
+    let st = initMini('kings', players, rng, { ringPen: 3 });
+    let slot = 0;
+    let sawMate = false;
+    for (let guard = 0; guard < 200; guard++) {
+      const pub = st.pub as { need: string | null; drawer: string | null; over: boolean; mates: string[][]; thumb: string | null; qm: string | null; kings: number };
+      if (pub.over) break;
+      const drawer = pub.drawer!;
+      if (pub.need === 'give') {
+        // the next card can't be drawn before the 2 is given out
+        expect(applyMini(st, { a: 'draw', slot }, turnPlayer(st.pub, players)!.id, players, o)).toBeNull();
+        st = applyMini(st, { a: 'give', id: players[0].id }, drawer, players, o)!.st;
+        continue;
+      }
+      if (pub.need === 'mate') {
+        const mate = players.find((p) => p.id !== drawer)!.id;
+        st = applyMini(st, { a: 'mate', id: mate }, drawer, players, o)!.st;
+        // when one mate drinks, the other drinks the same
+        const r = applyMini(st, { a: 'broke' }, drawer, players, o)!;
+        expect(r.drinks).toEqual([{ id: drawer, n: 3, why: 'ring' }, { id: mate, n: 3, why: 'mate' }]);
+        sawMate = true;
+        continue;
+      }
+      if (pub.need === 'rule') {
+        st = applyMini(st, { a: 'rule', text: '  no   saying yes ' }, drawer, players, o)!.st;
+        expect((st.pub as { rules: string[] }).rules.at(-1)).toBe('no saying yes');
+        continue;
+      }
+      if (pub.need === 'loser') {
+        st = applyMini(st, { a: 'skip' }, drawer, players, o)!.st;
+        continue;
+      }
+      const turn = turnPlayer(st.pub, players)!;
+      const res = applyMini(st, { a: 'draw', slot: slot++ }, turn.id, players, o)!;
+      st = res.st;
+      const top = (st.pub as { pile: { c: { rank: string } }[] }).pile.at(-1)!.c.rank;
+      if (top === '5') expect((st.pub as { thumb: string }).thumb).toBe(turn.id);
+      if (top === 'Q') expect((st.pub as { qm: string }).qm).toBe(turn.id);
+      expect(validMiniPub(JSON.parse(JSON.stringify(st.pub)))).not.toBeNull();
+    }
+    const end = st.pub as { over: boolean; kings: number; event: string };
+    expect(end.over).toBe(true);
+    expect(end.kings).toBe(4);
+    expect(end.event).toBe('king4');
+    expect(sawMate).toBe(true);
+    expect(validAction({ a: 'rule', text: 'x'.repeat(500) })).toBeNull();
   });
 
   it('rejects host-only or malformed actions from guests', () => {

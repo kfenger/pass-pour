@@ -10,7 +10,6 @@ export type ModeId =
   | 'wyr'
   | 'truth-dare'
   | 'b2b'
-  | 'hot-seat'
   | 'bomb'
   | 'kings'
   | 'higher-lower'
@@ -35,6 +34,8 @@ export type ModeId =
   | 'c-oddeven';
 
 /** The big modes on the start screen. Each has its own games and rules. */
+export type OpusMusic = 'yt' | 'app' | 'own';
+
 export type AppMode = 'fest' | 'jul' | 'casino';
 
 /** sips = drinking (18+), points = alcohol-free: every sip counts as a point */
@@ -66,8 +67,12 @@ export interface Settings {
   opusDrop: number;
   /** Opus: number of dice (0 = automatic: 2 dice for more than 6 players) */
   opusDice: 0 | 1 | 2;
-  /** Opus: play the app's own build-up track (false = play the real song yourself) */
-  opusMusic: boolean;
+  /** Opus music: the real song on YouTube, the app's own track, or your own speaker */
+  opusMusic: OpusMusic;
+  /** Ring of Fire: sips for breaking the ring (1–3) */
+  ringPen: number;
+  /** Ring of Fire: 4 = floor (last hand down drinks) or girls drink */
+  kingsFour: 'floor' | 'girls';
 }
 
 export type Card =

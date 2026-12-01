@@ -370,7 +370,16 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   return (
     <main className="screen">
       {/* back = look around the app; the group stays (📡 at the top brings you back) */}
-      <NavBar onBack={goHome} backLabel={t.online.browse} title={t.online.lobby} />
+      <NavBar
+        onBack={goHome}
+        backLabel={t.online.browse}
+        title={t.online.lobby}
+        right={
+          <button className="leave-chip" onClick={onLeave}>
+            🚪 {t.online.leaveGroup}
+          </button>
+        }
+      />
       {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
 
       {host ? <Invite room={room} /> : (
@@ -420,8 +429,13 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
         )}
       </div>
 
-      <h2 className="section-title">✍️ {t.online.addCard} · {st.customCount}</h2>
-      <AddCard room={room} />
+      {modeMeta(st.mode).app === 'fest' && (
+        <>
+          <h2 className="section-title">✍️ {t.online.addCard} · {st.customCount}</h2>
+          <AddCard room={room} />
+          <p className="footnote">🕶️ {t.online.addCardAnon}</p>
+        </>
+      )}
 
       {host && (
         <>

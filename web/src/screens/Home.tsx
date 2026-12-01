@@ -25,12 +25,15 @@ const isStandalone = () =>
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function Home() {
-  const { t, push, players, session, custom, room, back, appMode } = useApp();
+  const { t, push, players, session, room, back, appMode } = useApp();
   const appMeta = APP_MODES.find((m) => m.id === appMode)!;
   // Casino is a group game: every table is played in a room, each on their own phone
   const casino = appMode === 'casino';
   const inRoom = !!room && !room.current?.error;
-  const games = modesFor(appMode).filter((m) => m.id !== 'custom' && (casino || !m.onlineOnly));
+  // order: Party Mix, Snusboksen, the rest — games that aren't ready yet last
+  const all = modesFor(appMode);
+  const first = ['mix', 'snus'].map((id) => all.find((m) => m.id === id)).filter((m): m is (typeof all)[number] => !!m);
+  const games = [...first, ...all.filter((m) => !first.includes(m) && !m.soon), ...all.filter((m) => m.soon)];
   const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
@@ -54,10 +57,13 @@ export function Home() {
             📡 {room.code}
           </button>
         )}
-        <button className="chip-btn" onClick={() => push({ name: 'players' })}>
-          <Users width={18} height={18} />
-          {t.home.playersChip(players.length)}
-        </button>
+        {/* one-phone players don't matter while you are in a group */}
+        {!inRoom && (
+          <button className="chip-btn" onClick={() => push({ name: 'players' })}>
+            <Users width={18} height={18} />
+            {t.home.playersChip(players.length)}
+          </button>
+        )}
         <button className="icon-btn" onClick={() => push({ name: 'settings' })} aria-label={t.common.settings}>
           <Gear />
         </button>
@@ -119,12 +125,26 @@ export function Home() {
 
       {games.length > 0 && (
       <h2 className="section-title">
-        {casino ? t.home.casinoTables : `${t.home.games} · ${t.home.passPlaySub}`}
+        {casino ? t.home.casinoTables : inRoom ? t.home.gamesInGroup : `${t.home.games} · ${t.home.passPlaySub}`}
       </h2>
       )}
       <div className="mode-grid">
-        {games.map((m, i) => (
-          <div key={m.id} className={`tile-wrap${(appMode === 'fest' ? i < 2 : i === 0) ? ' wide' : ''}${m.soon ? ' soon' : ''}`}>
+        {appMode === 'fest' && (
+          <button className="mode-tile wide classics-tile" style={{ ['--tile' as string]: '#48484A' }} onClick={() => push({ name: 'classics' })}>
+            <span className="mode-emoji" aria-hidden="true">📖</span>
+            <span>
+              <div className="mode-name">{t.rules.classics}</div>
+              <div className="mode-blurb">{t.rules.classicsSub}</div>
+            </span>
+          </button>
+        )}
+        {games.map((m, i) => {
+          // in a group: one-phone games are dimmed; not in a group: group-only games are dimmed
+          const needsGroup = !!m.onlineOnly && !inRoom;
+          const onePhone = inRoom && !m.online && !m.soon;
+          const wide = appMode === 'fest' ? m.id === 'mix' : i === 0;
+          return (
+          <div key={m.id} className={`tile-wrap${wide ? ' wide' : ''}${m.soon ? ' soon' : ''}${needsGroup || onePhone ? ' dim' : ''}`}>
             <button
               className="mode-tile"
               style={{ ['--tile' as string]: m.color }}
@@ -135,12 +155,11 @@ export function Home() {
                   setRulesFor(m.id);
                   return;
                 }
-                // casino tables open a room with that table picked
-                if (casino && inRoom) {
-                  // already in a group: the host picks this table, everyone goes to the lobby
+                if (inRoom && m.online) {
+                  // in a group: the host picks this game, everyone goes to the lobby
                   if (room.isHost) room.setOptions({ mode: m.id });
                   push({ name: 'room' });
-                } else if (casino) push({ name: 'online', tab: 'create', mode: m.id });
+                } else if (m.onlineOnly) push({ name: 'online', tab: 'create', mode: m.id }); // needs a group: make one
                 else push({ name: 'setup', mode: m.id });
               }}
             >
@@ -148,32 +167,23 @@ export function Home() {
               <span>
                 <div className="mode-name">{t.modes[m.id].name}</div>
                 <div className="mode-blurb">{t.modes[m.id].blurb}</div>
-                {m.soon ? <div className="soon-badge">⏳ {t.home.soon}</div> : m.min > 0 && <div className="mode-meta">👥 {m.min}+</div>}
+                {m.soon ? (
+                  <div className="soon-badge">⏳ {t.home.soon}</div>
+                ) : needsGroup ? (
+                  <div className="soon-badge">👥 {t.home.needsGroup}</div>
+                ) : onePhone ? (
+                  <div className="soon-badge">📱 {t.home.onePhoneOnly}</div>
+                ) : (
+                  m.min > 0 && <div className="mode-meta">👥 {m.min}+</div>
+                )}
               </span>
             </button>
             <button className="tile-info" onClick={() => setRulesFor(m.id)} aria-label={t.rules.open(t.modes[m.id].name)}>
               i
             </button>
           </div>
-        ))}
-        {appMode === 'fest' && (
-        <>
-        <button className="mode-tile wide" style={{ ['--tile' as string]: '#AC8E68' }} onClick={() => push({ name: 'custom' })}>
-          <span className="mode-emoji" aria-hidden="true">✍️</span>
-          <span>
-            <div className="mode-name">{t.home.customDeck}</div>
-            <div className="mode-blurb">{t.home.customDeckSub(custom.length)}</div>
-          </span>
-        </button>
-        <button className="mode-tile wide" style={{ ['--tile' as string]: '#3A3A3C' }} onClick={() => push({ name: 'classics' })}>
-          <span className="mode-emoji" aria-hidden="true">📖</span>
-          <span>
-            <div className="mode-name">{t.rules.classics}</div>
-            <div className="mode-blurb">{t.rules.classicsSub}</div>
-          </span>
-        </button>
-        </>
-        )}
+          );
+        })}
       </div>
 
       {canInstall && (

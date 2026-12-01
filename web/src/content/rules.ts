@@ -359,13 +359,14 @@ const EN: Record<ModeId, GameRules> = {
     drinks: ['Right = win your bet. Wrong = lose your bet.'],
   },
   custom: {
-    players: '2+ players',
-    needs: 'Your own cards (write them first)',
+    players: '2+ players in a group, each on their own phone',
+    needs: 'A group (create or join a room)',
     steps: [
-      ['✍️', 'Write cards under "Your own cards". Use {p} and {p2} for player names.'],
-      ['🃏', 'Play them like a normal card game.'],
+      ['📡', 'Create a room and let everyone join with the code.'],
+      ['✍️', 'In the lobby, everyone writes cards in secret on their own phone — dares, questions, “drink if…”. Nobody can see who wrote what.'],
+      ['🃏', 'The host picks “Own cards” and starts. The cards come up shuffled, completely anonymous.'],
     ],
-    drinks: ['Your cards, your rules.'],
+    drinks: ['The cards decide — your cards, your rules.'],
   },
 };
 
@@ -443,8 +444,8 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'Ingenting',
     steps: [
       ['🔄', 'Appen velger hvem sin tur det er.'],
-      ['🤫', 'Velg sannhet eller 😈 utfordring.'],
-      ['✅', 'Svar ærlig eller gjør utfordringen.'],
+      ['🌰', 'Velg nøtt (en utfordring du må gjøre) eller 🤫 sannhet.'],
+      ['✅', 'Svar ærlig, eller knekk nøtta og gjør utfordringen.'],
       ['🚫', 'Nekter du? Trykk «Nekter» så telles slurkene.'],
     ],
     drinks: ['Nekter = 3 slurker.', 'Tatt i å lyve = 3 slurker.'],
@@ -703,13 +704,14 @@ const NO: Record<ModeId, GameRules> = {
     drinks: ['Riktig = vinn innsatsen. Feil = tap innsatsen.'],
   },
   custom: {
-    players: '2+ spillere',
-    needs: 'Egne kort (skriv dem først)',
+    players: '2+ spillere i en gruppe, hver på sin mobil',
+    needs: 'En gruppe (lag eller bli med i et rom)',
     steps: [
-      ['✍️', 'Skriv kort under «Egne kort». Bruk {p} og {p2} for spillernavn.'],
-      ['🃏', 'Spill dem som et vanlig kortspill.'],
+      ['📡', 'Lag et rom og la alle bli med med koden.'],
+      ['✍️', 'I lobbyen skriver alle kort i hemmelighet på sin egen mobil — utfordringer, spørsmål, «drikk hvis…». Ingen kan se hvem som skrev hva.'],
+      ['🃏', 'Verten velger «Egne kort» og starter. Kortene kommer i tilfeldig rekkefølge, helt anonymt.'],
     ],
-    drinks: ['Deres kort, deres regler.'],
+    drinks: ['Kortene bestemmer — deres kort, deres regler.'],
   },
 };
 

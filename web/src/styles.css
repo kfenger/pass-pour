@@ -4485,3 +4485,19 @@ textarea.text-field {
   font-size: 12px;
   font-weight: 800;
 }
+
+/* games that don't fit right now: in a group (one-phone games) or alone (group games) */
+.tile-wrap.dim .mode-tile {
+  filter: saturate(0.25);
+  opacity: 0.6;
+}
+
+.leave-chip {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+  white-space: nowrap;
+}

@@ -390,7 +390,12 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <div className="code-display">{room.code}</div>
           <div style={{ fontSize: 40 }} aria-hidden="true"><ModeIcon id={st.mode} /></div>
           <b>{t.modes[st.mode].name}</b>
-          {modeMeta(st.mode).app !== 'casino' && <LevelNote value={st.level} readOnly />}
+          {modeMeta(st.mode).app !== 'casino' && (
+            <>
+              <LevelNote value={st.level} readOnly />
+              <div className="level-note">🍺 {t.penaltyScale.title}: <b>{t.penaltyScale.options[st.scale - 1]}</b></div>
+            </>
+          )}
           <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => setRulesFor(st.mode)}>
             ⓘ {t.rules.title}
           </button>
@@ -507,6 +512,14 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             <>
               <div style={{ height: 12 }} />
               <LevelNote value={st.level} onChange={(level) => room.setOptions({ level })} />
+              <h2 className="section-title">🍺 {t.penaltyScale.title}</h2>
+              <Segmented<1 | 2 | 3>
+                label={t.penaltyScale.title}
+                value={st.scale}
+                options={([1, 2, 3] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
+                onChange={(scale) => room.setOptions({ scale })}
+              />
+              <p className="footnote">{t.penaltyScale.roomNote}</p>
             </>
           )}
           <div className="spacer" />
@@ -599,6 +612,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
           <span aria-hidden="true"><ModeIcon id={st.mode} /></span>
           <span>
             {t.modes[st.mode].name} · {room.code}
+            {st.scale > 1 && <span className="scale-chip">🍺 {st.scale}x</span>}
           </span>
         </div>
         <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[st.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
@@ -646,6 +660,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
             card={card}
             t={t}
             drink={st.drink}
+            scale={st.scale}
             animKey={st.cardNo}
             online
             onSwipe={host ? (d) => d === 1 && room.next() : undefined}

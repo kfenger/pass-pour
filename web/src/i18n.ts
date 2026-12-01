@@ -393,6 +393,7 @@ const en = {
     title: 'Drinks',
     options: ['1x', '2x', '3x'] as [string, string, string],
     card: 'The card says',
+    roomNote: 'Applies to everyone in the room and every game you play here. 2x and 3x multiply all sips.',
     says: (n: number) => `${n} ${n === 1 ? 'sip' : 'sips'}`,
     explain: [
       '1x: you drink exactly what the card says.',
@@ -1044,6 +1045,7 @@ const no: Strings = {
     title: 'Drikkemengde',
     options: ['1x', '2x', '3x'],
     card: 'Kortet sier',
+    roomNote: 'Gjelder alle i rommet og alle spill dere spiller her. 2x og 3x ganger alle slurker.',
     says: (n: number) => `${n} ${n === 1 ? 'slurk' : 'slurker'}`,
     explain: [
       '1x: du drikker akkurat det kortet sier.',

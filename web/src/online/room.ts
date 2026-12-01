@@ -34,6 +34,8 @@ export interface RoomState {
   locked: boolean;
   mode: ModeId;
   level: Level;
+  /** drinks multiplier for the whole room: 1x, 2x or 3x the sips */
+  scale: 1 | 2 | 3;
   drink: DrinkMode;
   lang: Lang;
   players: Member[];
@@ -152,6 +154,7 @@ export function validState(v: unknown, code: string): RoomState | null {
     locked: v.locked === true,
     mode: v.mode as ModeId,
     level: v.level,
+    scale: v.scale === 2 || v.scale === 3 ? v.scale : 1,
     drink: v.drink,
     lang: v.lang,
     players,
@@ -197,7 +200,6 @@ export class RoomSession {
   private customPool: { by: string; text: string }[] = [];
   private miniState: MiniState | null = null;
   /** host's penalty-size setting for party cards */
-  private scale = 1;
   private alertSeq = 0;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private deck = newDeck();
@@ -249,7 +251,6 @@ export class RoomSession {
     if (this.closed) return;
     if (this.isHost) {
       const s = opts.settings ?? { level: 2 as Level, drink: 'sips' as DrinkMode, lang: 'en' as Lang };
-      this.scale = s.scale === 2 || s.scale === 3 ? s.scale : 1;
       this.keys.set(this.me.id, this.identity.publicJwk);
       const state: RoomState = {
         v: 1,
@@ -261,6 +262,7 @@ export class RoomSession {
         locked: false,
         mode: s.mode ?? 'mix',
         level: s.level,
+        scale: s.scale === 2 || s.scale === 3 ? s.scale : 1,
         drink: s.drink,
         lang: s.lang,
         players: [this.me],
@@ -545,12 +547,12 @@ export class RoomSession {
       level: st.level,
       players: st.players,
       custom: this.customPool.map((c) => c.text),
-      penalty: (n) => t.penalty(st.drink, scaleSips(n, this.scale)),
+      penalty: (n) => t.penalty(st.drink, scaleSips(n, st.scale)),
       someone: t.common.someone,
     };
   }
 
-  setOptions(patch: Partial<Pick<RoomState, 'mode' | 'level' | 'drink' | 'lang' | 'locked'>>) {
+  setOptions(patch: Partial<Pick<RoomState, 'mode' | 'level' | 'scale' | 'drink' | 'lang' | 'locked'>>) {
     if (!this.isHost) return;
     this.update(patch);
   }
@@ -606,7 +608,9 @@ export class RoomSession {
     }
     const scores = { ...this.st.scores };
     const alerts = this.st.alerts.slice();
-    for (const [id, { n, chug }] of merged) {
+    for (const [id, { n: raw, chug }] of merged) {
+      // the room's 1x / 2x / 3x applies to every sip the table games hand out
+      const n = scaleSips(raw, this.st.scale);
       scores[id] = (scores[id] ?? 0) + (chug ? 5 : n);
       alerts.push({ seq: ++this.alertSeq, id, n, chug });
     }

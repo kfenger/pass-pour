@@ -4961,3 +4961,12 @@ textarea.text-field {
   font-weight: 600;
   opacity: 0.85;
 }
+
+.scale-chip {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  font-size: 12px;
+  font-weight: 800;
+}

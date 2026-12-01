@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
-import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
+import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare, scaleSips } from '../game/engine';
 import { modeMeta } from '../game/modes';
 import type { Player, Session } from '../game/types';
 import { CardView } from '../ui/CardView';
@@ -239,6 +239,7 @@ export function CardGame() {
             card={card}
             t={t}
             drink={settings.drink}
+            scale={settings.penaltyScale}
             animKey={`${session.startedAt}-${session.pos}-${session.history.length}`}
             dir={dir}
             onSwipe={showPick || finished || julPanel ? undefined : (d) => (d === 1 ? next() : prev())}
@@ -287,7 +288,7 @@ export function CardGame() {
             </button>
             {(card?.kind === 'truth' || card?.kind === 'dare') && latest && players.some((p) => p.name === card.player) && (
               <button className="btn btn-danger" style={{ flex: '0 0 auto', width: 'auto' }} onClick={refuse}>
-                🚫 {t.scoring.refuse(t.penalty(settings.drink, 3))}
+                🚫 {t.scoring.refuse(t.penalty(settings.drink, scaleSips(3, settings.penaltyScale)))}
               </button>
             )}
             {finished ? (

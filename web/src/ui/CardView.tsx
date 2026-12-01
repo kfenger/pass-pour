@@ -3,6 +3,7 @@ import { SnusIcon } from './ModeIcon';
 import type { Card, DrinkMode } from '../game/types';
 import type { Strings } from '../i18n';
 import { sfx } from '../feedback';
+import { scaleSips } from '../game/engine';
 
 export const KIND_STYLE: Record<Card['kind'], { color: string; emoji: string }> = {
   'drink-if': { color: '#FF9F0A', emoji: '🍻' },
@@ -40,6 +41,8 @@ interface Props {
   card: Card;
   t: Strings;
   drink: DrinkMode;
+  /** drinks multiplier (1x / 2x / 3x) */
+  scale?: number;
   /** changes whenever a new card is shown, to replay the enter animation */
   animKey: string | number;
   dir?: 1 | -1;
@@ -52,7 +55,7 @@ interface Props {
   online?: boolean;
 }
 
-export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr, extra, onSwipe, online }: Props) {
+export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr, extra, onSwipe, online, scale = 1 }: Props) {
   const style = KIND_STYLE[card.kind];
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
@@ -114,6 +117,7 @@ export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr,
       <div className="card-kicker">
         <span aria-hidden="true">{card.kind === 'snus' ? <SnusIcon /> : style.emoji}</span>
         <span>{kicker(card, t)}</span>
+        {scale > 1 && <span className="scale-chip" title="×">🍺 {scale}x</span>}
       </div>
       <div className="card-body">
         {heading(card, t, drink) && <div className="card-heading">{heading(card, t, drink)}</div>}
@@ -136,7 +140,7 @@ export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr,
         )}
         {extra}
       </div>
-      {footer(card, t, drink, online) && <div className="card-foot">{footer(card, t, drink, online)}</div>}
+      {footer(card, t, drink, online, scale) && <div className="card-foot">{footer(card, t, drink, online, scale)}</div>}
     </div>
   );
 }
@@ -240,7 +244,7 @@ function mainText(card: Card, t: Strings, drink: DrinkMode): string | null {
   }
 }
 
-function footer(card: Card, t: Strings, drink: DrinkMode, online?: boolean): string | null {
+function footer(card: Card, t: Strings, drink: DrinkMode, online?: boolean, scale = 1): string | null {
   const c = t.cardTitle;
   switch (card.kind) {
     case 'never':
@@ -251,9 +255,9 @@ function footer(card: Card, t: Strings, drink: DrinkMode, online?: boolean): str
       return online ? c.wyrOnline(drink) : c.wyrRule(drink);
     case 'truth':
     case 'dare':
-      return c.forfeit(t.penalty(drink, 3));
+      return c.forfeit(t.penalty(drink, scaleSips(3, scale)));
     case 'category':
-      return c.categoryRule(card.player, t.penalty(drink, 2));
+      return c.categoryRule(card.player, t.penalty(drink, scaleSips(2, scale)));
     case 'hot-seat':
       return c.hotSeatRule;
     case 'who':

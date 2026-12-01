@@ -1,6 +1,7 @@
 /** Tiny synthesized sound effects (no audio files) + vibration. */
 
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let enabledSound = true;
 let enabledHaptics = true;
 
@@ -9,17 +10,71 @@ export function configureFeedback(sound: boolean, haptics: boolean) {
   enabledHaptics = haptics;
 }
 
+/**
+ * iPhone: Web Audio is muted by the silent switch unless the page says it
+ * plays media. `navigator.audioSession` (Safari 16.4+) does exactly that.
+ */
+function mediaSession() {
+  try {
+    const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (s && s.type !== 'playback') s.type = 'playback';
+  } catch {
+    /* older browsers */
+  }
+}
+
 function audio(): AudioContext | null {
   if (!enabledSound) return null;
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
-    ctx ??= new AC();
+    if (!ctx) {
+      mediaSession();
+      ctx = new AC();
+      // phone speakers are quiet: one master volume for all effects
+      master = ctx.createGain();
+      master.gain.value = 2.6;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp).connect(ctx.destination);
+    }
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch {
     return null;
   }
+}
+
+const out = (a: AudioContext) => master ?? a.destination;
+
+/**
+ * Browsers only allow sound after a tap. On the first tap anywhere we wake
+ * the audio up (and play a silent sound, which also moves iPhone's audio out
+ * of the "silent switch" category), so every later effect is heard.
+ */
+let unlocked = false;
+export function unlockAudio() {
+  if (unlocked || typeof document === 'undefined') return;
+  const go = () => {
+    mediaSession();
+    const a = audio();
+    if (a) {
+      const b = a.createBuffer(1, 1, 22050);
+      const src = a.createBufferSource();
+      src.buffer = b;
+      src.connect(a.destination);
+      src.start(0);
+      void a.resume();
+    }
+    unlocked = !!a && a.state !== 'suspended';
+    if (unlocked) {
+      document.removeEventListener('pointerdown', go, true);
+      document.removeEventListener('touchend', go, true);
+      document.removeEventListener('keydown', go, true);
+    }
+  };
+  document.addEventListener('pointerdown', go, true);
+  document.addEventListener('touchend', go, true);
+  document.addEventListener('keydown', go, true);
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0.08, slideTo?: number) {
@@ -32,7 +87,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, a.currentTime + dur);
   g.gain.setValueAtTime(gain, a.currentTime);
   g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(out(a));
   o.start();
   o.stop(a.currentTime + dur + 0.02);
 }
@@ -51,14 +106,44 @@ function noise(dur: number, gain = 0.4) {
   f.frequency.value = 900;
   g.gain.value = gain;
   src.buffer = buf;
-  src.connect(f).connect(g).connect(a.destination);
+  src.connect(f).connect(g).connect(out(a));
   src.start();
+}
+
+/**
+ * Vibration. Android has navigator.vibrate. iPhone Safari doesn't — but
+ * since iOS 18, toggling a hidden switch control gives a small haptic tick.
+ */
+let hapticLabel: HTMLLabelElement | null = null;
+function iosTick() {
+  try {
+    if (!hapticLabel) {
+      hapticLabel = document.createElement('label');
+      hapticLabel.setAttribute('aria-hidden', 'true');
+      hapticLabel.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      hapticLabel.appendChild(input);
+      document.body.appendChild(hapticLabel);
+    }
+    hapticLabel.click();
+  } catch {
+    /* not available */
+  }
 }
 
 export function vibrate(pattern: number | number[]) {
   if (!enabledHaptics) return;
   try {
-    navigator.vibrate?.(pattern);
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+      return;
+    }
+    // iPhone: one tick, or a few for a pattern
+    const n = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
+    for (let i = 0; i < Math.min(3, n); i++) setTimeout(iosTick, i * 120);
   } catch {
     /* unsupported */
   }

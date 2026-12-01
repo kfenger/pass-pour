@@ -69,9 +69,10 @@ export function App() {
       break;
   }
   return (
-    <div className={`app theme-${appMode}`}>
+    // the mode chooser is neutral; the Christmas look (and snow) only inside Christmas mode
+    <div className={`app theme-${route.name === 'start' ? 'fest' : appMode}`}>
       <RoomFollower />
-      {appMode === 'jul' && <Snow />}
+      {appMode === 'jul' && route.name !== 'start' && <Snow />}
       {screen}
     </div>
   );

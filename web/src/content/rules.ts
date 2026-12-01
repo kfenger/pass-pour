@@ -37,7 +37,7 @@ const EN: Record<ModeId, GameRules> = {
       'Every 10th question everyone toasts: question 10 = 1 sip, 20 = 2 sips …',
       'If the box opens and the snus falls out, the group decides who finishes their drink.',
     ],
-    tip: 'Add players in the order you sit so the app knows who the neighbours are.',
+    tip: 'You don’t need to add players — the app just gives you the questions.',
   },
   mix: {
     players: '2+ players',
@@ -97,7 +97,7 @@ const EN: Record<ModeId, GameRules> = {
       ['🔄', 'The app picks whose turn it is.'],
       ['🤫', 'Choose truth or 😈 dare.'],
       ['✅', 'Answer honestly or do the dare.'],
-      ['🚫', 'Refuse? Tap "Refuse" and the sips are counted.'],
+      ['🚫', 'Refuse? Tap “Refuse” — and drink 3.'],
     ],
     drinks: ['Refuse = 3 sips.', 'Caught lying = 3 sips.'],
   },
@@ -123,7 +123,7 @@ const EN: Record<ModeId, GameRules> = {
       ['🧠', 'Read the category.'],
       ['🔥', 'Light the fuse. Nobody knows when it explodes.'],
       ['📱', 'Say something in the category and pass the phone on — fast!'],
-      ['💥', 'BOOM! Tap who was holding the phone.'],
+      ['💥', 'BOOM! Whoever is holding the phone drinks. Tap for a new category.'],
     ],
     drinks: ['Holding the phone when it explodes = 3 sips.', 'Repeating something that was already said = 1 sip.'],
   },
@@ -139,7 +139,6 @@ const EN: Record<ModeId, GameRules> = {
     drinks: [
       'A Waterfall · 2 You (point at someone) · 3 Me · 4 Floor (or: girls drink) · 5 Thumb Master · 6 Guys drink · 7 Heaven',
       '8 Mate (drinks when you drink, until the next 8) · 9 Rhyme · 10 Categories · J Make a rule · Q Question Master (until the next Queen) · K King’s Cup',
-      'The app tracks the Thumb Master, Question Master, mates and rules, and counts every sip.',
     ],
     tip: 'No toilet without a “toilet card” (agree on one — e.g. the 4 or 5). Keep the cup safe: don’t mix milky drinks with sour or spirits — or let the 4th King chug their own glass instead.',
     cards: [
@@ -160,15 +159,16 @@ const EN: Record<ModeId, GameRules> = {
   },
 
   bus: {
-    players: '1+ players, one at a time',
+    players: '2+ players',
     needs: 'Nothing',
     steps: [
+      ['🍻', 'Everyone draws a card. The lowest card (Ace is lowest) takes the bus — all the cards stay on screen for a moment so everyone sees.'],
       ['🃏', 'The app lays out a pyramid of face-down cards: 5 rows.'],
       ['👆', 'Flip one card in each row, starting at the bottom.'],
       ['🤴', 'Face card (J, Q, K, A)? Drink and start again from the bottom.'],
       ['🏁', 'Get through all 5 rows to get off the bus. Next player!'],
     ],
-    drinks: ['Bottom row = 1 sip, next = 2 … top row = 5 sips.', 'Sips are counted automatically.'],
+    drinks: ['Bottom row = 1 sip, next = 2 … top row = 5 sips.', 'A tie for lowest? Those players draw again.'],
   },
   dice: {
     players: '3+ players, sitting in a circle',
@@ -238,7 +238,7 @@ const EN: Record<ModeId, GameRules> = {
       ['🌀', 'Christmas chaos: now and then something happens to everyone at once.'],
     ],
     drinks: [
-      'Fail a challenge = 2 sips (counted when you tap “Failed”).',
+      'Fail a challenge = 2 sips.',
       'Santa’s penalty = 2 sips to a player Santa picks.',
     ],
   },
@@ -246,9 +246,10 @@ const EN: Record<ModeId, GameRules> = {
     players: '2+ players',
     needs: 'Nothing',
     steps: [
-      ['📣', 'One quiz master holds the phone and reads the question out loud to the player named at the top.'],
-      ['🤫', 'Only the quiz master sees the answer: tap “Show answer” after they have answered.'],
-      ['✅', 'Tap Right or Wrong — the screen shows exactly who drinks or gives out.'],
+      ['📣', 'The host (quiz master) holds the phone and reads the question on the card out loud to the player named on it.'],
+      ['💬', 'The player answers out loud.'],
+      ['🔄', 'Tap the card to flip it — the answer is on the back. Right or wrong, everyone can see.'],
+      ['👉', 'Tap Next for the next question and the next player.'],
     ],
     drinks: ['Wrong answer = 2 sips.', 'Right answer = give out 1 sip.'],
   },
@@ -286,7 +287,7 @@ const EN: Record<ModeId, GameRules> = {
     needs: 'Nothing — chips are virtual',
     steps: [
       ['🪙', 'Pick a chip size and tap where to bet: a number, red/black, odd/even, 1–18/19–36 or a dozen.'],
-      ['✅', 'Tap “I’m ready” on your phone. When everyone is ready, the wheel spins by itself (European, one zero). On one phone, just tap Spin.'],
+      ['✅', 'Tap “I’m ready” on your phone. When everyone is ready, the wheel spins by itself (European, one zero).'],
       ['💰', 'Winning bets are paid out straight away.'],
     ],
     drinks: ['Number: pays 35:1.', 'Dozen: pays 2:1.', 'Red/black, odd/even, 1–18/19–36: pays 1:1.', '0 loses every bet except a bet on 0.'],
@@ -383,7 +384,7 @@ const NO: Record<ModeId, GameRules> = {
       'Hvert 10. spørsmål skåler alle: spørsmål 10 = 1 slurk, 20 = 2 slurker …',
       'Åpner boksen seg og snusen detter ut, bestemmer gruppa hvem som tømmer glasset.',
     ],
-    tip: 'Legg inn spillerne i den rekkefølgen dere sitter, så vet appen hvem som er naboer.',
+    tip: 'Dere trenger ikke legge inn spillere — appen gir dere bare spørsmålene.',
   },
   mix: {
     players: '2+ spillere',
@@ -443,7 +444,7 @@ const NO: Record<ModeId, GameRules> = {
       ['🔄', 'Appen velger hvem sin tur det er.'],
       ['🌰', 'Velg nøtt (en utfordring du må gjøre) eller 🤫 sannhet.'],
       ['✅', 'Svar ærlig, eller knekk nøtta og gjør utfordringen.'],
-      ['🚫', 'Nekter du? Trykk «Nekter» så telles slurkene.'],
+      ['🚫', 'Nekter du? Trykk «Nekter» — og drikk 3.'],
     ],
     drinks: ['Nekter = 3 slurker.', 'Tatt i å lyve = 3 slurker.'],
   },
@@ -466,7 +467,7 @@ const NO: Record<ModeId, GameRules> = {
       ['🧠', 'Les kategorien.'],
       ['🔥', 'Tenn lunta. Ingen vet når den smeller.'],
       ['📱', 'Si noe i kategorien og send mobilen videre — fort!'],
-      ['💥', 'BOOM! Trykk på hvem som holdt mobilen.'],
+      ['💥', 'BOOM! Den som holder mobilen drikker. Trykk for ny kategori.'],
     ],
     drinks: ['Holder du mobilen når den smeller = 3 slurker.', 'Gjentar du noe som allerede er sagt = 1 slurk.'],
   },
@@ -482,7 +483,6 @@ const NO: Record<ModeId, GameRules> = {
     drinks: [
       'Ess Fossefall · 2 Deg (pek på noen) · 3 Meg · 4 Gulv (eller: jentene drikker) · 5 Tommelmester · 6 Gutter drikker · 7 Himmel',
       '8 Drikkepartner (drikker når du drikker, til neste 8-er) · 9 Rim · 10 Kategori · Knekt Lag en regel · Dame Question Master (til neste dame) · Konge Kongens beger',
-      'Appen holder styr på tommelmester, question master, partnere og regler, og teller alle slurkene.',
     ],
     tip: 'Ingen dobesøk uten «do-kort» (avtal hvilket, f.eks. 4 eller 5) — ellers straffeslurk. Trygt midtglass: ikke bland melkedrinker med surt eller sprit — eller la den 4. kongen chugge sitt eget glass i stedet.',
     cards: [
@@ -503,15 +503,16 @@ const NO: Record<ModeId, GameRules> = {
   },
 
   bus: {
-    players: '1+ spillere, én om gangen',
+    players: '2+ spillere',
     needs: 'Ingenting',
     steps: [
+      ['🍻', 'Alle trekker et kort. Laveste kort (ess er lavest) tar bussen — kortene blir liggende på skjermen en liten stund så alle ser.'],
       ['🃏', 'Appen legger ut en pyramide med kort opp ned: 5 rader.'],
       ['👆', 'Snu ett kort i hver rad, nedenfra og opp.'],
       ['🤴', 'Bildekort (J, Q, K, A)? Drikk og start på nytt nederst.'],
       ['🏁', 'Kommer du gjennom alle 5 radene, er du av bussen. Neste spiller!'],
     ],
-    drinks: ['Nederste rad = 1 slurk, neste = 2 … øverste = 5 slurker.', 'Slurkene telles automatisk.'],
+    drinks: ['Nederste rad = 1 slurk, neste = 2 … øverste = 5 slurker.', 'Likt laveste kort? De trekker på nytt.'],
   },
   dice: {
     players: '3+ spillere i en ring',
@@ -581,7 +582,7 @@ const NO: Record<ModeId, GameRules> = {
       ['🌀', 'Julekaos: av og til skjer det noe med alle samtidig.'],
     ],
     drinks: [
-      'Klarer du ikke utfordringen = 2 slurker (telles når dere trykker «Klarte ikke»).',
+      'Klarer du ikke utfordringen = 2 slurker.',
       'Nissens straff = 2 slurker til en spiller nissen velger.',
     ],
   },
@@ -589,9 +590,10 @@ const NO: Record<ModeId, GameRules> = {
     players: '2+ spillere',
     needs: 'Ingenting',
     steps: [
-      ['📣', 'Én quizmaster holder mobilen og leser spørsmålet høyt for spilleren som står øverst.'],
-      ['🤫', 'Bare quizmasteren ser svaret: trykk «Vis svaret» når de har svart.'],
-      ['✅', 'Trykk Riktig eller Feil — skjermen viser nøyaktig hvem som drikker eller deler ut.'],
+      ['📣', 'Verten (quizmasteren) holder mobilen og leser spørsmålet på kortet høyt for spilleren som står på det.'],
+      ['💬', 'Spilleren svarer høyt.'],
+      ['🔄', 'Trykk på kortet for å snu det — svaret står på baksiden. Riktig eller feil ser alle.'],
+      ['👉', 'Trykk Neste for neste spørsmål og neste spiller.'],
     ],
     drinks: ['Feil svar = 2 slurker.', 'Riktig svar = del ut 1 slurk.'],
   },
@@ -629,7 +631,7 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'Ingenting — sjetongene er virtuelle',
     steps: [
       ['🪙', 'Velg sjetongstørrelse og trykk der du vil satse: et tall, rødt/svart, odde/par, 1–18/19–36 eller et dusin.'],
-      ['✅', 'Trykk «Jeg er klar» på mobilen din. Når alle er klare, spinner hjulet av seg selv (europeisk, én null). På én mobil trykker dere bare Spinn.'],
+      ['✅', 'Trykk «Jeg er klar» på mobilen din. Når alle er klare, spinner hjulet av seg selv (europeisk, én null).'],
       ['💰', 'Vinnende innsatser betales ut med en gang.'],
     ],
     drinks: ['Tall: betaler 35:1.', 'Dusin: betaler 2:1.', 'Rødt/svart, odde/par, 1–18/19–36: betaler 1:1.', '0 taper alle innsatser unntatt innsats på 0.'],

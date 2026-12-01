@@ -10,9 +10,7 @@ import type { Player } from '../game/types';
 import { Avatar } from '../ui/kit';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx, vibrate } from '../feedback';
-import { opusMusicPlaying, startOpusMusic, stopOpusMusic } from '../music';
-import { OPUS_VIDEO, YouTube, type YouTubeHandle } from '../ui/YouTube';
-import { SongFile } from '../ui/SongFile';
+import { opusAudio, playOpus, stopOpus } from '../opusSong';
 import { GameShell, PickPlayer } from './SpecialGames';
 import { BlackjackView, CTurnView, PokerView, RouletteView } from './CasinoTables';
 
@@ -175,10 +173,56 @@ export function BusView(props: TableProps) {
     else if (pub.status === 'off') sfx.success();
     else if (flipped) sfx.card();
   }, [pub.status, flipped, pub.phase]);
+  // after everyone has drawn: keep all the cards on screen a few seconds before going on
+  const [reveal, setReveal] = useState(false);
+  const revealN = useRef(pub.revealed?.n ?? 0);
+  useEffect(() => {
+    const n = pub.revealed?.n ?? 0;
+    if (n === revealN.current) return;
+    revealN.current = n;
+    setReveal(true);
+    const id = setTimeout(() => setReveal(false), 3800);
+    return () => clearTimeout(id);
+  }, [pub.revealed?.n]);
   const picked = Object.keys(pub.picks).length;
   useEffect(() => {
     if (picked) sfx.card();
   }, [picked]);
+
+  /* ---- the draw just finished: show everyone's card for a moment ---- */
+  if (reveal && pub.revealed) {
+    const rv = pub.revealed;
+    return (
+      <div className="card-area" style={{ flexDirection: 'column', gap: 14, justifyContent: 'flex-start' }}>
+        <div className="round-head">
+          <div className="round-title">{rv.tie ? `🤝 ${t.bus.tieTitle}` : `🚌 ${t.bus.rides(rv.low.map(name).join(' & '))}`}</div>
+          <div className="round-sub">{rv.tie ? t.bus.tie(rv.low.map(name).join(' & ')) : t.bus.lowest}</div>
+        </div>
+        <div className="pick-cards">
+          {props.players.map((p) => {
+            const c = rv.picks[p.id];
+            if (!c) return null;
+            const low = rv.low.includes(p.id);
+            return (
+              <div key={p.id} className={`pick-card reveal${low ? ' lowest' : ''}`}>
+                <span className={`mini-card up${isRed(c) ? ' red' : ''}`}>
+                  <span>
+                    {c.rank}
+                    <br />
+                    {c.suit}
+                  </span>
+                </span>
+                <span className="pick-name">{p.id === props.me ? t.common.you : p.name}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="reveal-bar" aria-hidden="true">
+          <i />
+        </div>
+      </div>
+    );
+  }
 
   /* ---- who takes the bus: everyone draws, lowest card rides ---- */
   if (pub.phase === 'pick') {
@@ -590,33 +634,37 @@ function RollingDie({ value, rollKey, highlight }: { value: number; rollKey: num
 }
 
 export function OpusView(props: TableProps) {
-  const { t, settings } = useApp();
+  const { t, settings, toast } = useApp();
   const pub = props.pub as Extract<MiniPub, { kind: 'opus' }>;
   const host = !props.online || props.isHost;
   const [now, setNow] = useState(Date.now());
   const name = (id?: string) => props.players.find((p) => p.id === id)?.name ?? '';
   const holderOf = (i: number) => props.players[pub.dice[i].holder % Math.max(1, props.players.length)];
-  const yt = useRef<YouTubeHandle>(null);
-
-  // the built-in track: the host / shared phone plays it; guests can switch it on too
-  const [musicOn, setMusicOn] = useState(!props.online || props.isHost);
-  const builtIn = pub.music === 'app';
-  const playMusic = builtIn && musicOn;
+  // the real song plays on the host's phone (or the one shared phone)
+  const playsSong = !props.online || props.isHost;
+  const [songFailed, setSongFailed] = useState(false);
   useEffect(() => {
-    if (!playMusic || pub.phase !== 'playing' || pub.startedAt === null) return;
-    startOpusMusic(Math.max(0, (Date.now() - pub.startedAt) / 1000), pub.dropAt);
-  }, [playMusic, pub.phase, pub.startedAt, pub.dropAt]);
+    if (!playsSong) return;
+    const a = opusAudio();
+    const onTime = () => {
+      if (pubRef.current.phase === 'playing' && a.currentTime >= pubRef.current.dropAt) actRef.current({ a: 'opusDrop' });
+    };
+    a.addEventListener('timeupdate', onTime);
+    return () => a.removeEventListener('timeupdate', onTime);
+  }, [playsSong]);
   useEffect(() => {
-    if (!playMusic || pub.phase === 'ready') stopOpusMusic();
-    // dropped by hand before the track got there: cut the music
-    else if (pub.phase === 'drop' && pub.startedAt !== null && Date.now() - pub.startedAt < pub.dropAt * 1000 - 800) stopOpusMusic(0.1);
-  }, [playMusic, pub.phase, pub.startedAt, pub.dropAt]);
-  useEffect(() => () => stopOpusMusic(), []);
-
-  // YouTube: back to the start when a new game is set up
+    if (playsSong && pub.phase === 'ready') stopOpus();
+  }, [playsSong, pub.phase]);
+  useEffect(() => () => stopOpus(), []);
+  const pubRef = useRef(pub);
+  pubRef.current = pub;
+  const actRef = useRef(props.act);
+  actRef.current = props.act;
+  // the song could not play: the timer decides the drop instead
   useEffect(() => {
-    if (pub.phase === 'ready') yt.current?.restart();
-  }, [pub.phase, pub.seq]);
+    if (!songFailed || !playsSong || pub.phase !== 'playing' || pub.startedAt === null) return;
+    if (now - pub.startedAt >= pub.dropAt * 1000) props.act({ a: 'opusDrop' });
+  }, [songFailed, playsSong, pub.phase, pub.startedAt, pub.dropAt, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (pub.phase !== 'playing') return;
@@ -628,7 +676,7 @@ export function OpusView(props: TableProps) {
     const e = pub.events[pub.events.length - 1];
     if (!e) return;
     if (e.k === 'drop') {
-      if (!opusMusicPlaying() && pub.music !== 'yt') sfx.boom();
+      if (!playsSong || songFailed) sfx.boom();
     } else if ((e.k === 'pass' || e.k === 'gave') && props.online && e.to === props.me) {
       // it's my die now: a buzz once the 6 has landed
       const timer = setTimeout(() => vibrate([60, 40, 120]), e.k === 'pass' ? OPUS_ROLL_MS : 0);
@@ -653,52 +701,8 @@ export function OpusView(props: TableProps) {
         return '💥 DROP!';
     }
   };
-  const [ytFailed, setYtFailed] = useState(false);
-  const [ytNudge, setYtNudge] = useState(false);
-  const showYt = pub.music === 'yt' && host;
-  const showFile = pub.music === 'file' && host;
-  // YouTube didn't load: the timer decides the drop instead
-  useEffect(() => {
-    if (!showYt || !ytFailed || pub.phase !== 'playing' || pub.startedAt === null) return;
-    if (now - pub.startedAt >= pub.dropAt * 1000) props.act({ a: 'opusDrop' });
-  }, [showYt, ytFailed, pub.phase, pub.startedAt, pub.dropAt, now]); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
     <>
-      {showYt && !(ytFailed && pub.phase !== 'ready') && (
-        <div className={`opus-yt${pub.phase === 'ready' ? '' : ' mini'}`}>
-          <YouTube
-            ref={yt}
-            video={OPUS_VIDEO}
-            loading={t.opus.ytLoading}
-            failed={t.opus.ytFailed}
-            onFailed={() => setYtFailed(true)}
-            onPlaying={(time) => {
-              // the game starts the moment the music starts
-              if (pub.phase === 'ready') props.act({ a: 'opusStart', offset: time });
-            }}
-            onTime={(time) => {
-              if (pub.phase === 'playing' && time >= pub.dropAt) props.act({ a: 'opusDrop' });
-            }}
-          />
-          {pub.phase === 'ready' && !ytFailed && <p className={`hint${ytNudge ? ' nudge' : ''}`} style={{ textAlign: 'center' }}>{t.opus.ytHint}</p>}
-        </div>
-      )}
-      {showFile && (
-        <div className={`opus-yt${pub.phase === 'ready' ? '' : ' mini'}`}>
-          <SongFile
-            ref={yt}
-            songKey="opus"
-            label={{ pick: t.opus.filePick, change: t.opus.fileChange, hint: t.opus.fileHint }}
-            onPlaying={(time) => {
-              if (pub.phase === 'ready') props.act({ a: 'opusStart', offset: time });
-            }}
-            onTime={(time) => {
-              if (pub.phase === 'playing' && time >= pub.dropAt) props.act({ a: 'opusDrop' });
-            }}
-          />
-        </div>
-      )}
       <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center', position: 'relative' }}>
         <div className={`opus-clock${pub.phase === 'playing' ? ' live' : ''}`}>
           <span className="eq" aria-hidden="true">
@@ -708,19 +712,13 @@ export function OpusView(props: TableProps) {
             <i />
           </span>
           🎵 {pub.phase === 'playing' ? fmtTime(elapsed) : pub.phase === 'drop' ? '💥' : t.opus.ready}
-          {builtIn && (
-            <button className="music-toggle" onClick={() => setMusicOn(!musicOn)} aria-pressed={musicOn} aria-label={musicOn ? t.opus.musicOn : t.opus.musicOff}>
-              {musicOn ? '🔊' : '🔈'}
-            </button>
-          )}
         </div>
-        {pub.music !== 'own' && pub.phase === 'playing' && (
+        {pub.phase === 'playing' && (
           <div className="opus-build" aria-label={t.opus.buildUp}>
             <i style={{ width: `${Math.min(100, (elapsed / pub.dropAt) * 100)}%` }} />
           </div>
         )}
-        {builtIn && !musicOn && pub.phase !== 'drop' && <p className="hint">{t.opus.guestMusic}</p>}
-        {props.online && !props.isHost && !builtIn && pub.phase !== 'drop' && <p className="hint">🎵 {t.opus.hostMusic}</p>}
+        {!playsSong && pub.phase !== 'drop' && <p className="hint">🎵 {t.opus.hostMusic}</p>}
 
         {pub.phase === 'drop' ? (
           <div className="stack opus-dropped" style={{ gap: 8 }}>
@@ -789,25 +787,18 @@ export function OpusView(props: TableProps) {
             <button
               className="btn btn-primary"
               onClick={() => {
-                setMusicOn(true);
-                if (pub.music === 'file') yt.current?.play();
-                else if (pub.music === 'yt' && !ytFailed) {
-                  // the game starts when the video plays — iPhone may need a tap on the video itself
-                  yt.current?.play();
-                  setTimeout(() => setYtNudge(true), 1500);
-                } else props.act({ a: 'opusStart' });
+                // start the song from the tap (needed for sound on phones), the game starts with it
+                void playOpus().then((ok) => {
+                  setSongFailed(!ok);
+                  props.act({ a: 'opusStart', offset: ok ? opusAudio().currentTime : 0 });
+                  if (!ok) toast(t.opus.songFailed);
+                });
               }}
             >
-              ▶️ {pub.music === 'own' ? t.opus.start : t.opus.startMusic}
+              ▶️ {t.opus.startMusic}
             </button>
           ) : pub.phase === 'playing' ? (
-            builtIn ? (
-              <p className="hint" style={{ flex: 1 }}>🎶 {t.opus.buildUp}…</p>
-            ) : (
-              <button className="btn btn-danger" onClick={() => props.act({ a: 'opusDrop' })}>
-                💥 {t.opus.dropBtn}
-              </button>
-            )
+            <p className="hint" style={{ flex: 1 }}>🎶 {t.opus.buildUp}… {t.opus.dropIn(fmtTime(Math.max(0, pub.dropAt - elapsed)))}</p>
           ) : (
             <button className="btn btn-primary" onClick={() => props.act({ a: 'opusReset' })}>
               🔄 {t.game.playAgain}
@@ -817,7 +808,7 @@ export function OpusView(props: TableProps) {
           <p className="hint" style={{ flex: 1 }}>{pub.phase === 'ready' ? t.opus.waitHost : ''}</p>
         )}
       </div>
-      {pub.phase === 'ready' && pub.music !== 'yt' && pub.music !== 'file' && <p className="hint">{builtIn ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
+      {pub.phase === 'ready' && host && <p className="hint">{t.opus.startHintMusic(fmtTime(pub.dropAt))}</p>}
     </>
   );
 }

@@ -186,17 +186,7 @@ export function CardGame() {
             <button className="btn btn-primary" onClick={() => judge(true)}>✓ {t.jul.did}</button>
           </div>
         )
-        : card.kind === 'quiz'
-          ? (
-            <QuizPanel
-              key={session.history.length}
-              answer={card.a}
-              onJudge={judge}
-              right={t.jul.rightOutcome(card.player, t.penalty(settings.drink, 1))}
-              wrong={t.jul.wrongOutcome(card.player, t.penalty(settings.drink, 2))}
-            />
-          )
-          : card.kind === 'santa-pen'
+        : card.kind === 'santa-pen'
             ? (
               <PickPlayerPanel
                 title={t.jul.santaPick(card.player)}
@@ -242,7 +232,9 @@ export function CardGame() {
       )}
 
       <div className="card-area">
-        {card && (
+        {card?.kind === 'quiz' ? (
+          <QuizFlip key={`${session.startedAt}-${session.pos}`} q={card.q} a={card.a} player={card.player} />
+        ) : card && (
           <CardView
             card={card}
             t={t}
@@ -317,35 +309,27 @@ export function CardGame() {
   );
 }
 
-/** The quiz master holds the phone: reads the question, checks the answer, taps the result. */
-function QuizPanel({ answer, onJudge, right, wrong }: { answer: string; onJudge: (ok: boolean) => void; right: string; wrong: string }) {
-  const { t } = useApp();
-  const [shown, setShown] = useState(false);
-  return shown ? (
-    <div className="stack" style={{ gap: 10 }}>
-      <div className="quiz-answer">
-        <span>{t.jul.answer}:</span> <b>{answer}</b>
-      </div>
-      <div className="quiz-outcomes">
-        <button className="quiz-out bad" onClick={() => onJudge(false)}>
-          <b>✗ {t.jul.wrong}</b>
-          <span>{wrong}</span>
-        </button>
-        <button className="quiz-out good" onClick={() => onJudge(true)}>
-          <b>✓ {t.jul.right}</b>
-          <span>{right}</span>
-        </button>
-      </div>
-    </div>
-  ) : (
-    <div className="stack" style={{ gap: 8 }}>
-      <div className="quiz-stakes">
-        <span>✓ {right}</span>
-        <span>✗ {wrong}</span>
-      </div>
-      <div className="game-bottom">
-        <button className="btn btn-primary" onClick={() => setShown(true)}>👀 {t.jul.showAnswer}</button>
-      </div>
+/**
+ * Christmas quiz flip card: the front shows the question (read it out loud),
+ * tap to flip and see the answer. Right / wrong is settled by the rules.
+ */
+function QuizFlip({ q, a, player }: { q: string; a: string; player: string }) {
+  const { t, settings } = useApp();
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <div className="quiz-flip-wrap">
+      <button className={`quiz-flip${flipped ? ' flipped' : ''}`} onClick={() => { sfx.card(); setFlipped(!flipped); }} aria-label={flipped ? t.jul.hideAnswer : t.jul.showAnswer}>
+        <span className="qf-face qf-front">
+          <span className="qf-kicker">❄️ {t.jul.quiz} · {player}</span>
+          <span className="qf-q">{q}</span>
+          <span className="qf-tap">👆 {t.jul.tapFlip}</span>
+        </span>
+        <span className="qf-face qf-back">
+          <span className="qf-kicker">✨ {t.jul.answer}</span>
+          <span className="qf-a">{a}</span>
+          <span className="qf-tap">{t.jul.quizStakes(t.penalty(settings.drink, 2), t.penalty(settings.drink, 1))}</span>
+        </span>
+      </button>
     </div>
   );
 }

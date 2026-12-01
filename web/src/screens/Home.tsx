@@ -106,6 +106,14 @@ export function Home() {
         </button>
       )}
 
+      {appMode === 'jul' && (
+        <div className="xmas-lights" aria-hidden="true">
+          {['#e74c3c', '#e8c25a', '#2ecc71', '#5dade2', '#e74c3c', '#e8c25a', '#2ecc71', '#5dade2', '#e74c3c', '#e8c25a'].map((c, i) => (
+            <i key={i} style={{ ['--c' as string]: c, ['--d' as string]: `${(i % 4) * 0.8}s` }} />
+          ))}
+        </div>
+      )}
+
       {appMode === 'casino' && <div className="banner casino-banner">🪙 {t.casino.intro}</div>}
 
       {onlineAvailable() && !inRoom && (appMode === 'fest' || appMode === 'casino') && (

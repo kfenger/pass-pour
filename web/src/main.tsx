@@ -4,6 +4,10 @@ import '@fontsource-variable/inter';
 import './styles.css';
 import { AppProvider } from './app-context';
 import { App } from './App';
+import { unlockAudio } from './feedback';
+
+// sound needs one tap to wake up (also lets it play when an iPhone is on silent)
+unlockAudio();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

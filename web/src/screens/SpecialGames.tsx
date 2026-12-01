@@ -8,7 +8,6 @@ import { PACKS } from '../i18n';
 import { Avatar, useWakeLock } from '../ui/kit';
 import { sfx } from '../feedback';
 import { GameTop, Scoreboard } from './CardGame';
-import { addScore } from '../game/engine';
 import type { Player } from '../game/types';
 
 export function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop?: React.ReactNode }) {
@@ -198,8 +197,7 @@ export function SpinGame() {
 /* ------------------------------ The Bomb ------------------------------ */
 
 export function BombGame() {
-  const { t, settings, session, setSession } = useApp();
-  const [counted, setCounted] = useState<string | null>(null);
+  const { t, settings } = useApp();
   const categories = useMemo(() => shuffle(cryptoRng, PACKS[settings.lang].categories), [settings.lang]);
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'ticking' | 'boom'>('idle');
@@ -214,7 +212,6 @@ export function BombGame() {
 
   const light = () => {
     clear();
-    setCounted(null);
     setPhase('ticking');
     const fuse = fuseSeconds() * 1000;
     const start = Date.now();
@@ -256,17 +253,6 @@ export function BombGame() {
         </div>
       </div>
       {flash > 0 && phase === 'boom' && <div className="flash" key={flash} />}
-      {phase === 'boom' && session && !counted && (
-        <PickPlayer
-          title={`💥 ${t.scoring.whoHeld}`}
-          onPick={(p) => {
-            setSession(addScore(session, p.id, 3));
-            setCounted(t.scoring.counted(p.name, 3));
-            sfx.tap();
-          }}
-        />
-      )}
-      {phase === 'boom' && counted && <p className="event-line">{counted}</p>}
       <div className="game-bottom">
         {phase === 'boom' ? (
           <button

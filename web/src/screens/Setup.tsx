@@ -1,12 +1,10 @@
 import { useApp } from '../app-context';
 import { ModeIcon } from '../ui/ModeIcon';
-import { SongFile } from '../ui/SongFile';
 import { modeMeta } from '../game/modes';
 import { newSession, scaleSips } from '../game/engine';
 import { RULES } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { RulesDemo } from '../ui/RulesDemo';
-import type { OpusMusic } from '../game/types';
 import { Avatar, Cell, NavBar, Segmented, Switch } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
 import { sfx } from '../feedback';
@@ -145,21 +143,6 @@ export function Setup() {
             <Cell title={t.opus.penalty} sub={t.penalty(settings.drink, settings.opusPenalty)}>
               <Stepper label={t.opus.penalty} value={settings.opusPenalty} min={1} max={10} onChange={(opusPenalty) => setSettings({ opusPenalty })} />
             </Cell>
-          </div>
-          <div style={{ marginTop: 10 }}>
-            <Segmented<OpusMusic>
-              label={t.opus.music}
-              value={settings.opusMusic}
-              options={[
-                { value: 'file', label: t.opus.musicFile },
-                { value: 'yt', label: t.opus.musicYt },
-                { value: 'own', label: t.opus.musicOwn },
-              ]}
-              onChange={(opusMusic) => setSettings({ opusMusic })}
-            />
-            <p className="footnote" style={{ marginTop: 6 }}>{t.opus.musicSubs[settings.opusMusic]}</p>
-            {/* pick the song now, so the game is ready to go */}
-            {settings.opusMusic === 'file' && <SongFile songKey="opus" label={{ pick: t.opus.filePick, change: t.opus.fileChange, hint: t.opus.fileHint }} />}
           </div>
         </>
       )}

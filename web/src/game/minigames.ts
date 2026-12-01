@@ -83,6 +83,8 @@ export interface BusPub {
   /** pick phase: players still in the draw (ties redraw) */
   contenders: string[];
   pickRound: number;
+  /** everyone's cards from the draw that just finished, shown for a moment before the next step */
+  revealed?: { picks: Record<string, PlayingCard>; low: string[]; tie: boolean; n: number } | null;
   /** revealed pyramid cards; null = still face down */
   up: (PlayingCard | null)[][];
   row: number;
@@ -249,7 +251,7 @@ export const OPUS_DROP = 224;
 
 export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number; opusMusic?: OpusMusic; ringPen?: number; kingsFour?: 'floor' | 'girls' }): MiniOptions {
   // Opus: always one die and the real song's drop
-  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: OPUS_DROP, opusDice: 1, opusMusic: s.opusMusic, ringPen: s.ringPen, kingsFour: s.kingsFour };
+  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: OPUS_DROP, opusDice: 1, opusMusic: 'file', ringPen: s.ringPen, kingsFour: s.kingsFour };
 }
 
 export { udValue } from './engine';
@@ -464,10 +466,12 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
           if (lowest.length > 1) {
             // tie: only the tied players draw again
             const kept = Object.fromEntries(Object.entries(picks).filter(([k]) => !lowest.includes(k)));
-            return { st: { priv, pub: { ...pub, picks: kept, contenders: lowest, pickRound: pub.pickRound + 1 } }, drinks };
+            const revealed = { picks, low: lowest, tie: true, n: (pub.revealed?.n ?? 0) + 1 };
+            return { st: { priv, pub: { ...pub, picks: kept, contenders: lowest, pickRound: pub.pickRound + 1, revealed } }, drinks };
           }
           const rider = Math.max(0, players.findIndex((p) => p.id === lowest[0]));
-          return { st: { priv, pub: { ...pub, picks, phase: 'ride', rider, up: pyramid(priv, rng), row: 0, status: 'play', bust: null, deals: pub.deals + 1 } }, drinks };
+          const revealed = { picks, low: lowest, tie: false, n: (pub.revealed?.n ?? 0) + 1 };
+          return { st: { priv, pub: { ...pub, picks, revealed, phase: 'ride', rider, up: pyramid(priv, rng), row: 0, status: 'play', bust: null, deals: pub.deals + 1 } }, drinks };
         }
         return { st: { priv, pub: { ...pub, picks } }, drinks };
       }
@@ -845,7 +849,17 @@ export function validMiniPub(v: unknown): MiniPub | null {
       if (!int(v.pickRound, 0, 1e7) || !int(v.row, 0, BUS_ROWS) || !int(v.rider, 0, 64) || !['play', 'bust', 'off'].includes(v.status as string) || !int(v.deals, 0, 1e7)) return null;
       const bust = v.bust === null ? null : Array.isArray(v.bust) && v.bust.length === 2 && int(v.bust[0], 0, 4) && int(v.bust[1], 0, 4) ? (v.bust as [number, number]) : undefined;
       if (bust === undefined) return null;
+      let revealed: BusPub['revealed'] = null;
+      if (isObj(v.revealed) && isObj(v.revealed.picks) && Array.isArray(v.revealed.low) && int(v.revealed.n, 0, 1e7)) {
+        const rp: Record<string, PlayingCard> = {};
+        for (const [k, c] of Object.entries(v.revealed.picks).slice(0, 32)) {
+          const pc = card(c);
+          if (str(k) && pc) rp[k] = pc;
+        }
+        revealed = { picks: rp, low: (v.revealed.low as unknown[]).filter((x): x is string => str(x)).slice(0, 32), tie: v.revealed.tie === true, n: v.revealed.n as number };
+      }
       return {
+        revealed,
         kind: 'bus', phase: v.phase, picks, contenders: v.contenders as string[], pickRound: v.pickRound as number,
         up: up as (PlayingCard | null)[][], row: v.row as number, rider: v.rider as number, status: v.status as BusPub['status'], bust, deals: v.deals as number,
       };

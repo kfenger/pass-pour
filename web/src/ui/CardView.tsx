@@ -23,11 +23,11 @@ export const KIND_STYLE: Record<Card['kind'], { color: string; emoji: string }> 
   toast: { color: '#E5A000', emoji: '🥂' },
   who: { color: '#1F8A70', emoji: '🫵' },
   b2b: { color: '#8E44AD', emoji: '🪑' },
-  xmas: { color: '#C0392B', emoji: '🎄' },
+  xmas: { color: '#B3261E', emoji: '🎄' },
   quiz: { color: '#2471A3', emoji: '❄️' },
   santa: { color: '#B03A2E', emoji: '🎅' },
   'santa-pen': { color: '#922B21', emoji: '🎅' },
-  chaos: { color: '#1E8449', emoji: '🌀' },
+  chaos: { color: '#1E6B45', emoji: '🌀' },
 };
 
 export interface WyrState {

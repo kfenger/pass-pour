@@ -179,7 +179,7 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
       stage = <Swipe color="#AC8E68" a="✍️" b="📝" />;
       break;
     case 'jul-mix':
-      stage = <Swipe color="#C0392B" a="🎄" b="🎁" pop="🎅 +2" />;
+      stage = <Swipe color="#B3261E" a="🎄" b="🎅" pop="🎅 +2" />;
       break;
     case 'jul-likely':
       stage = (
@@ -233,7 +233,7 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
             <Face key={c} c={c} className={`sp${i}`} />
           ))}
           <span className="sp-bottle">🍾</span>
-          <span className="pop pop-spin">🤫 / 🌰</span>
+          <span className="pop pop-spin">🎤 / 🍺</span>
         </div>
       );
       break;
@@ -252,12 +252,12 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
       break;
     case 'jul-quiz':
       stage = (
-        <div className="demo demo-quiz">
-          <span className="qz-q">❄️ ?</span>
-          <span className="qz-a a1">A</span>
-          <span className="qz-a a2 right">B</span>
-          <span className="qz-a a3 wrong">C</span>
-          <span className="pop pop-quiz">C → 🍺</span>
+        <div className="demo demo-quizflip">
+          <span className="qd-card">
+            <span className="qd-face qd-front">❄️ ?</span>
+            <span className="qd-face qd-back">✨ !</span>
+          </span>
+          <span className="finger qd-finger">👆</span>
         </div>
       );
       break;

@@ -2,7 +2,7 @@
  * - Page navigations: network first, fall back to the cached app shell.
  * - Same-origin assets (hashed JS/CSS, icons, fonts): cache first, refreshed in the background.
  * Cross-origin requests (e.g. the realtime server) are never touched. */
-const CACHE = 'pp-v2';
+const CACHE = 'pp-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // audio is streamed with range requests (iPhone needs real 206 answers): never from the cache
+  if (req.headers.has('range') || url.pathname.endsWith('.mp3')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

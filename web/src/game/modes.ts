@@ -39,10 +39,10 @@ export const MODES: ModeMeta[] = [
   { id: 'spin', emoji: '🍾', color: '#00C7BE', min: 2, online: false, scoring: false, app: F },
   { id: 'custom', emoji: '✍️', color: '#A2845E', min: 2, online: true, scoring: false, app: F, onlineOnly: true },
   // Christmas Party
-  { id: 'jul-mix', emoji: '🎄', color: '#C0392B', min: 2, online: false, scoring: false, app: 'jul' },
-  { id: 'jul-quiz', emoji: '❄️', color: '#2471A3', min: 2, online: false, scoring: false, app: 'jul' },
-  { id: 'jul-never', emoji: '🎅', color: '#1E8449', min: 0, online: false, scoring: false, app: 'jul' },
-  { id: 'jul-likely', emoji: '🦌', color: '#A04000', min: 3, online: false, scoring: false, app: 'jul' },
+  { id: 'jul-mix', emoji: '🎄', color: '#B3261E', min: 2, online: false, scoring: false, app: 'jul' },
+  { id: 'jul-quiz', emoji: '❄️', color: '#1F5F8B', min: 2, online: false, scoring: false, app: 'jul' },
+  { id: 'jul-never', emoji: '🎅', color: '#1E6B45', min: 0, online: false, scoring: false, app: 'jul' },
+  { id: 'jul-likely', emoji: '🦌', color: '#8D5524', min: 3, online: false, scoring: false, app: 'jul' },
   // Casino — virtual chips, built for playing together on everyone's phone
   { id: 'c-roulette', emoji: '🔴', color: '#B71C1C', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
   { id: 'c-blackjack', emoji: '🃏', color: '#1D3557', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
@@ -56,7 +56,7 @@ export const MODES: ModeMeta[] = [
 
 export const APP_MODES: { id: AppMode; emoji: string; color: string }[] = [
   { id: 'fest', emoji: '🎉', color: '#FF7A45' },
-  { id: 'jul', emoji: '🎄', color: '#C0392B' },
+  { id: 'jul', emoji: '🎄', color: '#B3261E' },
   { id: 'casino', emoji: '🎰', color: '#117A65' },
 ];
 

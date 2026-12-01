@@ -78,8 +78,19 @@ body {
   min-height: 100dvh;
 }
 
+/*
+ * Tablets and computers: the whole app is scaled up to fit the screen
+ * (--zoom is set in main.tsx from the window size). Viewport heights inside
+ * the zoomed app use --app-h so they still fill exactly one screen.
+ */
+:root {
+  --zoom: 1;
+  --app-h: calc(100dvh / var(--zoom));
+}
+
 #root {
-  min-height: 100dvh;
+  zoom: var(--zoom);
+  min-height: var(--app-h);
 }
 
 button,
@@ -121,7 +132,7 @@ button:disabled {
 .app {
   max-width: 560px;
   margin: 0 auto;
-  min-height: 100dvh;
+  min-height: var(--app-h);
   position: relative;
   /* one even background: a glow at the top looked like a dark band behind the header bar */
   background: var(--bg);
@@ -135,7 +146,7 @@ button:disabled {
 }
 
 .screen {
-  min-height: 100dvh;
+  min-height: var(--app-h);
   padding: calc(var(--safe-top) + 8px) var(--gutter) calc(var(--safe-bottom) + 28px);
   display: flex;
   flex-direction: column;
@@ -669,7 +680,7 @@ textarea.text-field {
 /* ---------- Game ---------- */
 
 .game {
-  height: 100dvh;
+  height: var(--app-h);
   display: flex;
   flex-direction: column;
   padding: calc(var(--safe-top) + 6px) var(--gutter) calc(var(--safe-bottom) + 14px);
@@ -982,7 +993,7 @@ textarea.text-field {
 /* playing cards */
 
 .pcard {
-  width: min(58vw, 230px, calc((100dvh - 400px) * 0.714));
+  width: min(58vw, 230px, calc((var(--app-h) - 400px) * 0.714));
   min-width: 120px;
   aspect-ratio: 5 / 7;
   border-radius: 20px;
@@ -1298,7 +1309,7 @@ textarea.text-field {
 /* ---------- Age gate ---------- */
 
 .gate {
-  min-height: 100dvh;
+  min-height: var(--app-h);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2296,7 +2307,7 @@ textarea.text-field {
 /* Ring of Fire */
 .ring {
   position: relative;
-  width: min(80vw, 320px, calc(100dvh - 430px));
+  width: min(80vw, 320px, calc(var(--app-h) - 430px));
   min-width: 200px;
   aspect-ratio: 1;
   margin: 0 auto;
@@ -4969,4 +4980,22 @@ textarea.text-field {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   font-size: 12px;
   font-weight: 800;
+}
+
+/* Wide screens in landscape (iPad landscape, computers): use the width for
+   the game lists, keep the games themselves a comfortable card width. */
+@media (min-width: 1000px) and (orientation: landscape) {
+  .app {
+    max-width: 880px;
+  }
+
+  .mode-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .game,
+  .gate {
+    max-width: 620px;
+    margin: 0 auto;
+  }
 }

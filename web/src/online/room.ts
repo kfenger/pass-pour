@@ -562,8 +562,9 @@ export class RoomSession {
     this.deck.turn = this.st.players.length ? randInt(cryptoRng, this.st.players.length) : 0;
     this.stopTicker();
     const kind = MINI_OF[mode];
-    this.miniState = kind ? initMini(kind, this.st.players, undefined, { ...opts, chips: this.st.chips }) : null;
-    this.update({ mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
+    // every casino game starts fresh: everyone gets a new stack of chips
+    this.miniState = kind ? initMini(kind, this.st.players, undefined, { ...opts, chips: {} }) : null;
+    this.update({ chips: {}, mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
     if (!kind) this.next();
   }
 

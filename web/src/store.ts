@@ -49,7 +49,8 @@ export const defaultSettings = (): Settings => ({
   penaltyScale: 1,
   sameDouble: false,
   opusPenalty: 5,
-  opusDrop: 223,
+  // the drop in Eric Prydz – Opus (album version, 9:03) hits at 3:43.8
+  opusDrop: 224,
   opusDice: 0,
   opusMusic: 'yt',
   ringPen: 2,
@@ -72,10 +73,10 @@ export function loadSettings(): Settings {
     penaltyScale: v.penaltyScale === 0.5 || v.penaltyScale === 2 ? v.penaltyScale : 1,
     sameDouble: v.sameDouble === true,
     opusPenalty: typeof v.opusPenalty === 'number' && v.opusPenalty >= 1 && v.opusPenalty <= 10 ? Math.round(v.opusPenalty) : d.opusPenalty,
-    opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 ? Math.round(v.opusDrop) : d.opusDrop,
+    opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 && v.opusDrop !== 223 ? Math.round(v.opusDrop) : d.opusDrop,
     opusDice: v.opusDice === 1 || v.opusDice === 2 ? v.opusDice : 0,
     // older versions stored true (app track) / false (own song)
-    opusMusic: v.opusMusic === 'app' || v.opusMusic === true ? 'app' : v.opusMusic === 'own' || v.opusMusic === false ? 'own' : 'yt',
+    opusMusic: v.opusMusic === 'app' || v.opusMusic === true ? 'app' : v.opusMusic === 'own' || v.opusMusic === false ? 'own' : v.opusMusic === 'file' ? 'file' : 'yt',
     ringPen: v.ringPen === 1 || v.ringPen === 3 ? v.ringPen : 2,
     kingsFour: v.kingsFour === 'girls' ? 'girls' : 'floor',
   };

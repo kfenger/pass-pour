@@ -10,6 +10,10 @@ export interface GameRules {
   /** who drinks and how much */
   drinks: string[];
   tip?: string;
+  /** card-by-card rules (Ring of Fire): [card, title, what happens] */
+  cards?: [string, string, string][];
+  /** extra explained sections, e.g. "avoid arguments" */
+  more?: { title: string; items: string[] }[];
 }
 
 export interface ClassicGame extends GameRules {
@@ -139,6 +143,21 @@ const EN: Record<ModeId, GameRules> = {
       'The app tracks the Thumb Master, Question Master, mates and rules, and counts every sip.',
     ],
     tip: 'No toilet without a “toilet card” (agree on one — e.g. the 4 or 5). Keep the cup safe: don’t mix milky drinks with sour or spirits — or let the 4th King chug their own glass instead.',
+    cards: [
+      ['A', 'Waterfall', 'Everyone puts their glass to their mouth and starts drinking at the same time. The one who drew the Ace may stop whenever they like. The person to their left can’t stop before the drawer has stopped — and so on all the way round the table.'],
+      ['2', 'You', 'Point at any player — they take a sip. (House rule: some play that a 2 can be split into two single sips for two people.)'],
+      ['3', 'Me', 'You who drew the card take one sip.'],
+      ['4', 'Floor / Girls', 'Variant A (Floor): everyone puts a hand on the floor (or on the table if you sit at a high table) — the last one drinks. Variant B (Girls): all the girls at the table drink. Agree on the variant before you start.'],
+      ['5', 'Thumb Master', 'You are Thumb Master until the next 5 is drawn. At any time (even in the middle of someone else’s turn) you can quietly put your thumb on the edge of the table. Everyone who sees it must do the same — the last one drinks. Use it as often as you like until the next 5.'],
+      ['6', 'Guys', 'All the guys at the table drink.'],
+      ['7', 'Heaven', 'Everyone reaches one hand straight up the moment the card is shown. The last one drinks.'],
+      ['8', 'Mate', 'Pick a “mate”. Every time you drink, your mate drinks the same — and the other way round (not for drinks from their own mate chain, unless you agree on chain reactions). Lasts until the next 8, or the rest of the game.'],
+      ['9', 'Rhyme', 'Say a word (e.g. “chair”). Going clockwise, everyone says a new word that rhymes, without hesitating too long (max 3–5 seconds) or repeating a word. The first to fail drinks.'],
+      ['10', 'Categories', 'Pick a category (e.g. car brands, cities or beers) and give the first example. Going clockwise until someone repeats a word, says something wrong or hesitates too long. The loser drinks.'],
+      ['J', 'Make a rule', 'Invent a new rule that applies to everyone for the rest of the game. Whoever breaks it takes a penalty sip every time. Examples: no saying “yes”/“no”, no swearing, always drink with your left hand, or take an invisible “little man” off the rim of your glass before you drink.'],
+      ['Q', 'Question Master', 'You are Question Master until the next Queen. If you ask someone a direct question and they answer with anything but a new question back (e.g. “What do you mean?”), they drink. (A popular counter: “F*** you, Question Master”.)'],
+      ['K', 'King’s Cup', '1st, 2nd and 3rd King: pour a splash of your own drink into the glass in the middle. 4th King: the one who draws the last King drinks the whole middle glass — the game is over.'],
+    ],
   },
 
   bus: {
@@ -198,7 +217,7 @@ const EN: Record<ModeId, GameRules> = {
     needs: 'A phone with the volume up — the app plays the real “Opus” by Eric Prydz from YouTube (or its own offline track, or your own speaker). 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
     steps: [
       ['🎵', 'Tap ▶ on the video (or “Start the music”) — the game starts the moment Opus starts.'],
-      ['🎲', 'Roll until you get a 6 — each throw takes a moment, no spamming …'],
+      ['🎲', 'Roll until you get a 6 — every throw tumbles for a couple of seconds, so no spamming …'],
       ['👈', '… then pass the die to the player on your left, who starts rolling at once.'],
       ['⚡', 'As the song builds, roll and pass faster and faster.'],
       ['💥', 'Holding a die when the main drop hits? You lose.'],
@@ -206,7 +225,6 @@ const EN: Record<ModeId, GameRules> = {
     drinks: [
       'Holding a die at the drop = the agreed penalty (set it before you start).',
       'A 6 on your very first roll: you choose who gets the die.',
-      'Dropped the die on the floor: 1 sip before you continue.',
       'Ending up with both dice at once: 1 sip right away.',
     ],
     tip: 'With the built-in track the drop always hits exactly on time. Playing the real song? The drop differs between versions — set it before you start, or let the host tap “Drop!” the moment it hits.',
@@ -469,6 +487,21 @@ const NO: Record<ModeId, GameRules> = {
       'Appen holder styr på tommelmester, question master, partnere og regler, og teller alle slurkene.',
     ],
     tip: 'Ingen dobesøk uten «do-kort» (avtal hvilket, f.eks. 4 eller 5) — ellers straffeslurk. Trygt midtglass: ikke bland melkedrinker med surt eller sprit — eller la den 4. kongen chugge sitt eget glass i stedet.',
+    cards: [
+      ['A', 'Fossefall (Waterfall)', 'Alle setter glasset til munnen og begynner å drikke samtidig. Den som trakk esset kan stoppe når hen vil. Personen til venstre kan ikke stoppe før trekkeren har stoppet, og slik fortsetter det rundt hele bordet.'],
+      ['2', 'Deg (You)', 'Pek på én valgfri spiller som må ta en slurk. (Husregel: noen spiller med at 2 kan deles ut som to enkelt-slurker til to personer.)'],
+      ['3', 'Meg (Me)', 'Du som trakk kortet tar én slurk.'],
+      ['4', 'Gulv / Jenter', 'Variant A (Floor): alle må ta hånden i gulvet (eller på bordplata hvis dere sitter ved høyt bord) — sistemann drikker. Variant B (Jenter): alle jentene rundt bordet drikker. Avtal variant før dere starter.'],
+      ['5', 'Tommelmester (Thumb Master)', 'Du er tommelmester helt til neste 5-er trekkes. Når som helst (også midt i andres tur) kan du legge tommelen diskré på bordkanten. Alle som ser det må gjøre det samme — sistemann drikker. Du kan bruke dette så mange ganger du vil før neste 5-er.'],
+      ['6', 'Gutter (Dicks)', 'Alle guttene rundt bordet drikker.'],
+      ['7', 'Himmel (Heaven)', 'Alle rekker én hånd rett i været med én gang kortet vises. Sistemann drikker.'],
+      ['8', 'Drikkepartner (Mate)', 'Velg én person som blir din «mate». Hver gang du må drikke, må din mate drikke samme mengde — og omvendt (gjelder ikke hvis den andre drikker på grunn av en egen mate-kjede, med mindre dere avtaler kjedereaksjon). Gjelder til neste 8-er trekkes, eller resten av spillet.'],
+      ['9', 'Rim (Rhyme)', 'Den som trakk kortet sier et ord (f.eks. «stol»). Med klokka må hver spiller si et nytt ord som rimer, uten å nøle for lenge (maks 3–5 sekunder) eller gjenta et ord. Første som feiler, drikker.'],
+      ['10', 'Kategori (Categories)', 'Den som trakk kortet velger en kategori (f.eks. bilmerker, norske byer eller ølmerker) og sier første eksempel. Med klokka til noen gjentar et ord, sier noe feil eller nøler for lenge. Taperen drikker.'],
+      ['J', 'Lag en regel (Make a rule)', 'Finn på en ny regel som gjelder for alle resten av spillet. Den som bryter regelen tar en straffeslurk hver gang. Eksempler: forbudt å si «ja»/«nei», forbudt å banne, man må alltid drikke med venstre hånd, eller man må ta av en usynlig «lillemann» fra kanten av glasset før man drikker.'],
+      ['Q', 'Question Master', 'Du er Question Master til neste dame trekkes. Stiller du noen et direkte spørsmål og de svarer med noe annet enn et nytt spørsmål tilbake (f.eks. «Hva mener du?»), må de drikke. (Et vanlig mottrekk er å svare «Fuck you, Question Master».)'],
+      ['K', 'Kongens beger (King’s Cup)', '1., 2. og 3. konge: den som trekker heller en valgfri skvett av sin egen drikke opp i glasset i midten. 4. konge: den som trekker den siste kongen må drikke hele innholdet i midtglasset. Spillet er da slutt.'],
+    ],
   },
 
   bus: {
@@ -528,7 +561,7 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'En mobil med lyden på — appen spiller den ekte «Opus» av Eric Prydz fra YouTube (eller sitt eget spor uten nett, eller deres egen høyttaler). 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
     steps: [
       ['🎵', 'Trykk ▶ på videoen (eller «Start musikken») — spillet starter i det Opus starter.'],
-      ['🎲', 'Kast til du får 6 — hvert kast tar et lite øyeblikk, ingen spamming …'],
+      ['🎲', 'Kast til du får 6 — hvert kast triller et par sekunder, så ingen spamming …'],
       ['👈', '… og send terningen til spilleren til venstre, som begynner å kaste med en gang.'],
       ['⚡', 'Når sangen bygger seg opp, kaster og sender dere fortere og fortere.'],
       ['💥', 'Holder du en terning når droppet kommer? Da taper du.'],
@@ -536,7 +569,6 @@ const NO: Record<ModeId, GameRules> = {
     drinks: [
       'Holder du en terning når droppet kommer = den avtalte straffen (velg den før dere starter).',
       'Får du 6 på aller første kast, velger du selv hvem som får terningen.',
-      'Mister du terningen på gulvet: 1 slurk før du fortsetter.',
       'Ender du opp med begge terningene samtidig: 1 slurk med en gang.',
     ],
     tip: 'Med det innebygde sporet treffer droppet alltid presist. Spiller dere den ekte sangen? Droppet kommer på ulike tidspunkt i ulike versjoner — still det inn før dere starter, eller la verten trykke «Drop!» akkurat når det kommer.',
@@ -683,6 +715,41 @@ const NO: Record<ModeId, GameRules> = {
 
 const CLASSICS_EN: ClassicGame[] = [
   {
+    id: 'kings', emoji: '👑', name: 'Ring of Fire (King’s Cup)', players: '3+ players, clockwise', needs: 'An ordinary deck of cards (52, no jokers) and a big glass in the middle',
+    steps: [
+      ['🃏', 'Setup: shuffle and lay the cards face down in a tight, unbroken circle around the middle glass. Each card overlaps the next so the ring holds together.'],
+      ['🔁', 'Turns: going clockwise, each player draws one card, shows it to everyone and does what it says (see every card below).'],
+      ['⭕', 'Breaking the ring: if a gap appears so two cards no longer touch when you draw, you broke the ring. Penalty: usually 1–3 sips (agree beforehand).'],
+      ['👑', 'The end: the game is over when the 4th King is drawn and the middle glass has been emptied.'],
+    ],
+    drinks: ['The card decides who drinks — every card is explained below.', 'You drink after the card’s action is finished, before the next player draws.', 'Breaking the ring: 1–3 sips (agree before you start).'],
+    cards: [
+      ['A', 'Waterfall', 'Everyone puts their glass to their mouth and starts drinking at the same time. The one who drew the Ace may stop whenever they like. The person to their left can’t stop before the drawer has stopped — and so on all the way round the table.'],
+      ['2', 'You', 'Point at any player — they take a sip. (House rule: some play that a 2 can be split into two single sips for two people.)'],
+      ['3', 'Me', 'You who drew the card take one sip.'],
+      ['4', 'Floor / Girls', 'Variant A (Floor): everyone puts a hand on the floor (or on the table if you sit at a high table) — the last one drinks. Variant B (Girls): all the girls at the table drink. Agree on the variant before you start.'],
+      ['5', 'Thumb Master', 'You are Thumb Master until the next 5 is drawn. At any time (even in the middle of someone else’s turn) you can quietly put your thumb on the edge of the table. Everyone who sees it must do the same — the last one drinks. Use it as often as you like until the next 5.'],
+      ['6', 'Guys', 'All the guys at the table drink.'],
+      ['7', 'Heaven', 'Everyone reaches one hand straight up the moment the card is shown. The last one drinks.'],
+      ['8', 'Mate', 'Pick a “mate”. Every time you drink, your mate drinks the same — and the other way round (not for drinks from their own mate chain, unless you agree on chain reactions). Lasts until the next 8, or the rest of the game.'],
+      ['9', 'Rhyme', 'Say a word (e.g. “chair”). Going clockwise, everyone says a new word that rhymes, without hesitating too long (max 3–5 seconds) or repeating a word. The first to fail drinks.'],
+      ['10', 'Categories', 'Pick a category (e.g. car brands, cities or beers) and give the first example. Going clockwise until someone repeats a word, says something wrong or hesitates too long. The loser drinks.'],
+      ['J', 'Make a rule', 'Invent a new rule that applies to everyone for the rest of the game. Whoever breaks it takes a penalty sip every time. Examples: no saying “yes”/“no”, no swearing, always drink with your left hand, or take an invisible “little man” off the rim of your glass before you drink.'],
+      ['Q', 'Question Master', 'You are Question Master until the next Queen. If you ask someone a direct question and they answer with anything but a new question back (e.g. “What do you mean?”), they drink. (A popular counter: “F*** you, Question Master”.)'],
+      ['K', 'King’s Cup', '1st, 2nd and 3rd King: pour a splash of your own drink into the glass in the middle. 4th King: the one who draws the last King drinks the whole middle glass — the game is over.'],
+    ],
+    more: [
+      {
+        title: 'Avoid arguments',
+        items: [
+          'When do you drink? After the card’s action is finished, before the next player draws.',
+          'Toilet breaks: by default you can’t go to the toilet without a “toilet card” (some use the 4 or 5 for this). Go without permission and you take a penalty sip.',
+          'Safety: use drinks that won’t curdle or be dangerous to mix in the middle glass (no milky drinks with sour or spirits) — or swap the 4th King rule for chugging your own glass instead.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'beerpong', emoji: '🏓', name: 'Beer Pong', players: '2 teams', needs: '20 cups, 2 ping pong balls, a long table',
     steps: [['🔺', 'Each team sets up 10 cups in a triangle at its end of the table, filled a little.'], ['🏓', 'Take turns throwing a ball at the other team’s cups.'], ['🏆', 'First team to clear all the other team’s cups wins.']],
     drinks: ['Ball lands in a cup: the other team drinks it and removes the cup.', 'Losing team finishes the remaining cups.'],
@@ -720,6 +787,41 @@ const CLASSICS_EN: ClassicGame[] = [
 ];
 
 const CLASSICS_NO: ClassicGame[] = [
+  {
+    id: 'kings', emoji: '👑', name: 'Ring of Fire (King’s Cup)', players: '3+ spillere, med klokka', needs: 'En vanlig kortstokk (52 kort, uten jokere) og et stort glass i midten',
+    steps: [
+      ['🃏', 'Oppsett: stokk kortene og legg dem med bildesiden ned i en tett, sammenhengende sirkel rundt midtglasset. Hvert kort skal overlappe neste slik at ringen henger sammen.'],
+      ['🔁', 'Tur: spillerne trekker ett kort hver etter tur med klokka, viser det til alle og utfører oppgaven (se alle kortene under).'],
+      ['⭕', 'Bryte ringen: oppstår det et gap slik at to kort ikke lenger berører hverandre når du trekker, har du brutt ringen. Straffen er vanligvis 1–3 slurker (avtal på forhånd).'],
+      ['👑', 'Slutt: spillet er over når den fjerde kongen trekkes og midtglasset er tømt.'],
+    ],
+    drinks: ['Kortet bestemmer hvem som drikker — alle kortene er forklart under.', 'Man drikker etter at kortets handling er ferdig, før neste spiller trekker.', 'Bryte ringen: 1–3 slurker (avtal før dere starter).'],
+    cards: [
+      ['A', 'Fossefall (Waterfall)', 'Alle setter glasset til munnen og begynner å drikke samtidig. Den som trakk esset kan stoppe når hen vil. Personen til venstre kan ikke stoppe før trekkeren har stoppet, og slik fortsetter det rundt hele bordet.'],
+      ['2', 'Deg (You)', 'Pek på én valgfri spiller som må ta en slurk. (Husregel: noen spiller med at 2 kan deles ut som to enkelt-slurker til to personer.)'],
+      ['3', 'Meg (Me)', 'Du som trakk kortet tar én slurk.'],
+      ['4', 'Gulv / Jenter', 'Variant A (Floor): alle må ta hånden i gulvet (eller på bordplata hvis dere sitter ved høyt bord) — sistemann drikker. Variant B (Jenter): alle jentene rundt bordet drikker. Avtal variant før dere starter.'],
+      ['5', 'Tommelmester (Thumb Master)', 'Du er tommelmester helt til neste 5-er trekkes. Når som helst (også midt i andres tur) kan du legge tommelen diskré på bordkanten. Alle som ser det må gjøre det samme — sistemann drikker. Du kan bruke dette så mange ganger du vil før neste 5-er.'],
+      ['6', 'Gutter (Dicks)', 'Alle guttene rundt bordet drikker.'],
+      ['7', 'Himmel (Heaven)', 'Alle rekker én hånd rett i været med én gang kortet vises. Sistemann drikker.'],
+      ['8', 'Drikkepartner (Mate)', 'Velg én person som blir din «mate». Hver gang du må drikke, må din mate drikke samme mengde — og omvendt (gjelder ikke hvis den andre drikker på grunn av en egen mate-kjede, med mindre dere avtaler kjedereaksjon). Gjelder til neste 8-er trekkes, eller resten av spillet.'],
+      ['9', 'Rim (Rhyme)', 'Den som trakk kortet sier et ord (f.eks. «stol»). Med klokka må hver spiller si et nytt ord som rimer, uten å nøle for lenge (maks 3–5 sekunder) eller gjenta et ord. Første som feiler, drikker.'],
+      ['10', 'Kategori (Categories)', 'Den som trakk kortet velger en kategori (f.eks. bilmerker, norske byer eller ølmerker) og sier første eksempel. Med klokka til noen gjentar et ord, sier noe feil eller nøler for lenge. Taperen drikker.'],
+      ['J', 'Lag en regel (Make a rule)', 'Finn på en ny regel som gjelder for alle resten av spillet. Den som bryter regelen tar en straffeslurk hver gang. Eksempler: forbudt å si «ja»/«nei», forbudt å banne, man må alltid drikke med venstre hånd, eller man må ta av en usynlig «lillemann» fra kanten av glasset før man drikker.'],
+      ['Q', 'Question Master', 'Du er Question Master til neste dame trekkes. Stiller du noen et direkte spørsmål og de svarer med noe annet enn et nytt spørsmål tilbake (f.eks. «Hva mener du?»), må de drikke. (Et vanlig mottrekk er å svare «Fuck you, Question Master».)'],
+      ['K', 'Kongens beger (King’s Cup)', '1., 2. og 3. konge: den som trekker heller en valgfri skvett av sin egen drikke opp i glasset i midten. 4. konge: den som trekker den siste kongen må drikke hele innholdet i midtglasset. Spillet er da slutt.'],
+    ],
+    more: [
+      {
+        title: 'Viktige presiseringer for å unngå krangling',
+        items: [
+          'Når drikker man? Man drikker etter at kortets handling er ferdig, før neste spiller trekker.',
+          'Toalettpause: som standard er det ikke lov å gå på do uten et «do-kort» (noen bruker 4 eller 5 til dette). Går man uten lov, vanker det straffeslurk.',
+          'Sikkerhet og trivsel: bruk helst drikke som ikke skiller seg eller blir farlig å blande i midtglasset (unngå melkebaserte drinker sammen med surt/sprit), eller bytt ut regelen for 4. konge med å chugge eget glass i stedet for midtglasset.',
+        ],
+      },
+    ],
+  },
   {
     id: 'beerpong', emoji: '🏓', name: 'Beerpong', players: '2 lag', needs: '20 kopper, 2 pingpongballer, et langt bord',
     steps: [['🔺', 'Hvert lag setter opp 10 kopper i en trekant på sin ende av bordet, med litt drikke i.'], ['🏓', 'Ta tur til å kaste ballen mot det andre lagets kopper.'], ['🏆', 'Laget som først fjerner alle motstanderens kopper, vinner.']],

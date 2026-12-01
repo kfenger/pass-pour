@@ -12,9 +12,9 @@ shows the rules and mechanics that belong to it.
 
 | Mode | What it is |
 | --- | --- |
-| 🎉 **Fest** | The general party / drinking mode: Snusboksen, Party Mix, Drink If…, Never Have I Ever, Most Likely To, Would You Rather, Truth or Dare, **Up or Down**, **Opus** (plays the real song from YouTube, or a built-in offline track), Back to Back, The Bomb, **Ring of Fire** (full King's Cup rules: Thumb Master, Question Master, mates, house rules, the cup fills with every King), Ride the Bus, Three Man, Spin the Bottle, House Rules, plus a rulebook for real-world classics. Penalty size (mild / normal / double) for the party cards, with a table showing the exact sips. Every game has an animated how-to demo. |
+| 🎉 **Fest** | The general party / drinking mode: Snusboksen, Party Mix, Drink If…, Never Have I Ever, Most Likely To, Would You Rather, Truth or Dare, **Up or Down**, **Opus** (plays the real song from YouTube or a song file saved on the host’s phone; drop at 3:44), Back to Back, The Bomb, Ring of Fire (as a classic with every card explained — the in-app version is coming soon), Ride the Bus, Three Man, Spin the Bottle, House Rules, plus a rulebook for real-world classics. Penalty size (mild / normal / double) for the party cards, with a table showing the exact sips. Every game has an animated how-to demo. |
 | 🎄 **Julebord** | Christmas Party: Christmas Mix (challenges, quiz, Santa’s penalty, gifts you can keep and use, Christmas chaos every 7th card), Christmas Quiz, Never Have I Ever: Christmas, Most Likely: Christmas. Snowy theme. |
-| 🎰 **Casino** | Virtual chips only (never real money), a group game: tap a table to open a room, everyone plays on their own phone (roulette spins when everyone taps Ready): **Roulette** (European wheel, numbers / colours / dozens / odd-even), **Blackjack** (dealer stands on 17, blackjack pays 3:2, double down), **Texas Hold'em Poker** (blinds 10/20, side pots, hole cards end-to-end encrypted to each phone), **Horse Race** (bet chips on a suit, winner pays 4×), High Card, Higher or Lower, Red or Black, Odd or Even. One shared chip bank across all tables, rebuy when you run dry, host deals/spins, leaderboard. |
+| 🎰 **Casino** | Virtual chips only (never real money), a group game: tap a table to open a room, everyone plays on their own phone, and every new game starts with fresh chips (roulette spins when everyone taps Ready): **Roulette** (European wheel, numbers / colours / dozens / odd-even), **Blackjack** (dealer stands on 17, blackjack pays 3:2, double down), **Texas Hold'em Poker** (blinds 10/20, side pots, hole cards end-to-end encrypted to each phone), **Horse Race** (bet chips on a suit, winner pays 4×), High Card, Higher or Lower, Red or Black, Odd or Even. One shared chip bank across all tables, rebuy when you run dry, host deals/spins, leaderboard. |
 
 Game details worth knowing:
 
@@ -26,7 +26,7 @@ Game details worth knowing:
   a sip; whoever holds a die at the drop takes the penalty you chose. Set the
   drop time for your version of the song, or the host taps “Drop!” live.
   Online, the die is on the holder’s own phone.
-- **Online rooms** work for the Fest card and table games, Opus and every Casino table.
+- **Online rooms** stay together across games and modes (the host closing a game takes everyone back to the lobby) and work for the Fest card and table games, Opus and every Casino table.
   Only the player whose turn it is can act (the host too, with an override for
   absent players), and whoever has to drink gets a big “DRINK!” on their own
   phone.

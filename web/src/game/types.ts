@@ -34,7 +34,8 @@ export type ModeId =
   | 'c-oddeven';
 
 /** The big modes on the start screen. Each has its own games and rules. */
-export type OpusMusic = 'yt' | 'app' | 'own';
+/** yt = the real song on YouTube, file = a song file saved on this phone, app = built-in track, own = your own speaker */
+export type OpusMusic = 'yt' | 'file' | 'app' | 'own';
 
 export type AppMode = 'fest' | 'jul' | 'casino';
 

@@ -12,6 +12,7 @@ import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx, vibrate } from '../feedback';
 import { opusMusicPlaying, startOpusMusic, stopOpusMusic } from '../music';
 import { OPUS_VIDEO, YouTube, type YouTubeHandle } from '../ui/YouTube';
+import { SongFile } from '../ui/SongFile';
 import { GameShell, PickPlayer } from './SpecialGames';
 import { BlackjackView, CTurnView, PokerView, RouletteView } from './CasinoTables';
 
@@ -534,33 +535,42 @@ export function HlView(props: TableProps) {
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /** A die that tumbles through random faces for a moment before it lands. */
-function RollingDie({ value, rollKey, highlight }: { value: number; rollKey: string; highlight?: boolean }) {
+function RollingDie({ value, rollKey, highlight }: { value: number; rollKey: number; highlight?: boolean }) {
   const [face, setFace] = useState(value);
   const [rolling, setRolling] = useState(false);
-  const first = useRef(true);
+  const last = useRef(rollKey);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
+    // only a real throw animates — never a hand-over to the next player
+    if (rollKey === last.current) {
       setFace(value);
       return;
     }
+    last.current = rollKey;
     setRolling(true);
     sfx.tick();
-    const iv = setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 90);
-    const done = setTimeout(() => {
-      clearInterval(iv);
-      setFace(value);
-      setRolling(false);
-      if (value === 6) sfx.success();
-    }, OPUS_ROLL_MS - 150);
-    return () => {
-      clearInterval(iv);
-      clearTimeout(done);
-    };
+    // the faces change fast at first, then slower and slower until the die lands (~2.4 s)
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let at = 0;
+    let delay = 45;
+    while (at + delay < OPUS_ROLL_MS - 250) {
+      at += delay;
+      timers.push(setTimeout(() => setFace((f) => ((f + Math.floor(Math.random() * 5)) % 6) + 1), at));
+      delay *= 1.18;
+    }
+    timers.push(
+      setTimeout(() => {
+        setFace(value);
+        setRolling(false);
+        if (value === 6) sfx.success();
+        else sfx.tap();
+      }, OPUS_ROLL_MS - 200),
+    );
+    return () => timers.forEach(clearTimeout);
   }, [rollKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = Math.min(6, Math.max(1, ((face - 1) % 6) + 1));
   return (
-    <div className={`die opus-die${rolling ? ' spinning' : ' landed'}${!rolling && value === 6 && highlight ? ' six' : ''}`} role="img" aria-label={rolling ? '…' : String(face)}>
-      {Array.from({ length: 9 }, (_, i) => (PIPS[face].includes(i) ? <i key={i} /> : <span key={i} />))}
+    <div className={`die opus-die${rolling ? ' spinning' : ' landed'}${!rolling && value === 6 && highlight ? ' six' : ''}`} role="img" aria-label={rolling ? '…' : String(shown)}>
+      {Array.from({ length: 9 }, (_, k) => (PIPS[shown].includes(k) ? <i key={k} /> : <span key={k} />))}
     </div>
   );
 }
@@ -573,7 +583,6 @@ export function OpusView(props: TableProps) {
   const name = (id?: string) => props.players.find((p) => p.id === id)?.name ?? '';
   const holderOf = (i: number) => props.players[pub.dice[i].holder % Math.max(1, props.players.length)];
   const yt = useRef<YouTubeHandle>(null);
-  const [handoff, setHandoff] = useState<{ to: string; key: number } | null>(null);
 
   // the built-in track: the host / shared phone plays it; guests can switch it on too
   const [musicOn, setMusicOn] = useState(!props.online || props.isHost);
@@ -606,19 +615,11 @@ export function OpusView(props: TableProps) {
     if (!e) return;
     if (e.k === 'drop') {
       if (!opusMusicPlaying() && pub.music !== 'yt') sfx.boom();
-    } else if (e.k === 'pass' || e.k === 'gave') {
-      // a big, clear "the die moves on" moment — after the 6 has landed
-      const timer = setTimeout(() => {
-        setHandoff({ to: e.to ?? '', key: pub.seq });
-        sfx.success();
-        if (props.online && e.to === props.me) vibrate([60, 40, 120]);
-      }, e.k === 'pass' ? OPUS_ROLL_MS - 100 : 0);
-      const hide = setTimeout(() => setHandoff(null), (e.k === 'pass' ? OPUS_ROLL_MS : 0) + 1700);
-      return () => {
-        clearTimeout(timer);
-        clearTimeout(hide);
-      };
-    } else if (e.k === 'collision' || e.k === 'dropped') sfx.fail();
+    } else if ((e.k === 'pass' || e.k === 'gave') && props.online && e.to === props.me) {
+      // it's my die now: a buzz once the 6 has landed
+      const timer = setTimeout(() => vibrate([60, 40, 120]), e.k === 'pass' ? OPUS_ROLL_MS : 0);
+      return () => clearTimeout(timer);
+    } else if (e.k === 'collision') sfx.fail();
   }, [pub.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elapsed = pub.startedAt ? Math.max(0, (now - pub.startedAt) / 1000) : 0;
@@ -641,6 +642,7 @@ export function OpusView(props: TableProps) {
   const [ytFailed, setYtFailed] = useState(false);
   const [ytNudge, setYtNudge] = useState(false);
   const showYt = pub.music === 'yt' && host;
+  const showFile = pub.music === 'file' && host;
   // YouTube didn't load: the timer decides the drop instead
   useEffect(() => {
     if (!showYt || !ytFailed || pub.phase !== 'playing' || pub.startedAt === null) return;
@@ -667,6 +669,21 @@ export function OpusView(props: TableProps) {
             }}
           />
           {pub.phase === 'ready' && !ytFailed && <p className={`hint${ytNudge ? ' nudge' : ''}`} style={{ textAlign: 'center' }}>{t.opus.ytHint}</p>}
+        </div>
+      )}
+      {showFile && (
+        <div className={`opus-yt${pub.phase === 'ready' ? '' : ' mini'}`}>
+          <SongFile
+            ref={yt}
+            songKey="opus"
+            label={{ pick: t.opus.filePick, change: t.opus.fileChange, hint: t.opus.fileHint }}
+            onPlaying={(time) => {
+              if (pub.phase === 'ready') props.act({ a: 'opusStart', offset: time });
+            }}
+            onTime={(time) => {
+              if (pub.phase === 'playing' && time >= pub.dropAt) props.act({ a: 'opusDrop' });
+            }}
+          />
         </div>
       )}
       <div className="card-area" style={{ flexDirection: 'column', gap: 14, textAlign: 'center', position: 'relative' }}>
@@ -702,13 +719,19 @@ export function OpusView(props: TableProps) {
               const holder = holderOf(i);
               const mineDie = !props.online || props.override || holder?.id === props.me;
               const busy = d.at !== undefined && now - d.at < OPUS_ROLL_MS;
+              // the latest hand-over of this die, shown as a calm line of text (once the 6 has landed)
+              const last = [...pub.events].reverse().find((e) => (e.k === 'pass' || e.k === 'gave') && e.to === holder?.id);
+              const handed = last && d.rolls === 0 && !(last.k === 'pass' && busy);
               return (
                 <div key={i} className={`opus-die-card${mineDie && pub.phase === 'playing' ? ' mine' : ''}`}>
                   <div className="opus-holder" key={d.holder}>
                     {holder && <Avatar name={holder.name} color={holder.color} />}
                     <b>{props.online && holder?.id === props.me ? t.opus.youHave : t.opus.has(holder?.name ?? '')}</b>
                   </div>
-                  <RollingDie value={d.value} rollKey={`${i}-${d.rolls}-${d.holder}-${pub.seq}`} highlight />
+                  <RollingDie value={d.value} rollKey={d.rollNo ?? 0} highlight />
+                  <div className={`opus-pass${handed ? ' on' : ''}${handed && props.online && holder?.id === props.me ? ' me' : ''}`} key={`${d.holder}-${handed ? 1 : 0}`}>
+                    {handed && last ? (props.online && holder?.id === props.me ? t.opus.yourDie : t.opus.sixFrom(name(last.id), name(last.to))) : '\u00a0'}
+                  </div>
                   {d.choosing && mineDie ? (
                     <div className="stack" style={{ gap: 6 }}>
                       <div style={{ fontWeight: 800 }}>{t.opus.choose}</div>
@@ -731,25 +754,11 @@ export function OpusView(props: TableProps) {
                         label={mineDie ? (busy ? t.opus.rolling : t.opus.roll) : t.fx.waitingFor(holder?.name ?? '')}
                         onRoll={() => props.act({ a: 'opusRoll', die: i })}
                       />
-                      {mineDie && pub.phase === 'playing' && (
-                        <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => props.act({ a: 'opusDropped', die: i })}>
-                          🫳 {t.opus.dropped}
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
               );
             })}
-          </div>
-        )}
-
-        {handoff && pub.phase === 'playing' && (
-          <div key={handoff.key} className={`opus-handoff${props.online && handoff.to === props.me ? ' me' : ''}`} role="status">
-            <span className="oh-die">🎲</span>
-            <span className="oh-six">6!</span>
-            <span className="oh-arrow">➜</span>
-            <b>{props.online && handoff.to === props.me ? t.opus.yourDie : t.opus.sixTo(name(handoff.to))}</b>
           </div>
         )}
 
@@ -767,7 +776,8 @@ export function OpusView(props: TableProps) {
               className="btn btn-primary"
               onClick={() => {
                 setMusicOn(true);
-                if (pub.music === 'yt' && !ytFailed) {
+                if (pub.music === 'file') yt.current?.play();
+                else if (pub.music === 'yt' && !ytFailed) {
                   // the game starts when the video plays — iPhone may need a tap on the video itself
                   yt.current?.play();
                   setTimeout(() => setYtNudge(true), 1500);
@@ -793,7 +803,7 @@ export function OpusView(props: TableProps) {
           <p className="hint" style={{ flex: 1 }}>{pub.phase === 'ready' ? t.opus.waitHost : ''}</p>
         )}
       </div>
-      {pub.phase === 'ready' && pub.music !== 'yt' && <p className="hint">{builtIn ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
+      {pub.phase === 'ready' && pub.music !== 'yt' && pub.music !== 'file' && <p className="hint">{builtIn ? t.opus.startHintMusic(fmtTime(pub.dropAt)) : t.opus.startHint(fmtTime(pub.dropAt))}</p>}
     </>
   );
 }

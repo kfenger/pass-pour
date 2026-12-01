@@ -20,6 +20,7 @@ function csp(supabaseUrl: string | undefined): Plugin {
     "img-src 'self' data: blob: https://i.ytimg.com",
     "font-src 'self' data:",
     `connect-src 'self'${realtime}`,
+    "media-src 'self' blob:",
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",

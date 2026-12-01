@@ -4342,3 +4342,146 @@ textarea.text-field {
   font-weight: 700;
   animation: shake 0.5s ease;
 }
+
+/* Opus: calm hand-over line under the die + the song file picker */
+.opus-pass {
+  min-height: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.opus-pass.on {
+  color: #bf5af2;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.opus-pass.me {
+  color: #ff9f0a;
+  font-size: 17px;
+}
+
+.song-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.song-file audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+.song-pick {
+  cursor: pointer;
+  text-align: center;
+}
+
+/* in a group: the room code sits at the top, next to the players */
+.room-chip {
+  background: color-mix(in srgb, #30d158 22%, transparent);
+  color: var(--text);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.leave-room {
+  margin-top: 18px;
+  align-self: center;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.btn-plain {
+  background: none;
+  border: 0;
+  padding: 12px 16px;
+  font-size: 15px;
+}
+
+/* the card level: a short note under the game / lobby */
+.level-note {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+  text-align: left;
+}
+
+.level-hint {
+  color: var(--text-2);
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 4px 0 4px 10px;
+  flex: none;
+}
+
+/* Ring of Fire: every card explained */
+.rules-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.rules-cards li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rules-cards p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.rc-card {
+  flex: none;
+  width: 34px;
+  height: 46px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #1c1c1e;
+  font: 900 16px var(--font-round);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.rc-card.face {
+  color: #e0245e;
+}
+
+/* a game that is not ready yet */
+.tile-wrap.soon .mode-tile {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.soon-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}

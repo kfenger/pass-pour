@@ -6,6 +6,7 @@ import { LANGS } from '../i18n';
 import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
 import { clearAll } from '../store';
 import { Avatar, Cell, Confetti, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
+import { LevelPicker } from '../ui/Level';
 import { CLASSICS, type ClassicGame } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { Plus, Trash } from '../ui/icons';
@@ -122,6 +123,9 @@ export function SettingsScreen() {
     <main className="screen">
       <NavBar />
       <h1 className="large-title">{t.settings.title}</h1>
+
+      <h2 className="section-title">{t.setup.intensity}</h2>
+      <LevelPicker />
 
       <h2 className="section-title">{t.settings.language}</h2>
       <Segmented label={t.settings.language} value={settings.lang} options={LANGS.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }))} onChange={(lang) => setSettings({ lang })} />

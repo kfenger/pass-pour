@@ -179,10 +179,12 @@ export interface OpusDie {
   choosing: boolean;
   /** time of the last roll / hand-over (ms) — a die can't be rolled again while it is still tumbling */
   at?: number;
+  /** counts real throws only (not hand-overs), so phones animate a throw exactly once */
+  rollNo?: number;
 }
 
 /** how long one throw takes: no spamming the roll button */
-export const OPUS_ROLL_MS = 900;
+export const OPUS_ROLL_MS = 2600;
 export interface OpusEvent {
   k: 'pass' | 'choose' | 'gave' | 'collision' | 'dropped' | 'drop';
   id?: string;
@@ -602,7 +604,7 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
         // the timer reached the drop — or the host tapped "Drop!" when it hit
         if (act.a === 'opusTick' && now - pub.startedAt < pub.dropAt * 1000) return null;
         // with the real song on YouTube the video's own clock decides (it may be paused)
-        if (act.a === 'opusTick' && pub.music === 'yt') return null;
+        if (act.a === 'opusTick' && (pub.music === 'yt' || pub.music === 'file')) return null;
         // THE DROP: whoever holds a die loses
         const losers = [...new Set(pub.dice.map((d) => at(players, d.holder).id))];
         for (const id of losers) drinks.push({ id, n: pub.penalty, why: 'opus' });
@@ -626,7 +628,7 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
           events.push({ k: 'collision', id: at(players, target).id });
           target = (target + 1) % n; // the die moves on so nobody holds both
         }
-        dice[di] = { holder: target, value: dice[di].value, rolls: 0, fresh: true, choosing: false, at: now };
+        dice[di] = { holder: target, value: dice[di].value, rolls: 0, fresh: true, choosing: false, at: now, rollNo: dice[di].rollNo ?? 0 };
       };
       if (act.a === 'opusDropped') {
         drinks.push({ id: holder.id, n: 1, why: 'dropped' });
@@ -644,15 +646,15 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
       if (die.at !== undefined && now - die.at < OPUS_ROLL_MS) return null; // still tumbling
       const value = 1 + randInt(rng, 6);
       if (value !== 6) {
-        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, at: now };
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, at: now, rollNo: (die.rollNo ?? 0) + 1 };
         return { st: { priv, pub: { ...pub, dice, seq: pub.seq + 1 } }, drinks };
       }
       if (die.fresh) {
         // a 6 on the very first roll: you choose who gets the die
-        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, choosing: true, at: now };
+        dice[di] = { ...die, value, rolls: die.rolls + 1, fresh: false, choosing: true, at: now, rollNo: (die.rollNo ?? 0) + 1 };
         return { st: { priv, pub: { ...pub, dice, events: ev({ k: 'choose', id: holder.id }), seq: pub.seq + 1 } }, drinks };
       }
-      dice[di] = { ...die, value };
+      dice[di] = { ...die, value, rollNo: (die.rollNo ?? 0) + 1 };
       moveTo(die.holder + 1);
       const to = at(players, dice[di].holder).id;
       return { st: { priv, pub: { ...pub, dice, events: [...pub.events, { k: 'pass', id: holder.id, to } as OpusEvent, ...events].slice(-4), seq: pub.seq + 1 } }, drinks };
@@ -896,13 +898,13 @@ export function validMiniPub(v: unknown): MiniPub | null {
       const dice: OpusDie[] = [];
       for (const d of v.dice) {
         if (!isObj(d) || !int(d.holder, 0, 64) || !int(d.value, 1, 6) || !int(d.rolls, 0, 1e6)) return null;
-        dice.push({ holder: d.holder as number, value: d.value as number, rolls: d.rolls as number, fresh: d.fresh === true, choosing: d.choosing === true, ...(typeof d.at === 'number' && Number.isFinite(d.at) ? { at: d.at } : {}) });
+        dice.push({ holder: d.holder as number, value: d.value as number, rolls: d.rolls as number, fresh: d.fresh === true, choosing: d.choosing === true, ...(typeof d.at === 'number' && Number.isFinite(d.at) ? { at: d.at } : {}), ...(int(d.rollNo, 0, 1e7) ? { rollNo: d.rollNo as number } : {}) });
       }
       if (!(v.startedAt === null || (typeof v.startedAt === 'number' && Number.isFinite(v.startedAt)))) return null;
       if (!int(v.dropAt, 20, 900) || !int(v.penalty, 1, 10) || !int(v.seq, 0, 1e7)) return null;
       if (v.music === undefined || v.music === false) v.music = 'own';
       if (v.music === true) v.music = 'app';
-      if (!['yt', 'app', 'own'].includes(v.music as string)) return null;
+      if (!['yt', 'file', 'app', 'own'].includes(v.music as string)) return null;
       if (!Array.isArray(v.losers) || v.losers.length > 2 || !v.losers.every((x) => str(x))) return null;
       if (!Array.isArray(v.events) || v.events.length > 4) return null;
       const events: OpusEvent[] = [];

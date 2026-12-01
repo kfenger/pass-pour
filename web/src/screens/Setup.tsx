@@ -4,11 +4,11 @@ import { newSession, scaleSips } from '../game/engine';
 import { RULES } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { RulesDemo } from '../ui/RulesDemo';
-import type { Level } from '../content/types';
 import type { OpusMusic } from '../game/types';
 import { Avatar, Cell, NavBar, Segmented, Switch } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
 import { sfx } from '../feedback';
+import { LevelNote } from '../ui/Level';
 
 /** Games whose cards come in intensity levels. */
 const LEVELED = new Set(['snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'hot-seat', 'spin']);
@@ -32,26 +32,12 @@ function Stepper({ value, onChange, min, max, step = 1, format = String, label }
 }
 
 export function Setup() {
-  const { t, route, settings, setSettings, players, push, replace, setSession, confirm, custom, ageOk } = useApp();
+  const { t, route, settings, setSettings, players, push, replace, setSession, custom } = useApp();
   if (route.name !== 'setup') return null;
   const meta = modeMeta(route.mode);
   const text = t.modes[route.mode];
   const missing = Math.max(0, meta.min - players.length);
   const needsCustom = route.mode === 'custom' && custom.length === 0;
-  const adult = ageOk === 'drinks';
-
-  const levels: { value: Level; label: string }[] = [
-    { value: 1, label: t.setup.levels[0] },
-    { value: 2, label: t.setup.levels[1] },
-    ...(adult ? [{ value: 3 as Level, label: t.setup.levels[2] }] : []),
-  ];
-
-  const setLevel = async (level: Level) => {
-    if (level === 3 && settings.level !== 3) {
-      if (!(await confirm({ title: '🌶️ 18+', body: t.setup.spicyConfirm, ok: t.common.yes, cancel: t.common.no }))) return;
-    }
-    setSettings({ level });
-  };
 
   const start = () => {
     sfx.success();
@@ -100,9 +86,8 @@ export function Setup() {
 
       {LEVELED.has(route.mode) && (
         <>
-          <h2 className="section-title">{t.setup.intensity}</h2>
-          <Segmented<Level> label={t.setup.intensity} value={Math.min(settings.level, adult ? 3 : 2) as Level} options={levels} onChange={setLevel} />
-          <p className="footnote">{t.setup.levelHints[Math.min(settings.level, adult ? 3 : 2) - 1]}</p>
+          <div style={{ height: 12 }} />
+          <LevelNote />
         </>
       )}
 
@@ -169,6 +154,7 @@ export function Setup() {
               value={settings.opusMusic}
               options={[
                 { value: 'yt', label: t.opus.musicYt },
+                { value: 'file', label: t.opus.musicFile },
                 { value: 'app', label: t.opus.musicApp },
                 { value: 'own', label: t.opus.musicOwn },
               ]}

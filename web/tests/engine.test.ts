@@ -253,7 +253,7 @@ describe('table games', async () => {
       const d = pub.dice[0];
       const holder = players[d.holder];
       const other = players.find((p) => p.id !== holder.id)!;
-      const now = 1000 + i * 1000;
+      const now = 3000 + i * 3000;
       expect(applyMini(st, { a: 'opusRoll', die: 0 }, other.id, players, { rng, now })).toBeNull(); // not your die
       if (d.choosing) {
         chooses++;

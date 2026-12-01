@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import qrcode from 'qrcode-generator';
 import { useApp } from '../app-context';
-import { MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
+import { APP_MODES, MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
 import { ROOM_CODE_RE, randInt, cryptoRng, roomCode, uid } from '../game/random';
-import type { Level } from '../content/types';
 import { MAX_CARD, MAX_NAME, cleanCard, cleanName } from '../sanitize';
 import { loadOnlineName, saveOnlineName } from '../store';
 import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
@@ -12,11 +11,12 @@ import { CardView } from '../ui/CardView';
 import { TableView } from './TableGames';
 import { miniOptions } from '../game/minigames';
 import { RulesSheet } from '../ui/RulesSheet';
-import type { ModeId } from '../game/types';
+import type { AppMode, ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
 import { Close, Copy, Share, Trophy } from '../ui/icons';
 import { sfx } from '../feedback';
+import { LevelNote } from '../ui/Level';
 
 /* ------------------------------ Create / join ------------------------------ */
 
@@ -72,8 +72,8 @@ export function OnlineStart() {
         label={t.online.title}
         value={mode}
         options={[
-          { value: 'join', label: `📲 ${t.home.joinRoom}` },
           { value: 'create', label: `📡 ${t.home.createRoom}` },
+          { value: 'join', label: `📲 ${t.home.joinRoom}` },
         ]}
         onChange={setMode}
         large
@@ -357,17 +357,20 @@ function AddCard({ room }: { room: RoomSession }) {
 }
 
 function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
-  const { t, ageOk, settings, appMode } = useApp();
+  const { t, settings, appMode, goHome } = useApp();
   const st = snap.state!;
   const host = snap.isHost;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
-  const adult = ageOk === 'drinks';
-  const onlineModes = MODES.filter((m) => m.online && m.app === appMode);
+  // one group works across modes: Party games and Casino tables in the same room
+  const groups = APP_MODES.filter((a) => MODES.some((m) => m.online && m.app === a.id));
+  const [tab, setTab] = useState<AppMode>(() => modeMeta(st.mode).app ?? (groups.some((g) => g.id === appMode) ? appMode : 'fest'));
+  const onlineModes = MODES.filter((m) => m.online && m.app === tab);
   const short = Math.max(0, modeMeta(st.mode).min - st.players.length);
 
   return (
     <main className="screen">
-      <NavBar onBack={onLeave} backLabel={t.online.leave} title={t.online.lobby} />
+      {/* back = look around the app; the group stays (📡 at the top brings you back) */}
+      <NavBar onBack={goHome} backLabel={t.online.browse} title={t.online.lobby} />
       {snap.hostSlow && <div className="banner">{t.online.connecting}</div>}
 
       {host ? <Invite room={room} /> : (
@@ -375,6 +378,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <div className="code-display">{room.code}</div>
           <div style={{ fontSize: 40 }} aria-hidden="true">{modeMeta(st.mode).emoji}</div>
           <b>{t.modes[st.mode].name}</b>
+          {modeMeta(st.mode).app !== 'casino' && <LevelNote value={st.level} readOnly />}
           <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => setRulesFor(st.mode)}>
             ⓘ {t.rules.title}
           </button>
@@ -422,6 +426,15 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
       {host && (
         <>
           <h2 className="section-title">{t.online.chooseGame}</h2>
+          {groups.length > 1 && (
+            <Segmented<AppMode>
+              label={t.online.chooseGame}
+              value={tab}
+              options={groups.map((g) => ({ value: g.id, label: `${g.emoji} ${t.start[g.id].name}` }))}
+              onChange={setTab}
+            />
+          )}
+          <div style={{ height: 10 }} />
           <div className="mode-grid">
             {onlineModes.map((m) => (
               <div key={m.id} className="tile-wrap">
@@ -447,13 +460,8 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           </div>
           {appMode !== 'casino' && (
             <>
-              <h2 className="section-title">{t.setup.intensity}</h2>
-              <Segmented<Level>
-                label={t.setup.intensity}
-                value={st.level}
-                options={[1, 2, ...(adult ? [3] : [])].map((l) => ({ value: l as Level, label: t.setup.levels[l - 1] }))}
-                onChange={(level) => room.setOptions({ level })}
-              />
+              <div style={{ height: 12 }} />
+              <LevelNote value={st.level} onChange={(level) => room.setOptions({ level })} />
             </>
           )}
           <div className="spacer" />
@@ -477,15 +485,22 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           </button>
         </>
       )}
+      <button className="btn btn-plain leave-room" onClick={onLeave}>
+        🚪 {host ? t.online.closeRoom : t.online.leave}
+      </button>
       {rulesFor && <RulesSheet mode={rulesFor} onClose={() => setRulesFor(null)} />}
     </main>
   );
 }
 
 function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
-  const { t } = useApp();
+  const { t, confirm } = useApp();
   const st = snap.state!;
   const host = snap.isHost;
+  // the host never leaves the group by closing a game — everyone goes back to the lobby
+  const endGame = async () => {
+    if (await confirm({ title: t.online.endToLobby, body: t.online.endConfirm, ok: t.online.endToLobby })) room.backToLobby();
+  };
   const [board, setBoard] = useState(false);
   const [rules, setRules] = useState(false);
   const [override, setOverride] = useState(false);
@@ -537,7 +552,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
   return (
     <div className="game">
       <div className="game-top">
-        <button className="icon-btn" onClick={onLeave} aria-label={t.online.leave}>
+        <button className="icon-btn" onClick={host ? endGame : onLeave} aria-label={host ? t.online.endToLobby : t.online.leave}>
           <Close />
         </button>
         <div className="title">

@@ -51,6 +51,34 @@ export function RulesBody({ rules, color }: { rules: GameRules; color: string })
         ))}
       </ul>
 
+      {rules.cards && (
+        <>
+          <h3 className="rules-h">🃏 {t.rules.cards}</h3>
+          <ul className="rules-cards">
+            {rules.cards.map(([card, title, text]) => (
+              <li key={card}>
+                <span className={`rc-card${card === 'K' || card === 'Q' || card === 'J' || card === 'A' ? ' face' : ''}`} aria-hidden="true">
+                  {card}
+                </span>
+                <div>
+                  <b>{title}</b>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {rules.more?.map((m) => (
+        <div key={m.title}>
+          <h3 className="rules-h">⚖️ {m.title}</h3>
+          <ul className="rules-drinks">
+            {m.items.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
       {rules.tip && (
         <div className="rules-tip">
           <b>💡 {t.rules.tip}:</b> {rules.tip}

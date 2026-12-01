@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useApp } from './app-context';
 import { Home, StartScreen } from './screens/Home';
 import { Players } from './screens/Players';
@@ -70,6 +70,7 @@ export function App() {
   }
   return (
     <div className={`app theme-${appMode}`}>
+      <RoomFollower />
       {appMode === 'jul' && <Snow />}
       {screen}
     </div>
@@ -79,4 +80,22 @@ export function App() {
 /** Gentle snowfall for the Christmas mode (pure CSS, two layers). */
 function Snow() {
   return <div className="snow" aria-hidden="true" />;
+}
+
+/** In a group but looking around the app? When the host starts a game, go to it. */
+function RoomFollower() {
+  const { room, route, push } = useApp();
+  const phase = useRef<string | null>(null);
+  useEffect(() => {
+    if (!room) return;
+    phase.current = room.current?.state?.phase ?? null;
+    return room.subscribe((snap) => {
+      const now = snap.state?.phase ?? null;
+      if (now === 'playing' && phase.current !== 'playing' && routeRef.current !== 'room') push({ name: 'room' });
+      phase.current = now;
+    });
+  }, [room, push]);
+  const routeRef = useRef(route.name);
+  routeRef.current = route.name;
+  return null;
 }

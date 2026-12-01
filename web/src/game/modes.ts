@@ -15,6 +15,8 @@ export interface ModeMeta {
   app: AppMode;
   /** online only (needs everyone's phone) */
   onlineOnly?: boolean;
+  /** the playable version is not ready yet — shown greyed out ("coming soon") */
+  soon?: boolean;
 }
 
 const F: AppMode = 'fest';
@@ -31,7 +33,7 @@ export const MODES: ModeMeta[] = [
   { id: 'opus', emoji: '🎵', color: '#8E2DE2', min: 3, online: true, scoring: true, app: F },
   { id: 'b2b', emoji: '🪑', color: '#8E44AD', min: 3, online: false, scoring: false, app: F },
   { id: 'bomb', emoji: '💣', color: '#E5B800', min: 0, online: false, scoring: true, app: F },
-  { id: 'kings', emoji: '👑', color: '#5E5CE6', min: 0, online: true, scoring: false, app: F },
+  { id: 'kings', emoji: '👑', color: '#5E5CE6', min: 0, online: false, scoring: false, app: F, soon: true },
   { id: 'bus', emoji: '🚌', color: '#D35400', min: 0, online: true, scoring: true, app: F },
   { id: 'dice', emoji: '🎲', color: '#2C7BE5', min: 3, online: true, scoring: true, app: F },
   { id: 'spin', emoji: '🍾', color: '#00C7BE', min: 2, online: false, scoring: false, app: F },

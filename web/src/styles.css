@@ -150,18 +150,16 @@ button:disabled {
 }
 
 .navbar {
-  position: sticky;
-  top: 0;
+  /* a plain header that scrolls with the page: the frosted sticky bar showed as a black band */
+  position: relative;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  margin: calc(-1 * var(--safe-top) - 8px) calc(-1 * var(--gutter)) 0;
-  padding: calc(var(--safe-top) + 4px) 8px 4px;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  margin: 0 -8px;
+  padding: 0 0 4px;
+  background: transparent;
 }
 
 .navbar-title {
@@ -4631,4 +4629,104 @@ textarea.text-field {
 
 .quiz-out.good {
   background: #1e8449;
+}
+
+/* spin the bottle */
+.spin-who {
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.bottle-name.spinner {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.spin-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 28px;
+  padding: 24px 22px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: card-in 0.45s var(--spring);
+}
+
+.spin-card.truth {
+  background: linear-gradient(160deg, #0a84ff, #5856d6);
+}
+
+.spin-card.dare {
+  background: linear-gradient(160deg, #c46a2b, #ff453a);
+}
+
+.spin-card-who {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.spin-card-who b {
+  font-size: 24px;
+}
+
+.spin-card-text {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.spin-card-rule {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.spin-result {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+/* whose turn it is, big and clear (one phone) */
+.turn-big {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: center;
+  padding: 8px 18px 8px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: drink-pop 0.45s var(--spring);
+}
+
+.turn-big .avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.turn-big span {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.1;
+}
+
+.turn-big small {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+}
+
+.turn-big b {
+  font-size: 26px;
+  font-weight: 900;
 }

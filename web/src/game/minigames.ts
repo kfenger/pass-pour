@@ -244,8 +244,12 @@ export interface MiniOptions {
 }
 
 /** Game options from the player's settings. */
+/** Eric Prydz – Opus (album version): the drop hits at 3:43.8 */
+export const OPUS_DROP = 224;
+
 export function miniOptions(s: { sameDouble?: boolean; opusPenalty?: number; opusDrop?: number; opusDice?: number; opusMusic?: OpusMusic; ringPen?: number; kingsFour?: 'floor' | 'girls' }): MiniOptions {
-  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: s.opusDrop, opusDice: s.opusDice || undefined, opusMusic: s.opusMusic, ringPen: s.ringPen, kingsFour: s.kingsFour };
+  // Opus: always one die and the real song's drop
+  return { sameDouble: s.sameDouble, opusPenalty: s.opusPenalty, opusDrop: OPUS_DROP, opusDice: 1, opusMusic: s.opusMusic, ringPen: s.ringPen, kingsFour: s.kingsFour };
 }
 
 export { udValue } from './engine';

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ModeIcon } from '../ui/ModeIcon';
 import qrcode from 'qrcode-generator';
 import { useApp } from '../app-context';
 import { APP_MODES, MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
@@ -365,6 +366,8 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const groups = APP_MODES.filter((a) => MODES.some((m) => m.online && m.app === a.id));
   const [tab, setTab] = useState<AppMode>(() => modeMeta(st.mode).app ?? (groups.some((g) => g.id === appMode) ? appMode : 'fest'));
   const onlineModes = MODES.filter((m) => m.online && m.app === tab);
+  const offline = MODES.filter((m) => !m.online && !m.soon && m.app === tab);
+  const [blocked, setBlocked] = useState<ModeId | null>(null);
   const short = Math.max(0, modeMeta(st.mode).min - st.players.length);
 
   return (
@@ -385,7 +388,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
       {host ? <Invite room={room} /> : (
         <div className="invite" style={{ textAlign: 'center' }}>
           <div className="code-display">{room.code}</div>
-          <div style={{ fontSize: 40 }} aria-hidden="true">{modeMeta(st.mode).emoji}</div>
+          <div style={{ fontSize: 40 }} aria-hidden="true"><ModeIcon id={st.mode} /></div>
           <b>{t.modes[st.mode].name}</b>
           {modeMeta(st.mode).app !== 'casino' && <LevelNote value={st.level} readOnly />}
           <button className="btn btn-secondary btn-small" style={{ alignSelf: 'center' }} onClick={() => setRulesFor(st.mode)}>
@@ -458,7 +461,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                   aria-pressed={st.mode === m.id}
                   onClick={() => room.setOptions({ mode: m.id })}
                 >
-                  <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true">{m.emoji}</span>
+                  <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true"><ModeIcon id={m.id} /></span>
                   <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
                   {m.min > 1 && (
                     <div className={`mode-meta${st.players.length < m.min ? ' short' : ''}`}>
@@ -471,7 +474,35 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                 </button>
               </div>
             ))}
+            {offline.length > 0 && (
+              <div className="grid-divider" role="separator">
+                <span>📱 {t.home.onePhoneSection}</span>
+              </div>
+            )}
+            {offline.map((m) => (
+              // one-phone games can't run in a group: shown, but not startable
+              <div key={m.id} className="tile-wrap dim">
+                <button className="mode-tile" style={{ ['--tile' as string]: m.color, minHeight: 96 }} onClick={() => setBlocked(m.id)}>
+                  <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true"><ModeIcon id={m.id} /></span>
+                  <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
+                  <div className="soon-badge">🚪 {t.online.leaveToPlay}</div>
+                </button>
+              </div>
+            ))}
           </div>
+          {blocked && (
+            <div className="banner warn-banner" role="alert">
+              <b>{t.modes[blocked].name}</b>: {t.online.onePhoneWhy}
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                <button className="btn btn-secondary btn-small" onClick={() => setBlocked(null)}>
+                  {t.common.cancel}
+                </button>
+                <button className="btn btn-danger btn-small" onClick={onLeave}>
+                  🚪 {t.online.leaveGroup}
+                </button>
+              </div>
+            </div>
+          )}
           {appMode !== 'casino' && (
             <>
               <div style={{ height: 12 }} />
@@ -518,7 +549,6 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
   const card = st.card;
   const myVote = st.votes[snap.myId];
   const voters = Object.keys(st.votes).length;
-  const meta = modeMeta(st.mode);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -567,7 +597,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
           <Close />
         </button>
         <div className="title">
-          <span aria-hidden="true">{meta.emoji}</span>
+          <span aria-hidden="true"><ModeIcon id={st.mode} /></span>
           <span>
             {t.modes[st.mode].name} · {room.code}
           </span>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SnusIcon } from './ModeIcon';
 import type { Card, DrinkMode } from '../game/types';
 import type { Strings } from '../i18n';
 import { sfx } from '../feedback';
@@ -111,7 +112,7 @@ export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr,
       aria-live="polite"
     >
       <div className="card-kicker">
-        <span aria-hidden="true">{style.emoji}</span>
+        <span aria-hidden="true">{card.kind === 'snus' ? <SnusIcon /> : style.emoji}</span>
         <span>{kicker(card, t)}</span>
       </div>
       <div className="card-body">

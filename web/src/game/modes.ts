@@ -22,7 +22,7 @@ export interface ModeMeta {
 const F: AppMode = 'fest';
 export const MODES: ModeMeta[] = [
   // Fest — general party / drinking games
-  { id: 'snus', emoji: '🥏', color: '#1F8A70', min: 3, online: false, scoring: true, app: F },
+  { id: 'snus', emoji: '🥏', color: '#1F8A70', min: 0, online: false, scoring: false, app: F },
   { id: 'mix', emoji: '🎉', color: '#FF6B35', min: 0, online: true, scoring: false, app: F },
   { id: 'drink-if', emoji: '🍺', color: '#F5A623', min: 0, online: true, scoring: false, app: F },
   { id: 'never', emoji: '🙅', color: '#30B0C7', min: 0, online: true, scoring: false, app: F },

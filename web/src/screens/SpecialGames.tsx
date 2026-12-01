@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
-import { advance, fuseSeconds } from '../game/engine';
+import { fuseSeconds, resolveTruthOrDare } from '../game/engine';
 import { modeMeta } from '../game/modes';
 import { shuffle, cryptoRng } from '../game/random';
 import { PACKS } from '../i18n';
-import { CardView } from '../ui/CardView';
 import { Avatar, useWakeLock } from '../ui/kit';
 import { sfx } from '../feedback';
 import { GameTop, Scoreboard } from './CardGame';
@@ -59,81 +58,147 @@ export function PickPlayer({ title, onPick }: { title: string; onPick: (p: Playe
 
 /* ------------------------------ Spin the bottle ------------------------------ */
 
+/**
+ * Spin the bottle: the spinner spins, the bottle picks someone, that person
+ * chooses truth or dare and gets a card made for them. Done = nothing,
+ * refuse = 3 sips. The one the bottle picked spins next.
+ */
 export function SpinGame() {
   const { t, settings, session, setSession, drawCtx, players } = useApp();
   const [rotation, setRotation] = useState(0);
-  const [phase, setPhase] = useState<'idle' | 'spinning' | 'shown'>(session?.history.length ? 'shown' : 'idle');
-  const [winner, setWinner] = useState<string | null>(session?.history[session.pos]?.kind === 'spin' ? (session.history[session.pos] as { player: string }).player : null);
+  const [phase, setPhase] = useState<'idle' | 'spinning' | 'choose' | 'card' | 'done'>('idle');
+  const [spinner, setSpinner] = useState(() => Math.floor(Math.random() * Math.max(1, players.length)));
+  const [target, setTarget] = useState<number | null>(null);
+  const [task, setTask] = useState<{ kind: 'truth' | 'dare'; text: string } | null>(null);
+  const [result, setResult] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!session) return null;
+  const n = Math.max(1, players.length);
+  const sp = players[spinner % n];
+  const tg = target !== null ? players[target] : null;
 
   const spin = () => {
-    const nextS = advance({ ...session, pos: session.history.length - 1 }, drawCtx(), settings.waterEvery);
-    const card = nextS.history[nextS.pos];
-    if (card.kind !== 'spin') {
-      setSession(nextS);
-      setPhase('shown');
-      setWinner(null);
-      return;
-    }
-    const idx = Math.max(0, players.findIndex((p) => p.name === card.player));
-    const target = (idx * 360) / Math.max(1, players.length);
+    if (players.length < 2) return;
+    // never the spinner themself
+    let idx = Math.floor(Math.random() * (players.length - 1));
+    if (idx >= spinner % n) idx += 1;
+    const angle = (idx * 360) / n;
     const current = ((rotation % 360) + 360) % 360;
-    setRotation(rotation + 360 * 4 + ((target - current + 360) % 360));
+    setRotation(rotation + 360 * 4 + ((angle - current + 360) % 360));
     setPhase('spinning');
-    setWinner(null);
+    setTarget(null);
+    setTask(null);
+    setResult(null);
     sfx.spin();
     timer.current = setTimeout(() => {
-      setSession(nextS);
-      setWinner(card.player);
-      setPhase('shown');
+      setTarget(idx);
+      setPhase('choose');
       sfx.success();
     }, 3300);
   };
 
-  const card = phase === 'shown' ? session.history[session.pos] : null;
-  const n = Math.max(1, players.length);
+  const choose = (kind: 'truth' | 'dare') => {
+    if (!tg) return;
+    sfx.card();
+    const card = resolveTruthOrDare(kind, tg.name, session.deck, drawCtx());
+    setTask({ kind, text: 'text' in card ? card.text : '' });
+    setPhase('card');
+  };
+
+  const finish = (done: boolean) => {
+    if (!tg) return;
+    if (!done) {
+      setSession(addScore(session, tg.id, 3));
+      setResult(t.spin.refused(tg.name, t.penalty(settings.drink, 3)));
+      sfx.fail();
+    } else {
+      setResult(t.spin.did(tg.name));
+      sfx.success();
+    }
+    setPhase('done');
+    // the one the bottle picked spins next
+    setSpinner(target ?? spinner);
+  };
 
   return (
     <GameShell>
-      <div className="card-area" style={{ flexDirection: 'column', gap: 16 }}>
-        {card ? (
-          <CardView card={card} t={t} drink={settings.drink} animKey={session.history.length} />
+      <div className="card-area" style={{ flexDirection: 'column', gap: 14 }}>
+        {phase === 'idle' || phase === 'spinning' || phase === 'choose' ? (
+          <>
+            <div className="spin-who">{phase === 'choose' && tg ? t.spin.pointsAt(tg.name) : sp ? t.spin.turn(sp.name) : ''}</div>
+            <div className="bottle-wrap">
+              <div className="bottle-ring">
+                {players.map((p, i) => {
+                  const a = ((i * 360) / n - 90) * (Math.PI / 180);
+                  return (
+                    <span
+                      key={p.id}
+                      className={`bottle-name${target === i && phase === 'choose' ? ' on' : ''}${i === spinner % n && phase !== 'choose' ? ' spinner' : ''}`}
+                      style={{ left: `${50 + 44 * Math.cos(a)}%`, top: `${50 + 44 * Math.sin(a)}%` }}
+                    >
+                      {p.name}
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="bottle" style={{ transform: `rotate(${rotation}deg)` }}>
+                <svg viewBox="0 0 60 160" width="54" height="144" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="bt" x1="0" x2="1">
+                      <stop offset="0" stopColor="#1f8f5f" />
+                      <stop offset="0.5" stopColor="#34c77b" />
+                      <stop offset="1" stopColor="#1a7a50" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="22" y="4" width="16" height="12" rx="3" fill="#FFC24B" />
+                  <path d="M23 16h14v30c0 8 15 14 15 32v68a10 10 0 01-10 10H18a10 10 0 01-10-10V78c0-18 15-24 15-32z" fill="url(#bt)" />
+                  <rect x="14" y="92" width="32" height="34" rx="4" fill="#fff" opacity=".9" />
+                </svg>
+              </div>
+            </div>
+          </>
+        ) : phase === 'card' && task && tg ? (
+          <div className={`spin-card ${task.kind}`}>
+            <div className="spin-card-who">
+              {task.kind === 'truth' ? '🤫' : '🌰'} {task.kind === 'truth' ? t.cardTitle.truth : t.cardTitle.dare} · <b>{tg.name}</b>
+            </div>
+            <div className="spin-card-text">{task.text}</div>
+            <div className="spin-card-rule">{t.spin.rule(t.penalty(settings.drink, 3))}</div>
+          </div>
         ) : (
-          <div className="bottle-wrap">
-            <div className="bottle-ring">
-              {players.map((p, i) => {
-                const a = ((i * 360) / n - 90) * (Math.PI / 180);
-                return (
-                  <span key={p.id} className={`bottle-name${winner === p.name ? ' on' : ''}`} style={{ left: `${50 + 44 * Math.cos(a)}%`, top: `${50 + 44 * Math.sin(a)}%` }}>
-                    {p.name}
-                  </span>
-                );
-              })}
-            </div>
-            <div className="bottle" style={{ transform: `rotate(${rotation}deg)` }}>
-              <svg viewBox="0 0 60 160" width="54" height="144" aria-hidden="true">
-                <defs>
-                  <linearGradient id="bt" x1="0" x2="1">
-                    <stop offset="0" stopColor="#1f8f5f" />
-                    <stop offset="0.5" stopColor="#34c77b" />
-                    <stop offset="1" stopColor="#1a7a50" />
-                  </linearGradient>
-                </defs>
-                <rect x="22" y="4" width="16" height="12" rx="3" fill="#FFC24B" />
-                <path d="M23 16h14v30c0 8 15 14 15 32v68a10 10 0 01-10 10H18a10 10 0 01-10-10V78c0-18 15-24 15-32z" fill="url(#bt)" />
-                <rect x="14" y="92" width="32" height="34" rx="4" fill="#fff" opacity=".9" />
-              </svg>
-            </div>
+          <div className="spin-result">
+            <div className="result-big">{result}</div>
+            {sp && <div className="small-note">{t.spin.next(sp.name)}</div>}
           </div>
         )}
       </div>
       <div className="game-bottom">
-        <button className="btn btn-primary" onClick={() => (phase === 'shown' ? setPhase('idle') : spin())} disabled={phase === 'spinning'}>
-          {phase === 'shown' ? t.game.spinAgain : `🍾 ${t.game.spin}`}
-        </button>
+        {phase === 'choose' ? (
+          <>
+            <button className="btn btn-secondary" onClick={() => choose('truth')}>
+              🤫 {t.cardTitle.truth}
+            </button>
+            <button className="btn btn-primary" onClick={() => choose('dare')}>
+              🌰 {t.cardTitle.dare}
+            </button>
+          </>
+        ) : phase === 'card' ? (
+          <>
+            <button className="btn btn-danger" onClick={() => finish(false)}>
+              ✗ {t.spin.refuse}
+            </button>
+            <button className="btn btn-primary" onClick={() => finish(true)}>
+              ✓ {t.spin.done}
+            </button>
+          </>
+        ) : (
+          <button className="btn btn-primary" onClick={spin} disabled={phase === 'spinning' || players.length < 2}>
+            🍾 {t.game.spin}
+          </button>
+        )}
       </div>
+      {phase === 'choose' && tg && <p className="hint">{t.spin.chooseHint(tg.name)}</p>}
     </GameShell>
   );
 }

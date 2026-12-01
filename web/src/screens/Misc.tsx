@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
 import { isCasino, modeMeta } from '../game/modes';
 import { newSession } from '../game/engine';
@@ -56,7 +57,7 @@ export function Summary() {
   return (
     <main className="screen">
       <div style={{ textAlign: 'center', marginTop: 24 }}>
-        <div style={{ fontSize: 64 }} aria-hidden="true">{meta.emoji}</div>
+        <div style={{ fontSize: 64 }} aria-hidden="true"><ModeIcon id={session.mode} /></div>
         <h1 className="large-title">{t.game.results}</h1>
         <p className="subtitle">
           {t.modes[session.mode].name}

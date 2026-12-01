@@ -473,7 +473,20 @@ export function HlView(props: TableProps) {
   return (
     <>
       <div className="card-area" style={{ flexDirection: 'column', gap: 12, textAlign: 'center' }}>
-        {props.online && turn ? <TurnBanner mine={turn.id === props.me} name={turn.name} /> : turn && <div className="chip-btn">{t.game.yourTurn(turn.name)}</div>}
+        {props.online && turn ? (
+          <TurnBanner mine={turn.id === props.me} name={turn.name} />
+        ) : (
+          turn && (
+            // one phone: make it obvious whose turn it is
+            <div className="turn-big" key={turn.id}>
+              <Avatar name={turn.name} color={turn.color} />
+              <span>
+                <small>{t.ud.turnLabel}</small>
+                <b>{turn.name}</b>
+              </span>
+            </div>
+          )
+        )}
 
         <div className="pile-stack">
           {shownPile.slice(-4).map((c, i, arr) => (
@@ -703,6 +716,7 @@ export function OpusView(props: TableProps) {
           </div>
         )}
         {builtIn && !musicOn && pub.phase !== 'drop' && <p className="hint">{t.opus.guestMusic}</p>}
+        {props.online && !props.isHost && !builtIn && pub.phase !== 'drop' && <p className="hint">🎵 {t.opus.hostMusic}</p>}
 
         {pub.phase === 'drop' ? (
           <div className="stack opus-dropped" style={{ gap: 8 }}>

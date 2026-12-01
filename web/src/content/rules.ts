@@ -29,8 +29,7 @@ const EN: Record<ModeId, GameRules> = {
     steps: [
       ['🗣️', 'The one holding the box reads the question out loud.'],
       ['🫳', 'Throw (or hand) the box to the person who fits the question best.'],
-      ['👆', 'Tap who got the box in the app — the sips are counted automatically.'],
-      ['🔁', 'The new holder reads the next question.'],
+      ['🔁', 'The one who got the box reads the next question — tap the card to go on. No scores, just play.'],
     ],
     drinks: [
       'Receiver: 2 sips. The two neighbours: 1 sip each.',
@@ -191,10 +190,12 @@ const EN: Record<ModeId, GameRules> = {
     players: '2+ players',
     needs: 'Nothing',
     steps: [
-      ['🍾', 'Tap spin — the bottle picks someone.'],
-      ['🎯', 'They get a dare or a challenge.'],
+      ['🍾', 'The spinner taps Spin — the bottle points at someone (never the spinner).'],
+      ['🤔', 'The one it points at chooses: 🤫 Truth or 🌰 Dare.'],
+      ['🃏', 'They get a card made just for them — answer honestly or do the dare.'],
+      ['🔁', 'Whoever the bottle picked spins next.'],
     ],
-    drinks: ['Refuse the task = 3 sips.'],
+    drinks: ['Refuse the card = 3 sips.', 'Did it = nobody drinks.'],
   },
   'higher-lower': {
     players: '2+ players in a circle',
@@ -214,9 +215,9 @@ const EN: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ players in a circle',
-    needs: 'A phone with the volume up — the app plays the real “Opus” by Eric Prydz from YouTube (or its own offline track, or your own speaker). 1 die up to 6 players, 2 dice for bigger groups (the app can be the dice).',
+    needs: '“Opus” by Eric Prydz and the sound on',
     steps: [
-      ['🎵', 'Tap ▶ on the video (or “Start the music”) — the game starts the moment Opus starts.'],
+      ['🎵', 'Tap “Start the music” — the game starts the moment Opus starts. The drop comes at 3:44.'],
       ['🎲', 'Roll until you get a 6 — every throw tumbles for a couple of seconds, so no spamming …'],
       ['👈', '… then pass the die to the player on your left, who starts rolling at once.'],
       ['⚡', 'As the song builds, roll and pass faster and faster.'],
@@ -225,9 +226,8 @@ const EN: Record<ModeId, GameRules> = {
     drinks: [
       'Holding a die at the drop = the agreed penalty (set it before you start).',
       'A 6 on your very first roll: you choose who gets the die.',
-      'Ending up with both dice at once: 1 sip right away.',
     ],
-    tip: 'With the built-in track the drop always hits exactly on time. Playing the real song? The drop differs between versions — set it before you start, or let the host tap “Drop!” the moment it hits.',
+    tip: 'One phone: pass the phone along with the die. In a group: the music plays on the host’s phone and everyone rolls on their own.',
   },
   'jul-mix': {
     players: '2+ players',
@@ -375,8 +375,7 @@ const NO: Record<ModeId, GameRules> = {
     steps: [
       ['🗣️', 'Den som har boksen, leser spørsmålet høyt.'],
       ['🫳', 'Kast (eller gi) boksen til den som passer best til spørsmålet.'],
-      ['👆', 'Trykk på hvem som fikk boksen i appen — slurkene telles automatisk.'],
-      ['🔁', 'Den nye som har boksen, leser neste spørsmål.'],
+      ['🔁', 'Den som fikk boksen leser neste spørsmål — trykk på kortet for å gå videre. Ingen poeng, bare spill.'],
     ],
     drinks: [
       'Mottakeren: 2 slurker. De to ved siden av: 1 slurk hver.',
@@ -534,10 +533,12 @@ const NO: Record<ModeId, GameRules> = {
     players: '2+ spillere',
     needs: 'Ingenting',
     steps: [
-      ['🍾', 'Trykk spinn — flaska velger noen.'],
-      ['🎯', 'De får en utfordring.'],
+      ['🍾', 'Den som spinner trykker Spinn — flaska peker på noen (aldri den som spant).'],
+      ['🤔', 'Den flaska peker på velger: 🤫 Sannhet eller 🌰 Nøtt.'],
+      ['🃏', 'Hen får et kort laget bare til seg — svar ærlig eller knekk nøtta.'],
+      ['🔁', 'Den flaska valgte spinner neste gang.'],
     ],
-    drinks: ['Nekter du oppgaven = 3 slurker.'],
+    drinks: ['Nekter du kortet = 3 slurker.', 'Gjort = ingen drikker.'],
   },
   'higher-lower': {
     players: '2+ spillere i en ring',
@@ -557,9 +558,9 @@ const NO: Record<ModeId, GameRules> = {
   },
   opus: {
     players: '3+ spillere i en ring',
-    needs: 'En mobil med lyden på — appen spiller den ekte «Opus» av Eric Prydz fra YouTube (eller sitt eget spor uten nett, eller deres egen høyttaler). 1 terning opptil 6 spillere, 2 terninger for større grupper (appen kan være terningene).',
+    needs: '«Opus» av Eric Prydz og lyden på',
     steps: [
-      ['🎵', 'Trykk ▶ på videoen (eller «Start musikken») — spillet starter i det Opus starter.'],
+      ['🎵', 'Trykk «Start musikken» — spillet starter i det Opus starter. Droppet kommer 3:44.'],
       ['🎲', 'Kast til du får 6 — hvert kast triller et par sekunder, så ingen spamming …'],
       ['👈', '… og send terningen til spilleren til venstre, som begynner å kaste med en gang.'],
       ['⚡', 'Når sangen bygger seg opp, kaster og sender dere fortere og fortere.'],
@@ -568,9 +569,8 @@ const NO: Record<ModeId, GameRules> = {
     drinks: [
       'Holder du en terning når droppet kommer = den avtalte straffen (velg den før dere starter).',
       'Får du 6 på aller første kast, velger du selv hvem som får terningen.',
-      'Ender du opp med begge terningene samtidig: 1 slurk med en gang.',
     ],
-    tip: 'Med det innebygde sporet treffer droppet alltid presist. Spiller dere den ekte sangen? Droppet kommer på ulike tidspunkt i ulike versjoner — still det inn før dere starter, eller la verten trykke «Drop!» akkurat når det kommer.',
+    tip: 'Én mobil: send mobilen rundt sammen med terningen. I gruppe: musikken spilles på vertens mobil, og alle kaster på sin egen.',
   },
   'jul-mix': {
     players: '2+ spillere',

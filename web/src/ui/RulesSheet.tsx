@@ -1,4 +1,5 @@
 import { useApp } from '../app-context';
+import { ModeIcon } from './ModeIcon';
 import { RULES, type GameRules } from '../content/rules';
 import { modeMeta } from '../game/modes';
 import type { ModeId } from '../game/types';
@@ -95,7 +96,7 @@ export function RulesSheet({ mode, onClose }: { mode: ModeId; onClose: () => voi
   return (
     <Sheet title={t.rules.title} onClose={onClose}>
       <div className="rules-hero" style={{ ['--tile' as string]: meta.color }}>
-        <span className="rules-hero-emoji" aria-hidden="true">{meta.emoji}</span>
+        <span className="rules-hero-emoji" aria-hidden="true"><ModeIcon id={mode} /></span>
         <div>
           <div className="rules-hero-name">{t.modes[mode].name}</div>
           <div className="rules-hero-blurb">{t.modes[mode].blurb}</div>

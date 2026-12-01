@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
 import { APP_MODES, modeMeta, modesFor } from '../game/modes';
 import { onlineAvailable } from '../online/transport';
@@ -95,7 +96,7 @@ export function Home() {
       {resumable && (
         <button className="resume" onClick={() => push({ name: 'play' })}>
           <span style={{ fontSize: 30 }} aria-hidden="true">
-            {modeMeta(session.mode).emoji}
+            <ModeIcon id={session.mode} />
           </span>
           <span style={{ flex: 1 }}>
             <b>{t.home.resume}</b>
@@ -172,7 +173,7 @@ export function Home() {
                 else push({ name: 'setup', mode: m.id });
               }}
             >
-              <span className="mode-emoji" aria-hidden="true">{m.emoji}</span>
+              <span className="mode-emoji" aria-hidden="true"><ModeIcon id={m.id} /></span>
               <span>
                 <div className="mode-name">{t.modes[m.id].name}</div>
                 <div className="mode-blurb">{t.modes[m.id].blurb}</div>

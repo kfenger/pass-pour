@@ -233,7 +233,7 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
             <Face key={c} c={c} className={`sp${i}`} />
           ))}
           <span className="sp-bottle">🍾</span>
-          <span className="pop pop-spin">🍺</span>
+          <span className="pop pop-spin">🤫 / 🌰</span>
         </div>
       );
       break;

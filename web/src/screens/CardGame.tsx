@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
 import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
 import { modeMeta } from '../game/modes';
@@ -19,14 +20,13 @@ export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?
   const { t, session } = useApp();
   const [rules, setRules] = useState(false);
   if (!session) return null;
-  const meta = modeMeta(session.mode);
   return (
     <div className="game-top">
       <button className="icon-btn" onClick={onEnd} aria-label={t.common.endGame}>
         <Close />
       </button>
       <div className="title">
-        <span aria-hidden="true">{meta.emoji}</span>
+        <span aria-hidden="true"><ModeIcon id={session.mode} /></span>
         <span>{t.modes[session.mode].name}</span>
       </div>
       <div className="row" style={{ gap: 8 }}>
@@ -78,11 +78,7 @@ export function CardGame() {
       const card = next.history[next.pos];
       const isNew = from.pos === from.history.length - 1; // not just re-showing a card we went back from
       // Snusboksen toast: everyone drinks, counted automatically
-      if (card?.kind === 'toast' && isNew) {
-        const n = card.n >= 10 ? 5 : card.n;
-        next = addMany(next, players.map((p) => [p.id, n]));
-        sfx.success();
-      }
+      if (card?.kind === 'toast' && isNew) sfx.success();
       setSession(next);
       return true;
     },
@@ -161,7 +157,8 @@ export function CardGame() {
     } else next();
   };
 
-  const showPick = card?.kind === 'snus' && latest && players.length > 0;
+  // Snusboksen is just the questions now: no picking who got the box, no scores
+  const showPick = false;
   const jul = session.mode.startsWith('jul-');
   const santa = players.find((p) => p.id === session.santa);
 
@@ -302,8 +299,8 @@ export function CardGame() {
               </button>
             )}
             {finished ? (
-              <button className="btn btn-primary" onClick={() => replace({ name: 'summary' })}>
-                🏆 {t.game.results}
+              <button className="btn btn-primary" onClick={() => (meta.scoring ? replace({ name: 'summary' }) : goHome())}>
+                {meta.scoring ? `🏆 ${t.game.results}` : `🏁 ${t.common.done}`}
               </button>
             ) : (
               <button className="btn btn-primary" onClick={next}>

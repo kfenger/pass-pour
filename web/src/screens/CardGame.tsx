@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context';
-import { addScore, advance, forcedChallenge, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
-import { GIFTS, type GiftType } from '../content/jul';
+import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare } from '../game/engine';
 import { modeMeta } from '../game/modes';
 import type { Player, Session } from '../game/types';
 import { CardView } from '../ui/CardView';
@@ -48,11 +47,10 @@ export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?
 
 /** Card-stream games: Snusboksen, Party Mix, Drink If, Never, Most Likely, WYR, Truth or Dare, Back to Back, Hot Seat, House Rules. */
 export function CardGame() {
-  const { t, settings, session, setSession, drawCtx, players, confirm, replace } = useApp();
+  const { t, settings, session, setSession, drawCtx, players, confirm, replace, goHome } = useApp();
   const [dir, setDir] = useState<1 | -1>(1);
   const [board, setBoard] = useState(false);
   const [event, setEvent] = useState<string | null>(null);
-  const [giftsOpen, setGiftsOpen] = useState(false);
   useWakeLock();
 
   // Draw the first card when a new session starts.
@@ -122,7 +120,13 @@ export function CardGame() {
 
   const end = async () => {
     if (await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true })) {
-      replace({ name: 'summary' });
+      // games without a scoreboard just end — no results screen
+      if (meta.scoring) replace({ name: 'summary' });
+      else {
+        goHome();
+        // clear the game once we're back home (clearing first would also pop the play screen)
+        setTimeout(() => setSession(null), 400);
+      }
     }
   };
 
@@ -160,7 +164,6 @@ export function CardGame() {
   const showPick = card?.kind === 'snus' && latest && players.length > 0;
   const jul = session.mode.startsWith('jul-');
   const santa = players.find((p) => p.id === session.santa);
-  const giftCount = Object.values(session.gifts ?? {}).reduce((a, g) => a + g.length, 0);
 
   /** Christmas: a challenge or quiz answer was judged. */
   const judge = (ok: boolean) => {
@@ -173,15 +176,6 @@ export function CardGame() {
       msg = t.scoring.counted(p.name, 2);
     } else if (ok && p) {
       msg = card.kind === 'quiz' ? t.jul.rightGive(p.name, t.penalty(settings.drink, 1)) : null;
-      // a won challenge may bring a gift
-      if (card.kind === 'xmas' && Math.random() < 0.45) {
-        const gift = GIFTS[Math.floor(Math.random() * GIFTS.length)];
-        const gifts = { ...(s2.gifts ?? {}) };
-        gifts[p.id] = [...(gifts[p.id] ?? []), gift].slice(-10);
-        s2 = { ...s2, gifts };
-        msg = t.jul.gotGift(p.name, t.jul.giftNames[gift]);
-        sfx.success();
-      }
     }
     if (step(s2) && msg) setEvent(msg);
   };
@@ -196,7 +190,15 @@ export function CardGame() {
           </div>
         )
         : card.kind === 'quiz'
-          ? <QuizPanel key={session.history.length} answer={card.a} onJudge={judge} />
+          ? (
+            <QuizPanel
+              key={session.history.length}
+              answer={card.a}
+              onJudge={judge}
+              right={t.jul.rightOutcome(card.player, t.penalty(settings.drink, 1))}
+              wrong={t.jul.wrongOutcome(card.player, t.penalty(settings.drink, 2))}
+            />
+          )
           : card.kind === 'santa-pen'
             ? (
               <PickPlayerPanel
@@ -216,14 +218,20 @@ export function CardGame() {
       <GameTop
         onEnd={end}
         onBoard={meta.scoring ? () => setBoard(true) : undefined}
-        extra={
-          jul && players.length > 0 ? (
-            <button className="icon-btn gift-btn" onClick={() => setGiftsOpen(true)} aria-label={t.jul.gifts}>
-              🎁{giftCount > 0 && <span className="gift-count">{giftCount}</span>}
-            </button>
-          ) : undefined
-        }
       />
+      {card?.kind === 'quiz' && latest && (
+        <div className="quiz-for" key={session.pos}>
+          <span className="qf-label">📣 {t.jul.quizFor}</span>
+          <span className="qf-name">
+            {(() => {
+              const p = players.find((x) => x.name === card.player);
+              return p ? <Avatar name={p.name} color={p.color} /> : null;
+            })()}
+            {card.player}
+          </span>
+          <span className="qf-hint">{t.jul.readAloud}</span>
+        </div>
+      )}
       {santa && (session.santaLeft ?? 0) > 0 && <div className="santa-badge">🎅 {t.jul.santaBadge(santa.name, session.santaLeft ?? 0)}</div>}
 
       {session.rules.length > 0 && (
@@ -308,43 +316,12 @@ export function CardGame() {
       )}
 
       {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
-      {giftsOpen && (
-        <GiftSheet
-          onClose={() => setGiftsOpen(false)}
-          onUse={(owner, gift, target) => {
-            const gifts = { ...(session.gifts ?? {}) };
-            const list = [...(gifts[owner.id] ?? [])];
-            list.splice(list.indexOf(gift), 1);
-            gifts[owner.id] = list;
-            let s2: Session = { ...session, gifts };
-            const used = t.jul.used(owner.name, t.jul.giftNames[gift]);
-            setGiftsOpen(false);
-            if (gift === 'cancel') s2 = addScore(s2, owner.id, -2);
-            if (gift === 'give' && target) s2 = addScore(s2, target.id, 2);
-            if (gift === 'force' && target) {
-              const forced = forcedChallenge(s2, drawCtx(), target);
-              const history = [...s2.history.slice(0, s2.pos + 1), forced];
-              s2 = { ...s2, history, pos: history.length - 1 };
-              setDir(1);
-              setSession(s2);
-              setEvent(used);
-              return;
-            }
-            if (gift === 'skip') {
-              if (step(s2))
-                setEvent(used);
-              return;
-            }
-            setSession(s2);
-            setEvent(used);
-          }}
-        />
-      )}
     </div>
   );
 }
 
-function QuizPanel({ answer, onJudge }: { answer: string; onJudge: (ok: boolean) => void }) {
+/** The quiz master holds the phone: reads the question, checks the answer, taps the result. */
+function QuizPanel({ answer, onJudge, right, wrong }: { answer: string; onJudge: (ok: boolean) => void; right: string; wrong: string }) {
   const { t } = useApp();
   const [shown, setShown] = useState(false);
   return shown ? (
@@ -352,14 +329,26 @@ function QuizPanel({ answer, onJudge }: { answer: string; onJudge: (ok: boolean)
       <div className="quiz-answer">
         <span>{t.jul.answer}:</span> <b>{answer}</b>
       </div>
-      <div className="game-bottom">
-        <button className="btn btn-danger" onClick={() => onJudge(false)}>✗ {t.jul.wrong}</button>
-        <button className="btn btn-primary" onClick={() => onJudge(true)}>✓ {t.jul.right}</button>
+      <div className="quiz-outcomes">
+        <button className="quiz-out bad" onClick={() => onJudge(false)}>
+          <b>✗ {t.jul.wrong}</b>
+          <span>{wrong}</span>
+        </button>
+        <button className="quiz-out good" onClick={() => onJudge(true)}>
+          <b>✓ {t.jul.right}</b>
+          <span>{right}</span>
+        </button>
       </div>
     </div>
   ) : (
-    <div className="game-bottom">
-      <button className="btn btn-primary" onClick={() => setShown(true)}>👀 {t.jul.showAnswer}</button>
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="quiz-stakes">
+        <span>✓ {right}</span>
+        <span>✗ {wrong}</span>
+      </div>
+      <div className="game-bottom">
+        <button className="btn btn-primary" onClick={() => setShown(true)}>👀 {t.jul.showAnswer}</button>
+      </div>
     </div>
   );
 }
@@ -380,51 +369,6 @@ function PickPlayerPanel({ title, players, onPick }: { title: string; players: P
   );
 }
 
-function GiftSheet({ onClose, onUse }: { onClose: () => void; onUse: (owner: Player, gift: GiftType, target?: Player) => void }) {
-  const { t, players, session } = useApp();
-  const [pending, setPending] = useState<{ owner: Player; gift: GiftType } | null>(null);
-  const card = session?.history[session.pos];
-  const holders = players.filter((p) => (session?.gifts?.[p.id] ?? []).length > 0);
-  return (
-    <Sheet title={`🎁 ${t.jul.gifts}`} onClose={onClose}>
-      {pending ? (
-        <PickPlayerPanel title={`${t.jul.giftNames[pending.gift]} — ${t.jul.pickTarget}`} players={players.filter((p) => p.id !== pending.owner.id)} onPick={(p) => onUse(pending.owner, pending.gift, p)} />
-      ) : holders.length === 0 ? (
-        <div className="empty">{t.jul.noGifts}</div>
-      ) : (
-        <div className="stack">
-          {holders.map((p) => (
-            <div key={p.id} className="group">
-              <div className="cell">
-                <Avatar name={p.name} color={p.color} />
-                <b className="cell-main">{p.name}</b>
-              </div>
-              {(session?.gifts?.[p.id] ?? []).map((g, i) => {
-                const skipOk = g !== 'skip' || ((card?.kind === 'xmas' || card?.kind === 'quiz') && card.player === p.name);
-                return (
-                  <div className="cell" key={i}>
-                    <span className="cell-icon" style={{ background: '#C0392B' }}>🎁</span>
-                    <span className="cell-main">
-                      <div className="cell-title">{t.jul.giftNames[g]}</div>
-                      <div className="cell-sub">{t.jul.giftHelp[g]}</div>
-                    </span>
-                    <button
-                      className="btn btn-tinted btn-small"
-                      disabled={!skipOk}
-                      onClick={() => (g === 'give' || g === 'force' ? setPending({ owner: p, gift: g }) : onUse(p, g))}
-                    >
-                      {t.jul.use}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      )}
-    </Sheet>
-  );
-}
 
 export function ScoreStrip({ session, onChange }: { session: Session; onChange: (s: Session) => void }) {
   const { players, settings, t } = useApp();

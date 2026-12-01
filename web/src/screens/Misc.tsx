@@ -5,7 +5,7 @@ import { newSession } from '../game/engine';
 import { LANGS } from '../i18n';
 import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
 import { clearAll } from '../store';
-import { Avatar, Cell, Confetti, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
+import { Avatar, Cell, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
 import { LevelPicker } from '../ui/Level';
 import { CLASSICS, type ClassicGame } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
@@ -55,7 +55,6 @@ export function Summary() {
 
   return (
     <main className="screen">
-      <Confetti />
       <div style={{ textAlign: 'center', marginTop: 24 }}>
         <div style={{ fontSize: 64 }} aria-hidden="true">{meta.emoji}</div>
         <h1 className="large-title">{t.game.results}</h1>

@@ -70,7 +70,7 @@ export function loadSettings(): Settings {
     sound: typeof v.sound === 'boolean' ? v.sound : d.sound,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : d.haptics,
     theme: v.theme === 'dark' || v.theme === 'light' || v.theme === 'system' ? v.theme : d.theme,
-    penaltyScale: v.penaltyScale === 0.5 || v.penaltyScale === 2 ? v.penaltyScale : 1,
+    penaltyScale: v.penaltyScale === 2 || v.penaltyScale === 3 ? v.penaltyScale : 1,
     sameDouble: v.sameDouble === true,
     opusPenalty: typeof v.opusPenalty === 'number' && v.opusPenalty >= 1 && v.opusPenalty <= 10 ? Math.round(v.opusPenalty) : d.opusPenalty,
     opusDrop: typeof v.opusDrop === 'number' && v.opusDrop >= 20 && v.opusDrop <= 900 && v.opusDrop !== 223 ? Math.round(v.opusDrop) : d.opusDrop,

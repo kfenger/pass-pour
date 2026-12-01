@@ -14,7 +14,7 @@ import { RulesSheet } from '../ui/RulesSheet';
 import type { AppMode, ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Sheet, Switch, useWakeLock } from '../ui/kit';
-import { Close, Copy, Share, Trophy } from '../ui/icons';
+import { Close, Copy, RoomIcon, Share, Trophy } from '../ui/icons';
 import { sfx } from '../feedback';
 import { LevelNote } from '../ui/Level';
 
@@ -72,8 +72,8 @@ export function OnlineStart() {
         label={t.online.title}
         value={mode}
         options={[
-          { value: 'create', label: `📡 ${t.home.createRoom}` },
-          { value: 'join', label: `📲 ${t.home.joinRoom}` },
+          { value: 'create', label: <span className="seg-ico"><RoomIcon kind="create" />{t.home.createRoom}</span> },
+          { value: 'join', label: <span className="seg-ico"><RoomIcon kind="join" />{t.home.joinRoom}</span> },
         ]}
         onChange={setMode}
         large
@@ -499,9 +499,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           </button>
         </>
       )}
-      <button className="btn btn-plain leave-room" onClick={onLeave}>
-        🚪 {host ? t.online.closeRoom : t.online.leave}
-      </button>
       {rulesFor && <RulesSheet mode={rulesFor} onClose={() => setRulesFor(null)} />}
     </main>
   );

@@ -94,10 +94,10 @@ export function Setup() {
       {SCALED.has(route.mode) && (
         <>
           <h2 className="section-title">{t.penaltyScale.title}</h2>
-          <Segmented<0.5 | 1 | 2>
+          <Segmented<1 | 2 | 3>
             label={t.penaltyScale.title}
             value={settings.penaltyScale}
-            options={([0.5, 1, 2] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
+            options={([1, 2, 3] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
             onChange={(penaltyScale) => setSettings({ penaltyScale })}
           />
           <PenaltyTable scale={settings.penaltyScale} />
@@ -204,9 +204,9 @@ export function Setup() {
 }
 
 /** What each penalty size means, in actual sips. */
-function PenaltyTable({ scale }: { scale: 0.5 | 1 | 2 }) {
+function PenaltyTable({ scale }: { scale: 1 | 2 | 3 }) {
   const { t } = useApp();
-  const scales = [0.5, 1, 2] as const;
+  const scales = [1, 2, 3] as const;
   return (
     <div className="pen-table" role="table" aria-label={t.penaltyScale.title}>
       <div className="pen-row head" role="row">

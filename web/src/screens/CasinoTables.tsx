@@ -8,7 +8,7 @@ import {
 import { ANTE, BETS, type CasinoAction } from '../game/casino';
 import type { MiniAction } from '../game/minigames';
 import type { Player } from '../game/types';
-import { Avatar, Confetti } from '../ui/kit';
+import { Avatar } from '../ui/kit';
 import { TurnBanner } from '../ui/fx';
 import { sfx } from '../feedback';
 
@@ -377,7 +377,6 @@ export function BlackjackView(props: CasinoProps & { pub: BlackjackPub }) {
           )}
         </div>
       )}
-      {pub.phase === 'done' && id && (myHand?.result === 'win' || myHand?.result === 'bj') && <Confetti />}
     </>
   );
 }
@@ -434,13 +433,11 @@ export function PokerView(props: CasinoProps & { pub: PokerPub }) {
 
   const myCards = props.online ? props.holes ?? null : null;
   const winnerIds = new Set(pub.winners.map((w) => w.id));
-  const iWon = props.online && props.me && winnerIds.has(props.me);
   const strength = useMemo(() => (myCards && pub.board.length >= 3 ? bestHand([...myCards, ...pub.board])[0] : null), [myCards, pub.board]);
 
   return (
     <>
       <ChipBar chips={pub.chips} players={props.players} me={props.me} active={actor} act={props.act} online={props.online} />
-      {(iWon || (!props.online && pub.phase === 'showdown')) && <Confetti key={pub.hands} />}
       <div className="felt poker">
         <div className="poker-top">
           <span>{t.table.poker.phases[pub.phase]}</span>
@@ -570,7 +567,6 @@ export function CTurnView(props: CasinoProps & { pub: CTurnPub }) {
   return (
     <>
       <ChipBar chips={st.chips} players={props.players} me={props.me} active={game === 'highcard' ? null : me?.id} act={props.act} online={props.online} />
-      {((st.phase === 'won' && st.pending >= 500) || (game === 'highcard' && st.winners.length > 0 && st.pot >= 200)) && <Confetti key={st.round} />}
       <div className="felt">
         {st.event && st.phase !== 'bet' && (
           <div key={`e${st.round}`} className="casino-event">

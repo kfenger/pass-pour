@@ -31,3 +31,24 @@ export const Shuffle = (p: P) => (<svg {...base} {...p}><path d="M16 3h5v5M4 20L
 export const Lock = (p: P) => (<svg {...base} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>);
 export const Undo = (p: P) => (<svg {...base} {...p}><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 010 10h-3" /></svg>);
 export const Info = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>);
+
+/** The coloured "create room" / "join room" badges used on Home and the online screen. */
+export function RoomIcon({ kind }: { kind: 'create' | 'join' }) {
+  return (
+    <span className={`room-ico ${kind}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        {kind === 'create' ? (
+          <>
+            <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
+            <path d="M12 10v7M8.5 13.5h7" />
+          </>
+        ) : (
+          <>
+            <path d="M14 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" />
+            <path d="M3 12h11M10 8l4 4-4 4" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}

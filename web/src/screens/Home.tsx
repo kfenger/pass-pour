@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useApp } from '../app-context';
 import { APP_MODES, modeMeta, modesFor } from '../game/modes';
 import { onlineAvailable } from '../online/transport';
-import { Gear, Users, Share } from '../ui/icons';
+import { Gear, RoomIcon, Users, Share } from '../ui/icons';
 import { Sheet } from '../ui/kit';
 import { RulesSheet } from '../ui/RulesSheet';
 import type { ModeId } from '../game/types';
@@ -30,10 +30,22 @@ export function Home() {
   // Casino is a group game: every table is played in a room, each on their own phone
   const casino = appMode === 'casino';
   const inRoom = !!room && !room.current?.error;
+
   // order: Party Mix, Snusboksen, the rest — games that aren't ready yet last
   const all = modesFor(appMode);
   const first = ['mix', 'snus'].map((id) => all.find((m) => m.id === id)).filter((m): m is (typeof all)[number] => !!m);
-  const games = [...first, ...all.filter((m) => !first.includes(m) && !m.soon), ...all.filter((m) => m.soon)];
+  const ordered = [...first, ...all.filter((m) => !first.includes(m) && !m.soon)];
+  // playable right now first, then (behind a thin divider) the ones that need the other setup, then "coming soon"
+  const fits = (m: (typeof all)[number]) => (inRoom ? m.online : !m.onlineOnly);
+  const games = [...ordered.filter(fits), ...ordered.filter((m) => !fits(m)), ...all.filter((m) => m.soon)];
+  const dividerAt = (i: number) => {
+    const m = games[i];
+    const prev = games[i - 1];
+    if (!prev) return null;
+    if (m.soon && !prev.soon) return `⏳ ${t.home.soon}`;
+    if (!m.soon && fits(prev) && !fits(m)) return inRoom ? `📱 ${t.home.onePhoneSection}` : `👥 ${t.home.groupSection}`;
+    return null;
+  };
   const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   const [canInstall, setCanInstall] = useState(!isStandalone());
@@ -100,22 +112,12 @@ export function Home() {
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
             <button className="choice-card" onClick={() => push({ name: 'online', tab: 'create' })}>
-              <span className="room-ico create" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
-                  <path d="M12 10v7M8.5 13.5h7" />
-                </svg>
-              </span>
+              <RoomIcon kind="create" />
               <b>{t.home.createRoom}</b>
               <span>{t.home.onlineSub}</span>
             </button>
             <button className="choice-card" onClick={() => push({ name: 'online', tab: 'join' })}>
-              <span className="room-ico join" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" />
-                  <path d="M3 12h11M10 8l4 4-4 4" />
-                </svg>
-              </span>
+              <RoomIcon kind="join" />
               <b>{t.home.joinRoom}</b>
               <span>{t.online.codeHint}</span>
             </button>
@@ -143,8 +145,15 @@ export function Home() {
           const needsGroup = !!m.onlineOnly && !inRoom;
           const onePhone = inRoom && !m.online && !m.soon;
           const wide = appMode === 'fest' ? m.id === 'mix' : i === 0;
+          const divider = dividerAt(i);
           return (
-          <div key={m.id} className={`tile-wrap${wide ? ' wide' : ''}${m.soon ? ' soon' : ''}${needsGroup || onePhone ? ' dim' : ''}`}>
+          <Fragment key={m.id}>
+          {divider && (
+            <div className="grid-divider" role="separator">
+              <span>{divider}</span>
+            </div>
+          )}
+          <div className={`tile-wrap${wide ? ' wide' : ''}${m.soon ? ' soon' : ''}${needsGroup || onePhone ? ' dim' : ''}`}>
             <button
               className="mode-tile"
               style={{ ['--tile' as string]: m.color }}
@@ -182,6 +191,7 @@ export function Home() {
               i
             </button>
           </div>
+          </Fragment>
           );
         })}
       </div>

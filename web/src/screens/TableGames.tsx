@@ -7,7 +7,7 @@ import {
 } from '../game/minigames';
 import { PACKS } from '../i18n';
 import type { Player } from '../game/types';
-import { Avatar, Confetti } from '../ui/kit';
+import { Avatar } from '../ui/kit';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx, vibrate } from '../feedback';
 import { opusMusicPlaying, startOpusMusic, stopOpusMusic } from '../music';
@@ -240,7 +240,6 @@ export function BusView(props: TableProps) {
     <>
       {pub.status === 'off' && (
         <>
-          {meIsRider && <Confetti />}
           <div className="drive-off" aria-hidden="true">🚌💨</div>
         </>
       )}
@@ -334,11 +333,9 @@ export function HorseView(props: TableProps) {
     sfx.tap();
     props.act({ a: 'bet', suit, ...(amount !== undefined ? { amount } : {}), ...(props.online ? {} : { id: who }) });
   };
-  const iWon = !!who && pub.backers.includes(who);
 
   return (
     <>
-      {pub.phase === 'done' && (props.online ? iWon : pub.backers.length > 0) && <Confetti />}
       <div className="chip-strip">
         {props.players.map((p) => (
           <button key={p.id} className={`chip-player${p.id === who ? ' on' : ''}`} onClick={() => !props.online && setActing(p.id)} disabled={props.online} style={{ opacity: 1 }}>
@@ -651,7 +648,6 @@ export function OpusView(props: TableProps) {
 
   return (
     <>
-      {pub.phase === 'drop' && (!props.online || (props.me && !pub.losers.includes(props.me))) && <Confetti />}
       {showYt && !(ytFailed && pub.phase !== 'ready') && (
         <div className={`opus-yt${pub.phase === 'ready' ? '' : ' mini'}`}>
           <YouTube
@@ -886,7 +882,6 @@ export function KingsView(props: TableProps) {
   const blocked = pub.need === 'give' || pub.need === 'mate';
   const breaker = props.players.find((p) => p.id === pub.breaker);
   const meBroke = !props.online || pub.breaker === props.me;
-  const meDrew = !props.online || pub.drawer === props.me;
   // Thumb Master / Question Master can report who they caught
   const catcher = props.online ? (props.me && (props.me === pub.thumb || props.me === pub.qm) ? props.me : null) : pub.thumb || pub.qm;
 
@@ -908,7 +903,6 @@ export function KingsView(props: TableProps) {
 
   return (
     <>
-      {pub.event === 'king4' && meDrew && <Confetti />}
       <div className="rof-status">
         <span className="rof-chip cup">🍺 {t.kings.cupLevel(pub.kings)}</span>
         {pub.thumb && <span className="rof-chip">👍 {t.kings.thumb}: <b>{name(pub.thumb)}</b></span>}

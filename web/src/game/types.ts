@@ -59,7 +59,7 @@ export interface Settings {
   haptics: boolean;
   theme: Theme;
   /** penalty size for party games: 1 = normal, 2 = double (rounded) */
-  penaltyScale: 0.5 | 1 | 2;
+  penaltyScale: 1 | 2 | 3;
   /** Up or Down: same value costs double */
   sameDouble: boolean;
   /** Opus: sips for holding a die at the drop */

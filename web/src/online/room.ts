@@ -249,7 +249,7 @@ export class RoomSession {
     if (this.closed) return;
     if (this.isHost) {
       const s = opts.settings ?? { level: 2 as Level, drink: 'sips' as DrinkMode, lang: 'en' as Lang };
-      this.scale = s.scale ?? 1;
+      this.scale = s.scale === 2 || s.scale === 3 ? s.scale : 1;
       this.keys.set(this.me.id, this.identity.publicJwk);
       const state: RoomState = {
         v: 1,

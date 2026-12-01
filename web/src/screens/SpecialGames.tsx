@@ -12,13 +12,20 @@ import { addScore } from '../game/engine';
 import type { Player } from '../game/types';
 
 export function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop?: React.ReactNode }) {
-  const { t, session, setSession, confirm, replace } = useApp();
+  const { t, session, setSession, confirm, replace, goHome } = useApp();
   const [board, setBoard] = useState(false);
   useWakeLock();
   if (!session) return null;
   const meta = modeMeta(session.mode);
   const end = async () => {
-    if (await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true })) replace({ name: 'summary' });
+    if (!(await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true }))) return;
+    // games without a scoreboard just end — no results screen
+    if (meta.scoring) replace({ name: 'summary' });
+    else {
+      goHome();
+      // clear the game once we're back home (clearing first would also pop the play screen)
+      setTimeout(() => setSession(null), 400);
+    }
   };
   return (
     <div className="game">

@@ -235,12 +235,10 @@ const EN: Record<ModeId, GameRules> = {
     steps: [
       ['🎄', 'Read each card out loud — Christmas challenges, questions and votes.'],
       ['🎅', 'Santa: one player becomes Santa for a while. When a Santa card comes up, Santa hands out a penalty.'],
-      ['🎁', 'Win a challenge and you may get a gift to keep and use later.'],
       ['🌀', 'Christmas chaos: now and then something happens to everyone at once.'],
     ],
     drinks: [
       'Fail a challenge = 2 sips (counted when you tap “Failed”).',
-      'Gifts: remove a penalty, give a penalty, skip a turn, or force someone to take a challenge.',
       'Santa’s penalty = 2 sips to a player Santa picks.',
     ],
   },
@@ -248,9 +246,9 @@ const EN: Record<ModeId, GameRules> = {
     players: '2+ players',
     needs: 'Nothing',
     steps: [
-      ['❓', 'The player whose turn it is answers the Christmas question.'],
-      ['👀', 'Tap to reveal the answer.'],
-      ['✅', 'Tap whether they were right.'],
+      ['📣', 'One quiz master holds the phone and reads the question out loud to the player named at the top.'],
+      ['🤫', 'Only the quiz master sees the answer: tap “Show answer” after they have answered.'],
+      ['✅', 'Tap Right or Wrong — the screen shows exactly who drinks or gives out.'],
     ],
     drinks: ['Wrong answer = 2 sips.', 'Right answer = give out 1 sip.'],
   },
@@ -580,12 +578,10 @@ const NO: Record<ModeId, GameRules> = {
     steps: [
       ['🎄', 'Les hvert kort høyt — juleutfordringer, spørsmål og avstemninger.'],
       ['🎅', 'Nissen: én spiller blir nisse en stund. Når et nissekort kommer, deler nissen ut en straff.'],
-      ['🎁', 'Klarer du en utfordring, kan du få en gave du kan bruke senere.'],
       ['🌀', 'Julekaos: av og til skjer det noe med alle samtidig.'],
     ],
     drinks: [
       'Klarer du ikke utfordringen = 2 slurker (telles når dere trykker «Klarte ikke»).',
-      'Gaver: fjern en straff, gi en straff, hopp over en tur, eller tving noen til å ta en utfordring.',
       'Nissens straff = 2 slurker til en spiller nissen velger.',
     ],
   },
@@ -593,9 +589,9 @@ const NO: Record<ModeId, GameRules> = {
     players: '2+ spillere',
     needs: 'Ingenting',
     steps: [
-      ['❓', 'Den som har tur, svarer på julespørsmålet.'],
-      ['👀', 'Trykk for å vise svaret.'],
-      ['✅', 'Trykk om svaret var riktig.'],
+      ['📣', 'Én quizmaster holder mobilen og leser spørsmålet høyt for spilleren som står øverst.'],
+      ['🤫', 'Bare quizmasteren ser svaret: trykk «Vis svaret» når de har svart.'],
+      ['✅', 'Trykk Riktig eller Feil — skjermen viser nøyaktig hvem som drikker eller deler ut.'],
     ],
     drinks: ['Feil svar = 2 slurker.', 'Riktig svar = del ut 1 slurk.'],
   },

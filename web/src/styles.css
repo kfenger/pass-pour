@@ -123,7 +123,15 @@ button:disabled {
   margin: 0 auto;
   min-height: 100dvh;
   position: relative;
-  background: var(--glow) no-repeat, var(--bg);
+  /* one even background: a glow at the top looked like a dark band behind the header bar */
+  background: var(--bg);
+}
+
+/* opened from the home screen (no browser bar): a little more room under the status bar */
+@media (display-mode: standalone) {
+  :root {
+    --safe-top: calc(env(safe-area-inset-top, 0px) + 6px);
+  }
 }
 
 .screen {
@@ -2890,7 +2898,10 @@ textarea.text-field {
 .pop-sw { right: 12%; top: 22px; animation: pop-late 4s ease; }
 
 /* faces that drink */
-.dr-card { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; font-weight: 900; font-size: 18px; animation: drink-pop .5s var(--spring); }
+.dr-card { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; font-weight: 900; font-size: 18px; animation: dr-card 4s ease; }
+@keyframes dr-card { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 10%, 92% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+.dr-slot .demo-face { animation: dr-face 4s ease; }
+@keyframes dr-face { 0%, 55% { transform: none; } 62% { transform: translateY(-6px); } 70%, 100% { transform: none; } }
 .dr-slot { position: absolute; top: 96px; width: 34px; height: 34px; }
 .dr-slot .demo-face { left: 0; top: 0; }
 .dr-sip { position: absolute; left: 4px; top: -30px; font-size: 22px; opacity: 0; animation: pop 4s ease; }
@@ -4500,4 +4511,124 @@ textarea.text-field {
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--danger);
   white-space: nowrap;
+}
+
+/* create / join segmented: same badges as on the home screen, smaller */
+.seg-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seg-ico .room-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.seg-ico .room-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* thin divider between "playable now" and "needs another setup" games */
+.grid-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 2px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+.grid-divider::before,
+.grid-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--separator, rgba(128, 128, 128, 0.3));
+}
+
+/* Christmas quiz: who is asked, and what happens */
+.quiz-for {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, #2471a3 22%, transparent);
+  text-align: center;
+  animation: drink-pop 0.4s var(--spring);
+}
+
+.qf-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.qf-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.qf-hint {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.quiz-stakes {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.quiz-outcomes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.quiz-out {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-radius: 18px;
+  color: #fff;
+  text-align: center;
+}
+
+.quiz-out b {
+  font-size: 18px;
+}
+
+.quiz-out span {
+  font-size: 14px;
+  opacity: 0.92;
+}
+
+.quiz-out.bad {
+  background: #d93a30;
+}
+
+.quiz-out.good {
+  background: #1e8449;
 }

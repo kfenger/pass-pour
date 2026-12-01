@@ -45,7 +45,8 @@ export function tier(t: Tiered, level: Level): string[] {
 
 /** Penalty size setting: mild halves (at least 1), double doubles. */
 export function scaleSips(n: number, scale: number): number {
-  return scale === 2 ? n * 2 : scale === 0.5 ? Math.max(1, Math.ceil(n / 2)) : n;
+  // 1x, 2x or 3x the sips on the card
+  return scale === 2 || scale === 3 ? n * scale : n;
 }
 
 export function newDeck(): Deck {

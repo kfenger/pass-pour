@@ -374,6 +374,20 @@ const EN: Record<ModeId, GameRules> = {
     drinks: ['The cards decide — your cards, your rules.'],
     tip: 'Write about the people in the room for the biggest laughs — but keep it kind.',
   },
+  board: {
+    players: '2+ players in a group, each on their own phone',
+    needs: 'A group (create or join a room)',
+    steps: [
+      ['🎲', 'On your turn, roll the die. Your pawn hops forward square by square.'],
+      ['🟪', 'Do what the square says: drink, hand out sips, cheers, a challenge, a drinking buddy, swap places, make a rule or skip a turn.'],
+      ['🚀', 'Shortcuts send you forward. Slides send you back, and you drink 1.'],
+      ['💥', 'Land on someone? They drink 1.'],
+      ['⭐', 'Challenge: do it, or drink 3 instead.'],
+      ['🏁', 'You must hit the goal exactly, extra steps bounce you back. First to the goal wins, and everyone else drinks 2.'],
+    ],
+    drinks: ['The squares decide: 1–3 sips at a time.', 'Sips follow the room’s 1x/2x/3x setting.'],
+    tip: 'Everyone sees the board on their own phone, and you get a big DRINK! when it’s you.',
+  },
 };
 
 const NO: Record<ModeId, GameRules> = {
@@ -725,6 +739,20 @@ const NO: Record<ModeId, GameRules> = {
     drinks: ['Kortene bestemmer — deres kort, deres regler.'],
     tip: 'Skriv om folka i rommet for de største latterkulene — men hold det snilt.',
   },
+  board: {
+    players: '2+ spillere i en gruppe, hver på sin mobil',
+    needs: 'En gruppe (lag eller bli med i et rom)',
+    steps: [
+      ['🎲', 'Når det er din tur, kaster du terningen. Brikken hopper frem felt for felt.'],
+      ['🟪', 'Gjør det feltet sier: drikk, del ut slurker, skål, utfordring, drikkekompis, bytt plass, lag en regel eller stå over.'],
+      ['🚀', 'Snarveier sender deg frem. Sklier sender deg tilbake, og du drikker 1.'],
+      ['💥', 'Lander du på noen? De drikker 1.'],
+      ['⭐', 'Utfordring: gjør den, eller drikk 3 i stedet.'],
+      ['🏁', 'Du må treffe mål nøyaktig, ekstra steg spretter deg tilbake. Først i mål vinner, og alle andre drikker 2.'],
+    ],
+    drinks: ['Feltene bestemmer: 1–3 slurker om gangen.', 'Slurkene følger rommets 1x/2x/3x-innstilling.'],
+    tip: 'Alle ser brettet på sin egen mobil, og du får en stor DRIKK! når det er deg.',
+  },
 };
 
 const CLASSICS_EN: ClassicGame[] = [
@@ -798,6 +826,18 @@ const CLASSICS_EN: ClassicGame[] = [
     steps: [['🙈', 'Hide a bottle where a friend will find it.'], ['🤥', 'Trick them into finding it.']],
     drinks: ['Find the bottle? Drink it — on one knee.'],
   },
+  {
+    id: 'edge', emoji: '🥃', name: 'The Long Finger', players: 'Everyone, all night', needs: 'A table with drinks on it',
+    steps: [
+      ['🛟', 'An all-night rule against spills: a drink must never stand too close to the table edge.'],
+      ['📏', 'The test: anyone who spots a drink near the edge lays their hand flat on the table, middle finger pointing in, with the knuckle at the edge. Fingers flat, no stretching.'],
+      ['👉', 'If the tip of the middle finger reaches the drink, push it further in onto the table. It stood too close.'],
+      ['😇', 'If the finger doesn’t reach, the drink was safe. The owner was good and nothing happens.'],
+      ['✋', 'Once the hand is on the table, the owner may not touch the drink. Glasses, cans and bottles all count.'],
+    ],
+    drinks: ['Finger reaches the drink → the owner takes 1 sip (and the drink is now safe).', 'Finger doesn’t reach → nothing happens.'],
+    tip: 'Spilled anyway? The owner wipes it up and finishes what is left.',
+  },
 ];
 
 const CLASSICS_NO: ClassicGame[] = [
@@ -870,6 +910,18 @@ const CLASSICS_NO: ClassicGame[] = [
     id: 'icing', emoji: '🧊', name: 'Icing', players: 'Alle, hele kvelden', needs: 'En flaske Smirnoff Ice (eller lignende)',
     steps: [['🙈', 'Gjem en flaske der en venn kommer til å finne den.'], ['🤥', 'Lur dem til å finne den.']],
     drinks: ['Finner du flaska? Drikk den — på ett kne.'],
+  },
+  {
+    id: 'edge', emoji: '🥃', name: 'Langfingeren', players: 'Alle, hele kvelden', needs: 'Et bord med drikke på',
+    steps: [
+      ['🛟', 'En regel hele kvelden mot søl: ingen drikke skal stå for nær bordkanten.'],
+      ['📏', 'Testen: den som ser en drikke nær kanten, legger hånden flatt på bordet med langfingeren pekende innover og knoken mot kanten. Flate fingre, ingen strekking.'],
+      ['👉', 'Når tuppen av langfingeren frem til drikken, skyver du den lenger inn på bordet. Den sto for nær.'],
+      ['😇', 'Når ikke fingeren frem, sto drikken trygt. Eieren har vært flink, og ingenting skjer.'],
+      ['✋', 'Når hånden ligger på bordet, får ikke eieren røre drikken. Glass, bokser og flasker gjelder alle.'],
+    ],
+    drinks: ['Fingeren når drikken → eieren tar 1 slurk (og drikken står nå trygt).', 'Fingeren når ikke frem → ingenting skjer.'],
+    tip: 'Søl likevel? Eieren tørker opp og drikker opp resten.',
   },
 ];
 

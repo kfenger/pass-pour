@@ -8,6 +8,8 @@ import {
 import { PACKS } from '../i18n';
 import type { Player } from '../game/types';
 import { Avatar } from '../ui/kit';
+import { boardAnimMs } from '../game/board';
+import { BoardView } from './BoardGame';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx, vibrate } from '../feedback';
 import { opusAudio, playOpus, stopOpus } from '../opusSong';
@@ -85,7 +87,7 @@ function useDelayed<T>(value: T, key: unknown, ms: number): T | null {
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-function Die({ value, animKey }: { value: number; animKey: string }) {
+export function Die({ value, animKey }: { value: number; animKey: string }) {
   return (
     <div key={animKey} className={`die tumble${value === 3 ? ' three' : ''}`} role="img" aria-label={String(value)}>
       {Array.from({ length: 9 }, (_, i) => (PIPS[value].includes(i) ? <i key={i} /> : <span key={i} />))}
@@ -1111,12 +1113,14 @@ function tableBody(props: TableProps) {
       return <PokerView {...props} pub={props.pub} />;
     case 'ccard':
       return <CTurnView {...props} pub={props.pub} />;
+    case 'board':
+      return <BoardView {...props} />;
   }
 }
 
 /* ---------------- one-phone wrapper ---------------- */
 
-const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700, opus: 900, roulette: 0, blackjack: 0, poker: 0, ccard: 0 };
+const ALERT_DELAY: Record<MiniKind, number> = { dice: 1000, bus: 700, horse: 900, hl: 600, kings: 700, opus: 900, roulette: 0, blackjack: 0, poker: 0, ccard: 0, board: 0 };
 
 export function LocalTable({ kind }: { kind: MiniKind }) {
   const { t, players: real, session, setSession, settings, chips, setChips } = useApp();
@@ -1148,7 +1152,7 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
         if (s) setSession(s);
         const items = drinkItems(res.drinks, players);
         clearTimeout(alertTimer.current);
-        alertTimer.current = setTimeout(() => setAlert(items), ALERT_DELAY[kind]);
+        alertTimer.current = setTimeout(() => setAlert(items), res.st.pub.kind === 'board' ? boardAnimMs(res.st.pub) : ALERT_DELAY[kind]);
       }
     },
     [players, real, setSession, kind],

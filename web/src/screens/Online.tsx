@@ -10,6 +10,7 @@ import { RoomSession, type RoomError, type RoomSnapshot } from '../online/room';
 import { onlineAvailable } from '../online/transport';
 import { CardView } from '../ui/CardView';
 import { TableView } from './TableGames';
+import { boardAnimMs } from '../game/board';
 import { miniOptions } from '../game/minigames';
 import { RulesSheet } from '../ui/RulesSheet';
 import type { AppMode, ModeId } from '../game/types';
@@ -166,7 +167,7 @@ function useRoomSnapshot(room: RoomSession | null): RoomSnapshot | null {
 const themedFor = new WeakMap<RoomSession, ModeId>();
 
 export function RoomScreen() {
-  const { t, room, setRoom, goStart, confirm, setAppMode } = useApp();
+  const { t, room, setRoom, goHome, confirm, setAppMode } = useApp();
   const snap = useRoomSnapshot(room);
   useWakeLock();
   // the whole group wears the background of the game the host picked
@@ -182,8 +183,8 @@ export function RoomScreen() {
     if (snap?.error || (await confirm({ title: t.online.leave, body: t.online.leaveConfirm, ok: t.online.leave, destructive: true }))) {
       room?.leave();
       setRoom(null);
-      // the group was the whole app; leaving it opens the mode picker again
-      goStart();
+      // back to the game list of the mode the lobby was showing
+      goHome();
     }
   };
 
@@ -245,7 +246,7 @@ function AlertWatcher({ snap }: { snap: RoomSnapshot }) {
     const id = setTimeout(() => {
       if (forMe.length) setMine([{ name: name(snap.myId), n: forMe.reduce((s, a) => s + a.n, 0), chug: forMe.some((a) => a.chug) }]);
       else if (others.length) toast(`🍺 ${others.map((a) => `${name(a.id)} ${a.chug ? t.fx.chugShort : t.penalty(st.drink, a.n)}`).join(' · ')}`);
-    }, 800);
+    }, st.mini?.kind === 'board' ? boardAnimMs(st.mini) : 800);
     timers.current.push(id);
   }, [st.alerts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -446,7 +447,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <b>{t.modes[st.mode].name}</b>
           {modeMeta(st.mode).app !== 'casino' && (
             <>
-              <LevelNote value={st.level} readOnly />
+              {modeMeta(st.mode).app !== 'board' && <LevelNote value={st.level} readOnly />}
               <div className="level-note">🍺 {t.penaltyScale.title}: <b>{t.penaltyScale.options[st.scale - 1]}</b></div>
             </>
           )}
@@ -493,8 +494,12 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
 
       {host && modeMeta(st.mode).app !== 'casino' && (
         <>
-          <h2 className="section-title">{t.setup.intensity}</h2>
-          <LevelPicker value={st.level} onChange={(level) => room.setOptions({ level })} />
+          {modeMeta(st.mode).app !== 'board' && (
+            <>
+              <h2 className="section-title">{t.setup.intensity}</h2>
+              <LevelPicker value={st.level} onChange={(level) => room.setOptions({ level })} />
+            </>
+          )}
           <h2 className="section-title">🍺 {t.penaltyScale.title}</h2>
           <Segmented<1 | 2 | 3>
             label={t.penaltyScale.title}
@@ -532,7 +537,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           )}
           <h2 className="section-title">{t.online.chooseGame}</h2>
           {onlineModes.length === 0 && <p className="footnote">📱 {t.online.onePhoneTab}</p>}
-          <div className="mode-grid">
+          <div className="mode-grid lobby-games">
             {onlineModes.map((m) => (
               <div key={m.id} className={`tile-wrap${st.mode === m.id ? ' picked' : ''}`}>
                 {st.mode === m.id && <span className="picked-badge">✓ {t.online.pickedGame}</span>}

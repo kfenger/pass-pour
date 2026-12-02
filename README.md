@@ -87,7 +87,8 @@ are saved only in the browser on that phone.
 2. The others join with the room code, the invite link or the QR code.
 3. The group stays together across games and modes. While you are in a group
    the lobby is your home screen: back and swipe stay in the lobby (⚙️ opens
-   settings), and you leave with **Leave group**, which opens the mode picker.
+   settings), and you leave with **Leave group**, which opens the game list of the mode the
+   lobby was showing.
    When the host closes a game, everyone goes back to the lobby.
 4. Only the player whose turn it is can act (the host can override for
    someone who is away). Whoever has to drink gets a big **DRINK!** on their

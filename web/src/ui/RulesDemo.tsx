@@ -10,6 +10,7 @@ export const DEMO_MODES: ModeId[] = [
   'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'higher-lower', 'opus', 'b2b', 'bomb', 'kings', 'bus', 'dice', 'spin', 'custom',
   'jul-mix', 'jul-quiz', 'jul-never', 'jul-likely',
   'c-roulette', 'c-blackjack', 'c-poker', 'horse', 'c-highcard', 'c-updown', 'c-redblack', 'c-oddeven',
+  'board',
 ];
 
 const Card = ({ v, red, className = '' }: { v: string; red?: boolean; className?: string }) => (
@@ -110,6 +111,18 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
           <span className="d-die d1">⚂</span>
           <span className="d-die d2">⚃</span>
           <span className="pop pop-dice">3 + 4 = 7 → 👈 🍺</span>
+        </div>
+      );
+      break;
+    case 'board':
+      stage = (
+        <div className="demo demo-board">
+          {['🚩', '🍺', '↔️', '🚀', '🎯', '🍻'].map((e, i) => (
+            <span key={i} className={`db-sq s${i}`}>{e}</span>
+          ))}
+          <span className="db-die">⚂</span>
+          <span className="db-pawn" />
+          <span className="pop pop-board">🍻 +1</span>
         </div>
       );
       break;
@@ -340,6 +353,31 @@ export function RulesDemo({ mode }: { mode: ModeId }) {
   return (
     <figure className="demo-wrap" aria-label={t.rules.demo}>
       {stage}
+      <figcaption>▶ {t.rules.demo}</figcaption>
+    </figure>
+  );
+}
+
+/** Classic games that have a little animation of their own. */
+export function ClassicDemo({ id }: { id: string }) {
+  const { t } = useApp();
+  if (id !== 'edge') return null;
+  return (
+    <figure className="demo-wrap" aria-label={t.rules.demo}>
+      {/* seen from above: a glass near the table edge, the middle finger reaches it and pushes it in */}
+      <div className="demo demo-edge">
+        <span className="edge-table" />
+        <span className="edge-safe" />
+        <span className="edge-glass">🍺</span>
+        <span className="edge-hand">
+          <i className="f f1" />
+          <i className="f f2" />
+          <i className="f f3" />
+          <i className="f f4" />
+          <i className="palm" />
+        </span>
+        <span className="pop edge-pop">+1 🍺</span>
+      </div>
       <figcaption>▶ {t.rules.demo}</figcaption>
     </figure>
   );

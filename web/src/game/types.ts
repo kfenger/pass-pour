@@ -19,6 +19,8 @@ export type ModeId =
   | 'spin'
   | 'custom'
   | 'opus'
+  // Board game
+  | 'board'
   // Christmas Party
   | 'jul-mix'
   | 'jul-quiz'
@@ -37,7 +39,7 @@ export type ModeId =
 /** yt = the real song on YouTube, file = a song file saved on this phone, app = built-in track, own = your own speaker */
 export type OpusMusic = 'yt' | 'file' | 'app' | 'own';
 
-export type AppMode = 'fest' | 'jul' | 'casino';
+export type AppMode = 'fest' | 'jul' | 'casino' | 'board';
 
 /** sips = drinking (18+), points = alcohol-free: every sip counts as a point */
 export type DrinkMode = 'sips' | 'points';

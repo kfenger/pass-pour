@@ -13,6 +13,8 @@ export function Home() {
   const appMeta = APP_MODES.find((m) => m.id === appMode)!;
   // Casino is a group game: every table is played in a room, each on their own phone
   const casino = appMode === 'casino';
+  // the board game is one group game as well
+  const groupOnly = casino || appMode === 'board';
   const inRoom = !!room && !room.current?.error;
 
   // order: Party Mix, Snusboksen, the rest — games that aren't ready yet last
@@ -92,7 +94,9 @@ export function Home() {
         </>
       )}
 
-      {onlineAvailable() && !inRoom && (appMode === 'fest' || appMode === 'casino') && (
+      {appMode === 'board' && !inRoom && <div className="banner board-banner">🎲 {t.home.boardIntro}</div>}
+
+      {onlineAvailable() && !inRoom && (appMode === 'fest' || groupOnly) && (
         <>
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
@@ -110,11 +114,11 @@ export function Home() {
         </>
       )}
 
-      {games.length > 0 && (casino || inRoom) && (
-        <h2 className="section-title">{casino ? t.home.casinoTables : t.home.gamesInGroup}</h2>
+      {games.length > 0 && (groupOnly || inRoom) && (
+        <h2 className="section-title">{casino ? t.home.casinoTables : appMode === 'board' ? t.home.boardGame : t.home.gamesInGroup}</h2>
       )}
       {/* outside a group: say plainly that these are played on one phone passed around */}
-      {games.length > 0 && !casino && !inRoom && (
+      {games.length > 0 && !groupOnly && !inRoom && (
         <div className="one-phone-head">
           <span className="one-phone-icon" aria-hidden="true">📱</span>
           <span>
@@ -138,7 +142,7 @@ export function Home() {
           const needsGroup = !!m.onlineOnly && !inRoom;
           const onePhone = inRoom && !m.online && !m.soon;
           // Casino is all group tables: no point greying them all out
-          const dim = (needsGroup && !casino) || onePhone;
+          const dim = (needsGroup && !groupOnly) || onePhone;
           const wide = appMode === 'fest' ? m.id === 'mix' : i === 0;
           const divider = dividerAt(i);
           return (

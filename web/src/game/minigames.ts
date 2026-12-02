@@ -15,12 +15,13 @@ import type { ModeId, OpusMusic, Player } from './types';
 import { fullDeck, rankValue, udValue, type PlayingCard } from './engine';
 import { cryptoRng, randInt, type Rng } from './random';
 import type { CasinoGame } from './casino';
+import { applyBoard, boardFresh, boardTurn, validBoardMove, validBoardPub, type BoardMove, type BoardPub } from './board';
 import {
   CHIP_START, REBUY, applyCasino, bankFor, casinoTurn, initCasinoMini, validCasinoMove, validCasinoPub,
   type CasinoKind, type CasinoMove, type CasinoPub,
 } from './casinoGames';
 
-export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings' | 'opus' | CasinoKind;
+export type MiniKind = 'dice' | 'bus' | 'horse' | 'hl' | 'kings' | 'opus' | 'board' | CasinoKind;
 
 export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   dice: 'dice',
@@ -29,6 +30,7 @@ export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   'higher-lower': 'hl',
   kings: 'kings',
   opus: 'opus',
+  board: 'board',
   'c-roulette': 'roulette',
   'c-blackjack': 'blackjack',
   'c-poker': 'poker',
@@ -47,7 +49,7 @@ export const HORSE_FINISH = 7;
 export const RING_SIZE = 52;
 export const SUIT_LIST = ['♠', '♥', '♦', '♣'] as const;
 
-export type DrinkWhy = 'mate' | 'caught' | 'you' | 'lost' | 'opus' | 'collision' | 'dropped' | 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr';
+export type DrinkWhy = 'mate' | 'caught' | 'you' | 'lost' | 'opus' | 'collision' | 'dropped' | 'seven' | 'eleven' | 'three' | 'nine' | 'bus' | 'horse' | 'nobody' | 'wrong' | 'same' | 'me' | 'king4' | 'ring' | 'refuse' | 'vote' | 'wyr' | 'board';
 
 export interface Drink {
   id: string;
@@ -207,7 +209,7 @@ export interface OpusPub {
   /** the app plays its built-in track (otherwise the group plays the real song) */
   music: OpusMusic;
 }
-export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub | CasinoPub;
+export type MiniPub = DicePub | BusPub | HorsePub | HlPub | KingsPub | OpusPub | BoardPub | CasinoPub;
 
 export interface MiniPriv {
   deck: PlayingCard[];
@@ -284,6 +286,7 @@ export type MiniAction =
   | { a: 'opusTick' }
   | { a: 'opusDrop' }
   | { a: 'opusReset' }
+  | BoardMove
   | CasinoMove;
 
 /** Override actor: one shared phone, or the room host acting for an absent player. */
@@ -337,6 +340,8 @@ export function initMini(kind: MiniKind, players: Player[], rng: Rng = cryptoRng
       return { priv, pub: { kind, pile: [deal(priv, rng)], lastPile: [], turn: start(players, rng), result: null, last: null, pen: 0, flips: 0, sameDouble: !!opts.sameDouble } };
     case 'opus':
       return { priv, pub: opusFresh(players, rng, opts) };
+    case 'board':
+      return { priv, pub: boardFresh(players, rng) };
     case 'roulette':
     case 'blackjack':
     case 'poker':
@@ -381,6 +386,8 @@ export function turnPlayer(pub: MiniPub, players: Player[]): Player | null {
       return at(players, pub.turn);
     case 'kings':
       return at(players, pub.turn);
+    case 'board':
+      return boardTurn(pub, players);
     default:
       return null;
   }
@@ -409,6 +416,11 @@ export function applyMini(st: MiniState, act: MiniAction, by: string, players: P
     case 'ccard': {
       const res = applyCasino({ pub, priv: st.priv }, act as CasinoMove, by, players, { host, override, rng });
       return res ? { st: { pub: res.pub, priv: res.priv }, drinks } : null;
+    }
+    /* ---------------- Board game ---------------- */
+    case 'board': {
+      const res = applyBoard(pub, act as BoardMove, by, players, { host, override, rng });
+      return res ? { st: { pub: res.pub, priv }, drinks: res.drinks.map((d) => ({ ...d, why: 'board' as const })) } : null;
     }
     /* ---------------- Three Man ---------------- */
     case 'dice': {
@@ -817,6 +829,8 @@ export function validMiniPub(v: unknown): MiniPub | null {
     case 'poker':
     case 'ccard':
       return validCasinoPub(v);
+    case 'board':
+      return validBoardPub(v);
     case 'dice': {
       const d = v.d;
       const events = v.events;
@@ -975,6 +989,11 @@ export function validAction(v: unknown): MiniAction | null {
       return int(v.die, 0, 1) && str(v.id) ? { a: 'opusGive', die: v.die as number, id: v.id as string } : null;
     case 'rebuy':
       return { a: 'rebuy' };
+    case 'boardRoll':
+    case 'boardPick':
+    case 'boardChallenge':
+    case 'boardNew':
+      return validBoardMove(v);
     default:
       return validCasinoMove(v); // start / tick / newRace are host-only
   }

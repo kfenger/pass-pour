@@ -52,12 +52,15 @@ export const MODES: ModeMeta[] = [
   { id: 'c-updown', emoji: '↕️', color: '#117A65', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
   { id: 'c-redblack', emoji: '♦️', color: '#922B21', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
   { id: 'c-oddeven', emoji: '🎲', color: '#1F618D', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
+  // Board game — one big drinking board game, everyone on their own phone
+  { id: 'board', emoji: '🎲', color: '#6C3FD1', min: 2, online: true, scoring: false, app: 'board', onlineOnly: true },
 ];
 
 export const APP_MODES: { id: AppMode; emoji: string; color: string }[] = [
   { id: 'fest', emoji: '🎉', color: '#FF7A45' },
   { id: 'jul', emoji: '🎄', color: '#B3261E' },
   { id: 'casino', emoji: '🎰', color: '#117A65' },
+  { id: 'board', emoji: '🎲', color: '#6C3FD1' },
 ];
 
 export const modesFor = (app: AppMode) => MODES.filter((m) => m.app === app);

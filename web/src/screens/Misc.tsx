@@ -11,6 +11,7 @@ import { LevelPicker } from '../ui/Level';
 import { InstallSection } from '../ui/Install';
 import { CLASSICS, type ClassicGame } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
+import { ClassicDemo } from '../ui/RulesDemo';
 import { Plus, Trash } from '../ui/icons';
 import type { Theme } from '../game/types';
 import { sfx } from '../feedback';
@@ -284,6 +285,7 @@ export function Classics() {
             <span className="rules-hero-emoji" aria-hidden="true">{open.emoji}</span>
             <div className="rules-hero-name">{open.name}</div>
           </div>
+          <ClassicDemo id={open.id} />
           <RulesBody rules={open} color="#FF7A45" />
         </Sheet>
       )}

@@ -35,7 +35,7 @@ export function Home() {
   const resumable = session && session.history.length > 0 && modeMeta(session.mode).app === appMode;
 
   return (
-    <main className="screen">
+    <main className="screen home-screen">
       <div className="row" style={{ justifyContent: 'flex-end', minHeight: 44 }}>
         <button className="nav-btn" style={{ marginRight: 'auto', marginLeft: -8 }} onClick={back}>
           ‹ {t.start.modes}

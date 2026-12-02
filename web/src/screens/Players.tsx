@@ -23,7 +23,7 @@ export function Players() {
   };
 
   return (
-    <main className="screen">
+    <main className="screen players-screen">
       <NavBar
         right={
           players.length > 1 && (

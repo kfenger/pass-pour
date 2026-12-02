@@ -5202,12 +5202,36 @@ textarea.text-field {
     grid-column: 1 / -1;
   }
 
-  /* lists and forms stay a readable width */
-  .group,
-  .segmented,
-  .join-form,
-  .invite {
-    max-width: 760px;
+  /* every other page (settings, lobby, players, setup …) is one centred
+     column, so lists, buttons, fields and tiles all line up at the same width */
+  .screen:not(.home-screen):not(.start) {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* players: lighter fields and text so the page doesn't read as all black */
+  .players-screen .text-field,
+  .players-screen .group {
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  :root[data-theme='dark'] .players-screen .subtitle,
+  :root[data-theme='dark'] .players-screen .footnote {
+    color: rgba(235, 235, 245, 0.8);
+  }
+
+  .players-screen .empty {
+    margin-top: 6px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+
+  .players-screen .btn-primary:disabled {
+    opacity: 0.65;
   }
 
   .game,

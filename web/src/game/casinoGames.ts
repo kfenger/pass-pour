@@ -80,22 +80,48 @@ export interface BJHand {
   bet: number;
   status: 'playing' | 'stand' | 'bust' | 'blackjack';
   doubled: boolean;
+  /** made by splitting (21 is then not a blackjack) */
+  split?: boolean;
   result: 'win' | 'lose' | 'push' | 'bj' | null;
   payout: number;
 }
+export type BJLast = 'hit' | 'stand' | 'double' | 'split' | 'bust' | 'bj' | 'ins';
+/**
+ * Blackjack, played like at a real table: everyone bets and taps Ready, the
+ * cards are dealt, all players play their own hands at the same time, then
+ * the dealer (run automatically by the host's phone) reveals the hole card
+ * and draws to 17.
+ */
 export interface BlackjackPub {
   kind: 'blackjack';
-  phase: 'bet' | 'play' | 'done';
+  /** insurance = the dealer shows an Ace and asks for insurance first */
+  phase: 'bet' | 'insurance' | 'play' | 'dealer' | 'done';
   chips: Record<string, number>;
   /** bets placed before the deal */
   bets: Record<string, number>;
-  hands: Record<string, BJHand>;
+  /** each player's hands (more than one after a split) */
+  hands: Record<string, BJHand[]>;
+  /** which of a player's hands is being played */
+  active: Record<string, number>;
+  /** insurance placed (0 = declined); a key is set once the player decided */
+  insurance: Record<string, number>;
+  /** players who tapped Ready (bet phase) */
+  ready: string[];
+  /** last thing each player did, shown at their seat */
+  last: Record<string, BJLast>;
   order: string[];
-  turn: number;
   /** dealer cards; during play only the up card is shown */
   dealer: PlayingCard[];
+  /** the dealer's hole card is still face down */
+  holeDown: boolean;
   rounds: number;
 }
+
+export const BJ_MAX_HANDS = 4;
+export const bjCardValue = (c: PlayingCard) => (c.rank === 'A' ? 11 : ['K', 'Q', 'J', '10'].includes(c.rank) ? 10 : Number(c.rank));
+/** Two cards of the same value can be split (also e.g. K + 10). */
+export const bjCanSplit = (h: BJHand, handsCount: number) =>
+  h.status === 'playing' && h.cards.length === 2 && bjCardValue(h.cards[0]) === bjCardValue(h.cards[1]) && handsCount < BJ_MAX_HANDS;
 
 export function bjValue(cards: PlayingCard[]): { total: number; soft: boolean } {
   let total = 0;
@@ -290,10 +316,13 @@ export type CasinoMove =
   | { a: 'rready'; id?: string }
   | { a: 'rnext' }
   | { a: 'bjbet'; amt: number; id?: string }
-  | { a: 'bjdeal' }
-  | { a: 'hit' }
-  | { a: 'stand' }
-  | { a: 'double' }
+  | { a: 'bjready'; id?: string }
+  | { a: 'bjins'; take: boolean; id?: string }
+  | { a: 'bjdealer' }
+  | { a: 'hit'; id?: string }
+  | { a: 'stand'; id?: string }
+  | { a: 'double'; id?: string }
+  | { a: 'split'; id?: string }
   | { a: 'bjnext' }
   | { a: 'pdeal' }
   | { a: 'fold' }
@@ -316,7 +345,7 @@ export function initCasinoMini(kind: CasinoKind, players: Player[], rng: Rng, op
     case 'roulette':
       return { priv, pub: { kind, phase: 'bet', chips, bets: {}, result: null, wins: {}, spins: 0, history: [], ready: [] } };
     case 'blackjack':
-      return { priv, pub: { kind, phase: 'bet', chips, bets: {}, hands: {}, order: [], turn: 0, dealer: [], rounds: 0 } };
+      return { priv, pub: { kind, phase: 'bet', chips, bets: {}, hands: {}, active: {}, insurance: {}, ready: [], last: {}, order: [], dealer: [], holeDown: false, rounds: 0 } };
     case 'poker':
       return {
         priv,
@@ -338,7 +367,7 @@ export function casinoTurn(pub: CasinoPub, players: Player[]): Player | null {
   const find = (id?: string) => players.find((p) => p.id === id) ?? null;
   switch (pub.kind) {
     case 'blackjack':
-      return pub.phase === 'play' ? find(pub.order[pub.turn]) : null;
+      return null; // everyone plays at the same time
     case 'poker':
       return ['preflop', 'flop', 'turn', 'river'].includes(pub.phase) ? find(pub.order[pub.toAct]) : null;
     case 'ccard':
@@ -506,70 +535,107 @@ export function applyCasino(
 
     /* ------------------------------ Blackjack ------------------------------ */
     case 'blackjack': {
+      const present = (pid: string) => players0.includes(pid);
       if (act.a === 'bjbet') {
-        if (pub.phase !== 'bet' || !me || !players0.includes(me)) return null;
+        if (pub.phase !== 'bet' || !me || !present(me)) return null;
         const amt = Math.floor(act.amt);
         const prev = pub.bets[me] ?? 0;
         if (!(amt >= 0) || amt > pub.chips[me] + prev) return null;
         pub.chips[me] += prev - amt;
         if (amt > 0) pub.bets[me] = amt;
         else delete pub.bets[me];
+        pub.ready = pub.ready.filter((x) => x !== me); // changed the bet: not ready any more
         return { pub, priv };
       }
-      if (act.a === 'bjdeal') {
-        if (!host || pub.phase !== 'bet') return null;
-        const order = players0.filter((id) => (pub.bets[id] ?? 0) > 0);
-        if (!order.length) return null;
-        priv.deck = fullDeck(rng);
-        pub.hands = {};
-        for (const id of order) {
-          const cards = [draw(priv, rng), draw(priv, rng)];
-          const bj = bjValue(cards).total === 21;
-          pub.hands[id] = { cards, bet: pub.bets[id], status: bj ? 'blackjack' : 'playing', doubled: false, result: null, payout: 0 };
-        }
-        pub.dealer = [draw(priv, rng)];
-        priv.hole = draw(priv, rng);
-        pub.order = order;
-        pub.bets = {};
-        pub.phase = 'play';
-        pub.turn = order.findIndex((id) => pub.hands[id].status === 'playing');
-        if (pub.turn < 0) bjDealerPlay(pub, priv, rng);
+      if (act.a === 'bjready') {
+        // ready / not ready; the cards are dealt when everyone at the table is ready
+        if (pub.phase !== 'bet' || !me || !present(me)) return null;
+        pub.ready = pub.ready.includes(me) ? pub.ready.filter((x) => x !== me) : [...pub.ready, me];
+        if (players0.every((pid) => pub.ready.includes(pid)) && players0.some((pid) => (pub.bets[pid] ?? 0) > 0)) bjDeal(pub, priv, rng, players0);
         return { pub, priv };
       }
       if (act.a === 'bjnext') {
-        if (!host || pub.phase !== 'done') return null;
+        // anyone may open the betting for the next round once the results are in
+        if (pub.phase !== 'done') return null;
         pub.phase = 'bet';
         pub.hands = {};
+        pub.active = {};
+        pub.insurance = {};
+        pub.last = {};
         pub.dealer = [];
         pub.order = [];
+        pub.ready = [];
+        pub.holeDown = false;
         priv.hole = null;
         return { pub, priv };
       }
-      if (pub.phase !== 'play') return null;
-      const id = pub.order[pub.turn];
-      if (!mineOrOverride(id)) return null;
-      const h = pub.hands[id];
-      if (h.status !== 'playing') return null;
+      if (act.a === 'bjdealer') {
+        // the dealer's next step, run by the host's phone on a timer
+        if (!host) return null;
+        if (pub.phase === 'play' || pub.phase === 'insurance') {
+          // someone left mid-round: carry on without them
+          if (pub.phase === 'insurance' && pub.order.every((pid) => !present(pid) || pid in pub.insurance)) bjPeek(pub, priv);
+          else if (pub.phase === 'play' && bjAllDone(pub, players0)) pub.phase = 'dealer';
+          else return null;
+          return { pub, priv };
+        }
+        if (pub.phase !== 'dealer') return null;
+        bjDealerStep(pub, priv, rng);
+        return { pub, priv };
+      }
+      if (act.a === 'bjins') {
+        if (pub.phase !== 'insurance' || !me || !pub.order.includes(me) || me in pub.insurance) return null;
+        const h = pub.hands[me][0];
+        const cost = Math.floor(h.bet / 2);
+        if (act.take && (cost < 1 || pub.chips[me] < cost)) return null;
+        pub.insurance[me] = act.take ? cost : 0;
+        if (act.take) {
+          pub.chips[me] -= cost;
+          pub.last[me] = 'ins';
+        }
+        if (pub.order.every((pid) => !present(pid) || pid in pub.insurance)) bjPeek(pub, priv);
+        return { pub, priv };
+      }
+      if (pub.phase !== 'play' || !me || !pub.order.includes(me)) return null;
+      const hands = pub.hands[me];
+      const idx = pub.active[me] ?? 0;
+      const h = hands[idx];
+      if (!h || h.status !== 'playing') return null;
       if (act.a === 'hit') {
         h.cards.push(draw(priv, rng));
         const v = bjValue(h.cards).total;
+        pub.last[me] = v > 21 ? 'bust' : 'hit';
         if (v > 21) h.status = 'bust';
         else if (v === 21) h.status = 'stand';
       } else if (act.a === 'stand') {
         h.status = 'stand';
+        pub.last[me] = 'stand';
       } else if (act.a === 'double') {
-        if (h.cards.length !== 2 || pub.chips[id] < h.bet) return null;
-        pub.chips[id] -= h.bet;
+        if (h.cards.length !== 2 || pub.chips[me] < h.bet) return null;
+        pub.chips[me] -= h.bet;
         h.bet *= 2;
         h.doubled = true;
         h.cards.push(draw(priv, rng));
         h.status = bjValue(h.cards).total > 21 ? 'bust' : 'stand';
+        pub.last[me] = h.status === 'bust' ? 'bust' : 'double';
+      } else if (act.a === 'split') {
+        if (!bjCanSplit(h, hands.length) || pub.chips[me] < h.bet) return null;
+        pub.chips[me] -= h.bet;
+        const aces = h.cards[0].rank === 'A';
+        const second: BJHand = { cards: [h.cards[1], draw(priv, rng)], bet: h.bet, status: 'playing', doubled: false, split: true, result: null, payout: 0 };
+        h.cards = [h.cards[0], draw(priv, rng)];
+        h.split = true;
+        // split Aces get one card each and stand
+        for (const x of [h, second]) {
+          if (aces || bjValue(x.cards).total === 21) x.status = 'stand';
+        }
+        hands.splice(idx + 1, 0, second);
+        pub.last[me] = 'split';
       } else return null;
-      if (h.status !== 'playing') {
-        const next = pub.order.findIndex((pid, i) => i > pub.turn && pub.hands[pid].status === 'playing');
-        if (next >= 0) pub.turn = next;
-        else bjDealerPlay(pub, priv, rng);
-      }
+      // on to this player's next hand that still needs playing
+      const next = hands.findIndex((x, i) => i >= idx && x.status === 'playing');
+      pub.active[me] = next >= 0 ? next : hands.length - 1;
+      if (bjAllDone(pub, players0)) pub.phase = 'dealer';
       return { pub, priv };
     }
 
@@ -668,34 +734,105 @@ export function applyCasino(
   }
 }
 
-function bjDealerPlay(pub: BlackjackPub, priv: CasinoPriv, rng: Rng) {
-  if (priv.hole) pub.dealer.push(priv.hole);
-  priv.hole = null;
-  const anyLive = pub.order.some((id) => pub.hands[id].status === 'stand');
-  // the dealer draws to 17 (and stands on soft 17)
-  while (anyLive && bjValue(pub.dealer).total < 17) pub.dealer.push(draw(priv, rng));
+function bjDeal(pub: BlackjackPub, priv: CasinoPriv, rng: Rng, players0: string[]) {
+  const order = players0.filter((id) => (pub.bets[id] ?? 0) > 0);
+  priv.deck = fullDeck(rng);
+  pub.hands = {};
+  pub.active = {};
+  pub.insurance = {};
+  pub.last = {};
+  // like at the table: one card each, the dealer's up card, a second card each, the hole card
+  const first = order.map(() => draw(priv, rng));
+  pub.dealer = [draw(priv, rng)];
+  for (const [i, id] of order.entries()) {
+    const cards = [first[i], draw(priv, rng)];
+    const bj = bjValue(cards).total === 21;
+    pub.hands[id] = [{ cards, bet: pub.bets[id], status: bj ? 'blackjack' : 'playing', doubled: false, result: null, payout: 0 }];
+    pub.active[id] = 0;
+    if (bj) pub.last[id] = 'bj';
+  }
+  priv.hole = draw(priv, rng);
+  pub.holeDown = true;
+  pub.order = order;
+  pub.bets = {};
+  pub.ready = [];
+  const up = pub.dealer[0];
+  if (up.rank === 'A') pub.phase = 'insurance';
+  else if (bjCardValue(up) === 10) bjPeek(pub, priv);
+  else {
+    pub.phase = 'play';
+    if (bjAllDone(pub, order)) pub.phase = 'dealer';
+  }
+}
+
+/** The dealer checks the hole card for blackjack (up card Ace or 10). */
+function bjPeek(pub: BlackjackPub, priv: CasinoPriv) {
+  const hole = priv.hole;
+  if (hole && bjValue([pub.dealer[0], hole]).total === 21) {
+    // dealer blackjack: show it and settle straight away
+    pub.dealer.push(hole);
+    priv.hole = null;
+    pub.holeDown = false;
+    bjSettle(pub);
+    return;
+  }
+  pub.phase = 'play';
+  if (bjAllDone(pub, pub.order)) pub.phase = 'dealer';
+}
+
+function bjAllDone(pub: BlackjackPub, present: string[]) {
+  return pub.order.every((id) => !present.includes(id) || pub.hands[id].every((h) => h.status !== 'playing'));
+}
+
+/** One dealer step: reveal the hole card, draw one card, or settle. */
+function bjDealerStep(pub: BlackjackPub, priv: CasinoPriv, rng: Rng) {
+  if (priv.hole) {
+    pub.dealer.push(priv.hole);
+    priv.hole = null;
+    pub.holeDown = false;
+    return;
+  }
+  // the dealer only draws if someone still has a hand that could win
+  const anyLive = pub.order.some((id) => pub.hands[id].some((h) => h.status === 'stand'));
+  if (anyLive && bjValue(pub.dealer).total < 17) {
+    pub.dealer.push(draw(priv, rng));
+    return;
+  }
+  bjSettle(pub);
+}
+
+function bjSettle(pub: BlackjackPub) {
   const d = bjValue(pub.dealer).total;
   const dealerBJ = pub.dealer.length === 2 && d === 21;
   for (const id of pub.order) {
-    const h = pub.hands[id];
-    const v = bjValue(h.cards).total;
-    let result: BJHand['result'];
-    let payout = 0;
-    if (h.status === 'blackjack') {
-      result = dealerBJ ? 'push' : 'bj';
-      payout = dealerBJ ? h.bet : Math.floor(h.bet * 2.5);
-    } else if (h.status === 'bust') result = 'lose';
-    else if (dealerBJ) result = 'lose';
-    else if (d > 21 || v > d) {
-      result = 'win';
-      payout = h.bet * 2;
-    } else if (v === d) {
-      result = 'push';
-      payout = h.bet;
-    } else result = 'lose';
-    h.result = result;
-    h.payout = payout;
-    pub.chips[id] = (pub.chips[id] ?? 0) + payout;
+    // insurance pays 2:1 when the dealer has blackjack
+    const ins = pub.insurance[id] ?? 0;
+    if (ins > 0 && dealerBJ) pub.chips[id] = (pub.chips[id] ?? 0) + ins * 3;
+    for (const h of pub.hands[id]) {
+      const v = bjValue(h.cards).total;
+      let result: BJHand['result'];
+      let payout = 0;
+      if (h.status === 'blackjack') {
+        result = dealerBJ ? 'push' : 'bj';
+        payout = dealerBJ ? h.bet : Math.floor(h.bet * 2.5);
+      } else if (h.status === 'bust') result = 'lose';
+      else if (dealerBJ) result = 'lose';
+      else if (d > 21 || v > d) {
+        result = 'win';
+        payout = h.bet * 2;
+      } else if (v === d) {
+        result = 'push';
+        payout = h.bet;
+      } else result = 'lose';
+      // a hand that was still being played (player left) just loses its bet
+      if (h.status === 'playing') {
+        result = 'lose';
+        payout = 0;
+      }
+      h.result = result;
+      h.payout = payout;
+      pub.chips[id] = (pub.chips[id] ?? 0) + payout;
+    }
   }
   pub.phase = 'done';
   pub.rounds += 1;
@@ -730,11 +867,15 @@ export function validCasinoPub(v: unknown): CasinoPub | null {
       if (v.ready === undefined) v.ready = [];
       if (!Array.isArray(v.ready) || v.ready.length > 32 || !v.ready.every((x) => typeof x === 'string' && x.length <= 64)) return null;
       return v as unknown as RoulettePub;
-    case 'blackjack':
-      if (!['bet', 'play', 'done'].includes(v.phase as string) || !chipMap(v.bets) || !cards(v.dealer, 12) || !int(v.turn, 0, 32) || !int(v.rounds, 0, 1e7)) return null;
+    case 'blackjack': {
+      if (!['bet', 'insurance', 'play', 'dealer', 'done'].includes(v.phase as string) || !chipMap(v.bets) || !cards(v.dealer, 12) || !int(v.rounds, 0, 1e7) || typeof v.holeDown !== 'boolean') return null;
       if (!Array.isArray(v.order) || v.order.length > 16 || !v.order.every((x) => typeof x === 'string' && x.length <= 64)) return null;
-      if (!idMap(v.hands, (h) => isObj(h) && cards(h.cards, 12) && int(h.bet, 0, 1e9) && ['playing', 'stand', 'bust', 'blackjack'].includes(h.status as string) && int(h.payout, 0, 1e9) && (h.result === null || ['win', 'lose', 'push', 'bj'].includes(h.result as string)))) return null;
+      if (!Array.isArray(v.ready) || v.ready.length > 32 || !v.ready.every((x) => typeof x === 'string' && x.length <= 64)) return null;
+      if (!chipMap(v.insurance) || !idMap(v.active, (x) => int(x, 0, 8)) || !idMap(v.last, (x) => ['hit', 'stand', 'double', 'split', 'bust', 'bj', 'ins'].includes(x as string))) return null;
+      const hand = (h: unknown) => isObj(h) && cards(h.cards, 12) && int(h.bet, 0, 1e9) && ['playing', 'stand', 'bust', 'blackjack'].includes(h.status as string) && int(h.payout, 0, 1e9) && (h.result === null || ['win', 'lose', 'push', 'bj'].includes(h.result as string));
+      if (!idMap(v.hands, (hs) => Array.isArray(hs) && hs.length >= 1 && hs.length <= 4 && hs.every(hand))) return null;
       return v as unknown as BlackjackPub;
+    }
     case 'poker':
       if (!['wait', 'preflop', 'flop', 'turn', 'river', 'showdown'].includes(v.phase as string) || !cards(v.board, 5)) return null;
       if (!Array.isArray(v.order) || v.order.length > 16 || !v.order.every((x) => typeof x === 'string' && x.length <= 64)) return null;
@@ -763,6 +904,12 @@ export function validCasinoMove(v: unknown): CasinoMove | null {
       return R_TYPES.has(v.t as string) && int(v.amt, 1, 1e9) && (v.t !== 'num' || int(v.n, 0, 36)) ? { a: 'rbet', t: v.t as RBetType, ...(v.t === 'num' ? { n: v.n as number } : {}), amt: v.amt as number } : null;
     case 'bjbet':
       return int(v.amt, 0, 1e9) ? { a: 'bjbet', amt: v.amt as number } : null;
+    case 'bjins':
+      return typeof v.take === 'boolean' ? { a: 'bjins', take: v.take } : null;
+    case 'bjready':
+    case 'bjnext':
+    case 'split':
+      return { a: v.a };
     case 'raise':
       return int(v.to, 1, 1e10) ? { a: 'raise', to: v.to as number } : null;
     case 'rclear':

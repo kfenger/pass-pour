@@ -20,8 +20,49 @@ export function SnusIcon() {
   );
 }
 
+/** A roulette wheel seen from above: red/black pockets, green zero, gold hub. */
+export function RouletteIcon() {
+  const n = 16;
+  const seg = (Math.PI * 2) / n;
+  const p = (a: number, r: number) => `${32 + r * Math.cos(a)} ${32 + r * Math.sin(a)}`;
+  return (
+    <svg className="ico-roulette" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">
+      <circle cx="32" cy="32" r="31" fill="#6e2c00" />
+      <circle cx="32" cy="32" r="29" fill="none" stroke="#f4d03f" strokeWidth="2" />
+      {Array.from({ length: n }, (_, i) => {
+        const a0 = i * seg - Math.PI / 2 - seg / 2;
+        const a1 = a0 + seg;
+        const fill = i === 0 ? '#1e8449' : i % 2 ? '#c0392b' : '#1c1c1e';
+        return <path key={i} d={`M32 32 L${p(a0, 27)} A27 27 0 0 1 ${p(a1, 27)} Z`} fill={fill} stroke="#d4ac0d" strokeWidth="0.6" />;
+      })}
+      <circle cx="32" cy="32" r="15" fill="#8b4513" stroke="#f4d03f" strokeWidth="1.5" />
+      <path d="M32 21v22M21 32h22" stroke="#f4d03f" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="32" cy="32" r="4" fill="#f4d03f" />
+      <circle cx="44.5" cy="13.5" r="3.2" fill="#fff" stroke="#bbb" strokeWidth="0.6" />
+    </svg>
+  );
+}
+
+/** Red or Black: two fanned cards, a red heart and a black spade. */
+export function RedBlackIcon() {
+  return (
+    <svg className="ico-redblack" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">
+      <g transform="rotate(-14 26 36)">
+        <rect x="9" y="12" width="30" height="42" rx="5" fill="#fff" stroke="#d1d1d6" strokeWidth="1.2" />
+        <path d="M24 26c-2.6-4.4-9-2.6-9 2 0 4.6 9 10.6 9 10.6s9-6 9-10.6c0-4.6-6.4-6.4-9-2z" fill="#e0245e" />
+      </g>
+      <g transform="rotate(12 40 34)">
+        <rect x="27" y="10" width="30" height="42" rx="5" fill="#fff" stroke="#d1d1d6" strokeWidth="1.2" />
+        <path d="M42 20c0 0-10 8-10 13.5 0 3.6 3.6 5.4 7 3.4-.4 2.6-1.6 4.4-3.4 5.6h12.8c-1.8-1.2-3-3-3.4-5.6 3.4 2 7 .2 7-3.4C52 28 42 20 42 20z" fill="#1c1c1e" />
+      </g>
+    </svg>
+  );
+}
+
 /** The game's icon: emoji for most games, a drawn icon where no emoji fits. */
 export function ModeIcon({ id }: { id: ModeId }) {
   if (id === 'snus') return <SnusIcon />;
+  if (id === 'c-roulette') return <RouletteIcon />;
+  if (id === 'c-redblack') return <RedBlackIcon />;
   return <>{modeMeta(id).emoji}</>;
 }

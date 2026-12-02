@@ -11,16 +11,28 @@ export function configureFeedback(sound: boolean, haptics: boolean) {
 }
 
 /**
- * iPhone: Web Audio is muted by the silent switch unless the page says it
- * plays media. `navigator.audioSession` (Safari 16.4+) does exactly that.
+ * iPhone audio session. "ambient" mixes with other apps: the music someone is
+ * playing from Spotify keeps playing, and the app doesn't take over the
+ * phone's media volume. Only the Opus song switches to "playback" while it
+ * plays (see opusSong.ts).
  */
-function mediaSession() {
+export function setAudioSession(type: 'ambient' | 'playback') {
   try {
     const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (s && s.type !== 'playback') s.type = 'playback';
+    if (s && s.type !== type) s.type = type;
   } catch {
     /* older browsers */
   }
+}
+
+let songPlaying = false;
+export function setSongPlaying(on: boolean) {
+  songPlaying = on;
+  setAudioSession(on ? 'playback' : 'ambient');
+}
+
+function mediaSession() {
+  if (!songPlaying) setAudioSession('ambient');
 }
 
 function audio(): AudioContext | null {

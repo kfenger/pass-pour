@@ -417,6 +417,9 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const offline = MODES.filter((m) => !m.online && !m.soon && m.app === tab);
   const [blocked, setBlocked] = useState<ModeId | null>(null);
   const short = Math.max(0, modeMeta(st.mode).min - st.players.length);
+  // warnings belong to the mode you're looking at: switching mode clears them
+  useEffect(() => setBlocked(null), [tab]);
+  const pickedHere = modeMeta(st.mode).app === tab;
 
   return (
     <main className="screen">
@@ -537,7 +540,10 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                   className="mode-tile"
                   style={{ ['--tile' as string]: m.color, minHeight: 96 }}
                   aria-pressed={st.mode === m.id}
-                  onClick={() => room.setOptions({ mode: m.id })}
+                  onClick={() => {
+                    setBlocked(null);
+                    room.setOptions({ mode: m.id });
+                  }}
                 >
                   <span className="mode-emoji" style={{ fontSize: 26 }} aria-hidden="true"><ModeIcon id={m.id} /></span>
                   <div className="mode-name" style={{ fontSize: 16 }}>{t.modes[m.id].name}</div>
@@ -582,7 +588,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             </div>
           )}
           <div className="spacer" />
-          {short > 0 && (
+          {short > 0 && pickedHere && (
             <div className="banner warn-banner" role="alert">
               ⚠️ {t.online.tooFew(t.modes[st.mode].name, modeMeta(st.mode).min, st.players.length)}
             </div>

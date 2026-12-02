@@ -41,6 +41,8 @@ interface AppValue {
   session: Session | null;
   setSession: (s: Session | null) => void;
   route: Route;
+  /** true once a mode was picked (a game list or a group is below this screen); false on the start page and its settings */
+  inMode: boolean;
   push: (r: Route) => void;
   replace: (r: Route) => void;
   back: () => void;
@@ -235,7 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppValue>(
     () => ({
       t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession,
-      route: stack[stack.length - 1], push, replace, back, goHome, goStart, goRoom, confirm, toast, drawCtx,
+      route: stack[stack.length - 1], inMode: stack.some((r) => r.name === 'home' || r.name === 'room'), push, replace, back, goHome, goStart, goRoom, confirm, toast, drawCtx,
       room, setRoom, ageOk, setAgeOk, appMode, setAppMode, chips, setChips,
     }),
     [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, goStart, goRoom, confirm, toast, drawCtx, room, setRoom, ageOk, setAgeOk, appMode, chips],

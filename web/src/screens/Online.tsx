@@ -22,7 +22,7 @@ import { LevelNote, LevelPicker } from '../ui/Level';
 /* ------------------------------ Create / join ------------------------------ */
 
 export function OnlineStart() {
-  const { t, route, replace, setRoom, settings, room } = useApp();
+  const { t, route, replace, setRoom, settings, room, appMode } = useApp();
   const tab = route.name === 'online' ? route.tab : 'join';
   const [mode, setMode] = useState<'create' | 'join'>(tab);
   const [name, setName] = useState(loadOnlineName);
@@ -56,7 +56,7 @@ export function OnlineStart() {
             code: roomCode(),
             me,
             role: 'host',
-            settings: { level: settings.level, drink: settings.drink, lang: settings.lang, mode: route.name === 'online' ? route.mode : undefined, scale: settings.penaltyScale },
+            settings: { level: settings.level, drink: settings.drink, lang: settings.lang, mode: (route.name === 'online' ? route.mode : undefined) ?? MODES.find((m) => m.online && m.app === appMode)?.id, scale: settings.penaltyScale },
           })
         : new RoomSession({ code: cleanCode, me, role: 'guest', hostPin: cleanCode === linkCode ? pin : undefined });
     setRoom(session);
@@ -163,10 +163,20 @@ function useRoomSnapshot(room: RoomSession | null): RoomSnapshot | null {
   );
 }
 
+const themedFor = new WeakMap<RoomSession, ModeId>();
+
 export function RoomScreen() {
-  const { t, room, setRoom, goStart, confirm } = useApp();
+  const { t, room, setRoom, goStart, confirm, setAppMode } = useApp();
   const snap = useRoomSnapshot(room);
   useWakeLock();
+  // the whole group wears the background of the game the host picked
+  // (only when the game changes, so coming back from settings keeps the tab the host was browsing)
+  const roomMode = snap?.state?.mode;
+  useEffect(() => {
+    if (!room || !roomMode || themedFor.get(room) === roomMode) return;
+    themedFor.set(room, roomMode);
+    setAppMode(modeMeta(roomMode).app);
+  }, [room, roomMode, setAppMode]);
 
   const leave = async () => {
     if (snap?.error || (await confirm({ title: t.online.leave, body: t.online.leaveConfirm, ok: t.online.leave, destructive: true }))) {
@@ -391,14 +401,16 @@ function AddCard({ room }: { room: RoomSession }) {
 }
 
 function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
-  const { t, settings, appMode, push } = useApp();
+  const { t, settings, appMode, setAppMode, push } = useApp();
   const st = snap.state!;
   const host = snap.isHost;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   // one group works across modes: Party games and Casino tables in the same room
   // Julebord is listed too: its games are one-phone only, so they show the leave-group warning
   const groups = APP_MODES.filter((a) => MODES.some((m) => !m.soon && m.app === a.id));
-  const [tab, setTab] = useState<AppMode>(() => modeMeta(st.mode).app ?? (groups.some((g) => g.id === appMode) ? appMode : 'fest'));
+  const [tab, setTab] = useState<AppMode>(() => (groups.some((g) => g.id === appMode) ? appMode : modeMeta(st.mode).app));
+  // the host's background follows the mode being browsed
+  useEffect(() => setAppMode(tab), [tab, setAppMode]);
   const onlineModes = MODES.filter((m) => m.online && m.app === tab);
   const offline = MODES.filter((m) => !m.online && !m.soon && m.app === tab);
   const [blocked, setBlocked] = useState<ModeId | null>(null);

@@ -30,8 +30,9 @@ function Play() {
 }
 
 export function App() {
-  const { route, ageOk, appMode } = useApp();
+  const { route, ageOk, appMode, inMode } = useApp();
   if (!ageOk) return <div className="app"><AgeGate /></div>;
+  const theme = route.name !== 'start' && inMode ? appMode : 'fest';
   let screen;
   switch (route.name) {
     case 'start':
@@ -69,13 +70,14 @@ export function App() {
       break;
   }
   return (
-    // the mode chooser is neutral; the Christmas look (and snow) only inside Christmas mode
-    <div className={`app theme-${route.name === 'start' ? 'fest' : appMode}`}>
+    // the mode chooser (and settings opened from it) is neutral; inside a mode — its games,
+    // settings, create/join and the group lobby — every screen wears that mode's background
+    <div className={`app theme-${theme}`}>
       {/* full-window background on computers (CSS shows it only there) */}
       <div className="app-bg" aria-hidden="true" />
       <RoomFollower />
-      {appMode === 'jul' && route.name !== 'start' && <Snow />}
-      {appMode === 'casino' && route.name !== 'start' && <div className="casino-suits" aria-hidden="true" />}
+      {theme === 'jul' && <Snow />}
+      {theme === 'casino' && <div className="casino-suits" aria-hidden="true" />}
       {screen}
     </div>
   );

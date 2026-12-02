@@ -6018,3 +6018,39 @@ textarea.text-field {
   letter-spacing: 0.05em;
   color: var(--text-2);
 }
+
+/* coming back to a screen: show it at once (no entrance animation, no staggered cards) */
+:root[data-nav='back'] .screen,
+:root[data-nav='back'] .app-mode.deal-in {
+  animation: none;
+}
+
+/* edge swipe-back indicator */
+.swipe-back {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 200;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding-bottom: 3px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.swipe-back.ready {
+  background: var(--accent);
+  color: #fff;
+}

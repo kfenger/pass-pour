@@ -199,7 +199,7 @@ const EN: Record<ModeId, GameRules> = {
   },
   'higher-lower': {
     players: '2+ players in a circle',
-    needs: 'Nothing — the app is the dealer (a standard deck, no jokers)',
+    needs: 'Nothing — the app is the dealer',
     steps: [
       ['🃏', 'The dealer puts one card face up. 2 is the lowest card, Ace the highest.'],
       ['⬆️', 'It’s your turn: predict whether the next card is higher (Up) or lower (Down).'],
@@ -550,7 +550,7 @@ const NO: Record<ModeId, GameRules> = {
   },
   'higher-lower': {
     players: '2+ spillere i en ring',
-    needs: 'Ingenting — appen er dealer (en vanlig kortstokk uten jokere)',
+    needs: 'Ingenting — appen er dealer',
     steps: [
       ['🃏', 'Dealeren legger ett kort med forsiden opp. 2 er lavest, ess er høyest.'],
       ['⬆️', 'Din tur: gjett om neste kort blir høyere (opp) eller lavere (ned).'],

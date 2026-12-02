@@ -184,8 +184,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ---- navigation backed by browser history (Android back button / iOS swipe) ---- */
   const stackRef = useRef(stack);
   const setNav = useCallback((s: Route[]) => {
+    // going back shows the earlier screen at once: no entrance animation
+    document.documentElement.dataset.nav = s.length < stackRef.current.length ? 'back' : 'forward';
     stackRef.current = s;
     setStack(s);
+  }, []);
+
+  /** A popup or game screen takes the back gesture itself (its own close button). */
+  const interceptBack = useCallback(() => {
+    const dlg = dialogRef.current;
+    const h = backHandlers[backHandlers.length - 1];
+    if (dlg) {
+      dlg.resolve(false);
+      setDialog(null);
+      return true;
+    }
+    if (h) {
+      h.run();
+      return true;
+    }
+    return false;
   }, []);
 
   useEffect(() => {
@@ -201,17 +219,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const d = typeof e.state?.d === 'number' ? e.state.d : 0;
       const s = stackRef.current;
       // a back gesture while a popup or a game is open: do what its own button does instead
-      if (Date.now() > ownNavUntil && d < s.length - 1) {
-        const dlg = dialogRef.current;
-        const h = backHandlers[backHandlers.length - 1];
-        if (dlg || h) {
-          history.pushState({ d: s.length - 1 }, '');
-          if (dlg) {
-            dlg.resolve(false);
-            setDialog(null);
-          } else h.run();
-          return;
-        }
+      if (Date.now() > ownNavUntil && d < s.length - 1 && (dialogRef.current || backHandlers.length)) {
+        history.pushState({ d: s.length - 1 }, '');
+        interceptBack();
+        return;
       }
       ownNavUntil = 0;
       // in a group the lobby is the bottom of the app: back/swipe can't leave it (only "Leave group" can)
@@ -225,7 +236,85 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [setNav]);
+  }, [setNav, interceptBack]);
+
+  /*
+   * Our own edge swipe (from the left edge to the right). It replaces Safari's swipe-back,
+   * which flashes a blank page, and gives the home-screen app (no browser gesture) one too.
+   */
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('ontouchstart' in window)) return;
+    const EDGE = 26;
+    const GO = 80;
+    const ind = document.createElement('div');
+    ind.className = 'swipe-back';
+    ind.setAttribute('aria-hidden', 'true');
+    ind.textContent = '‹';
+    document.body.appendChild(ind);
+    let on = false;
+    let moved = false;
+    let sx = 0;
+    let sy = 0;
+    const hide = () => {
+      on = false;
+      ind.style.opacity = '0';
+      ind.classList.remove('ready');
+    };
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || t.clientX > EDGE) return;
+      on = true;
+      moved = false;
+      sx = t.clientX;
+      sy = t.clientY;
+      e.preventDefault(); // keep Safari's own swipe-back out of the way
+    };
+    const move = (e: TouchEvent) => {
+      if (!on) return;
+      const t = e.touches[0];
+      const dx = t.clientX - sx;
+      if (Math.abs(dx) > 6 || Math.abs(t.clientY - sy) > 6) moved = true;
+      e.preventDefault();
+      const p = Math.max(0, Math.min(1, dx / GO));
+      ind.style.opacity = String(p);
+      ind.style.transform = `translate(${Math.min(dx, GO) * 0.6 - 10}px, ${t.clientY - 22}px)`;
+      ind.classList.toggle('ready', p >= 1);
+    };
+    const end = (e: TouchEvent) => {
+      if (!on) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx;
+      const dy = Math.abs(t.clientY - sy);
+      hide();
+      if (!moved) {
+        // we stopped the touch, so pass a plain tap on to what is under the finger
+        const el = (document.elementFromPoint(t.clientX, t.clientY) as HTMLElement | null)?.closest<HTMLElement>('button, a, input, textarea, select, label, [role="button"], [role="switch"]');
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus();
+        else el?.click();
+        return;
+      }
+      if (dx < GO || dy > dx) return;
+      if (interceptBack()) return;
+      const s = stackRef.current;
+      // in a group nothing below the lobby can be reached (the lobby itself asks to leave)
+      if (roomRef.current && s[s.length - 1]?.name === 'room') return;
+      if (s.length > 1) {
+        ownNav();
+        history.back();
+      }
+    };
+    document.addEventListener('touchstart', start, { passive: false });
+    document.addEventListener('touchmove', move, { passive: false });
+    document.addEventListener('touchend', end);
+    document.addEventListener('touchcancel', hide);
+    return () => {
+      document.removeEventListener('touchstart', start);
+      document.removeEventListener('touchmove', move);
+      document.removeEventListener('touchend', end);
+      document.removeEventListener('touchcancel', hide);
+      ind.remove();
+    };
+  }, [interceptBack]);
 
   const push = useCallback(
     (r: Route) => {

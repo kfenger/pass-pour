@@ -336,6 +336,38 @@ function Invite({ room }: { room: RoomSession }) {
   );
 }
 
+/** Own cards, step 1: everyone writes cards on their own phone, nobody sees who wrote what. */
+function OwnCardsWriting({ room, host, count }: { room: RoomSession; host: boolean; count: number }) {
+  const { t } = useApp();
+  return (
+    <div className="stack own-write" style={{ gap: 14 }}>
+      <div className="own-write-head">
+        <div className="own-write-count" aria-live="polite">
+          <b key={count}>{count}</b>
+          <span>{t.online.cardsInDeck}</span>
+        </div>
+        <p>🕶️ {t.online.addCardAnon}</p>
+      </div>
+      <AddCard room={room} />
+      <div className="spacer" />
+      {host ? (
+        <button
+          className="btn btn-primary"
+          disabled={count === 0}
+          onClick={() => {
+            sfx.card();
+            room.next();
+          }}
+        >
+          {count === 0 ? t.online.needCards : t.online.dealCards(count)}
+        </button>
+      ) : (
+        <p className="footnote" style={{ textAlign: 'center' }}>{t.online.hostDeals}</p>
+      )}
+    </div>
+  );
+}
+
 function AddCard({ room }: { room: RoomSession }) {
   const { t, toast } = useApp();
   const [text, setText] = useState('');
@@ -377,14 +409,14 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
       {/* in a group the lobby is home: no way back to the modes without leaving the group */}
       <NavBar
         left={
-          <button className="icon-btn" onClick={() => push({ name: 'settings' })} aria-label={t.common.settings}>
-            <Gear />
+          <button className="leave-chip" onClick={onLeave}>
+            🚪 {t.online.leaveGroup}
           </button>
         }
         title={t.online.lobby}
         right={
-          <button className="leave-chip" onClick={onLeave}>
-            🚪 {t.online.leaveGroup}
+          <button className="icon-btn" onClick={() => push({ name: 'settings' })} aria-label={t.common.settings}>
+            <Gear />
           </button>
         }
       />
@@ -454,14 +486,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             onChange={(scale) => room.setOptions({ scale })}
           />
           <p className="footnote">{t.penaltyScale.roomNote}</p>
-        </>
-      )}
-
-      {modeMeta(st.mode).app === 'fest' && (
-        <>
-          <h2 className="section-title">✍️ {t.online.addCard} · {st.customCount}</h2>
-          <AddCard room={room} />
-          <p className="footnote">🕶️ {t.online.addCardAnon}</p>
         </>
       )}
 
@@ -552,7 +576,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
           <button
             className="btn btn-primary"
             style={{ marginTop: 26 }}
-            disabled={st.players.length < modeMeta(st.mode).min || (st.mode === 'custom' && st.customCount === 0)}
+            disabled={st.players.length < modeMeta(st.mode).min}
             onClick={() => {
               sfx.success();
               // cards are drawn in the host's language
@@ -673,6 +697,8 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
             </div>
           )}
         </>
+      ) : st.mode === 'custom' && !card ? (
+        <OwnCardsWriting room={room} host={host} count={st.customCount} />
       ) : (
         <>
       <div className="card-area">

@@ -20,6 +20,8 @@ export interface Transport {
   open(room: string, onMessage: (env: Envelope) => void, onStatus: (s: TransportStatus) => void): Promise<void>;
   send(env: Envelope): void;
   close(): void;
+  /** the page is visible again: repair the connection if it was dropped */
+  wake?(force?: boolean): void;
 }
 
 const env = import.meta.env;
@@ -59,35 +61,94 @@ class LocalTransport implements Transport {
 class SupabaseTransport implements Transport {
   private channel: import('@supabase/supabase-js').RealtimeChannel | null = null;
   private client: import('@supabase/supabase-js').SupabaseClient | null = null;
+  private room = '';
+  private onMessage: (env: Envelope) => void = () => undefined;
+  private onStatus: (s: TransportStatus) => void = () => undefined;
+  private ready = false;
+  private closed = false;
+  private retry: ReturnType<typeof setTimeout> | null = null;
+  private tries = 0;
 
   async open(room: string, onMessage: (env: Envelope) => void, onStatus: (s: TransportStatus) => void) {
     // Loaded on demand so pass-the-phone players never download it.
     const { createClient } = await import('@supabase/supabase-js');
+    this.room = room;
+    this.onMessage = onMessage;
+    this.onStatus = onStatus;
     this.client = createClient(SUPABASE_URL!, SUPABASE_KEY!, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       realtime: { params: { eventsPerSecond: 20 } },
     });
-    const channel = this.client.channel(`pp2-room-${room}`, {
+    // the first connection must work; later drops (phone locked, app in the background,
+    // network switch) are repaired quietly instead of ending the room
+    const ok = await this.join(10000);
+    if (!ok) {
+      onStatus('error');
+      throw new Error('connect');
+    }
+    this.ready = true;
+    onStatus('connected');
+  }
+
+  /** Subscribe a fresh channel. Resolves true once joined. */
+  private join(timeoutMs: number): Promise<boolean> {
+    const client = this.client;
+    if (!client || this.closed) return Promise.resolve(false);
+    if (this.channel) void client.removeChannel(this.channel);
+    const channel = client.channel(`pp2-room-${this.room}`, {
       config: { broadcast: { self: false, ack: false } },
     });
     this.channel = channel;
-    channel.on('broadcast', { event: 'm' }, ({ payload }) => onMessage(payload as Envelope));
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('timeout')), 10000);
+    channel.on('broadcast', { event: 'm' }, ({ payload }) => this.onMessage(payload as Envelope));
+    return new Promise<boolean>((resolve) => {
+      let done = false;
+      const finish = (v: boolean) => {
+        if (!done) {
+          done = true;
+          clearTimeout(timer);
+          resolve(v);
+        }
+      };
+      const timer = setTimeout(() => finish(false), timeoutMs);
       channel.subscribe((status) => {
+        if (this.channel !== channel || this.closed) return finish(false);
         if (status === 'SUBSCRIBED') {
-          clearTimeout(timer);
-          onStatus('connected');
-          resolve();
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          clearTimeout(timer);
-          onStatus('error');
-          reject(new Error(status));
-        } else if (status === 'CLOSED') {
-          onStatus('closed');
+          this.tries = 0;
+          finish(true);
+          // back after a drop: let the room catch up at once
+          if (this.ready) this.onStatus('connected');
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          finish(false);
+          // dropped after being connected: try again
+          this.scheduleRejoin();
         }
       });
     });
+  }
+
+  private scheduleRejoin(delay?: number) {
+    if (this.closed || this.retry) return;
+    const wait = delay ?? Math.min(8000, 500 * 2 ** this.tries++);
+    this.retry = setTimeout(() => {
+      this.retry = null;
+      void this.join(10000).then((ok) => {
+        if (!ok) this.scheduleRejoin();
+      });
+    }, wait);
+  }
+
+  /**
+   * Back from the background. After a real pause the socket may look joined
+   * but be dead (phones cut it silently), so then we always rejoin.
+   */
+  wake(force = false) {
+    if (this.closed || !this.channel || !this.ready) return;
+    if (force || this.channel.state !== 'joined') {
+      if (this.retry) clearTimeout(this.retry);
+      this.retry = null;
+      this.tries = 0;
+      this.scheduleRejoin(0);
+    }
   }
 
   send(env: Envelope) {
@@ -95,6 +156,8 @@ class SupabaseTransport implements Transport {
   }
 
   close() {
+    this.closed = true;
+    if (this.retry) clearTimeout(this.retry);
     if (this.channel && this.client) void this.client.removeChannel(this.channel);
     this.channel = null;
     this.client = null;

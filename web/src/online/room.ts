@@ -16,9 +16,9 @@ export const MAX_ROOM_PLAYERS = 16;
 // counts towards the Supabase Realtime message quota. Real changes (new card,
 // votes, joins) are still sent immediately.
 const HEARTBEAT_MS = 15000;
-const PLAYER_TIMEOUT_MS = 50000;
+const PLAYER_TIMEOUT_MS = 180000; // a quick trip to another app must not drop you
 const HOST_SLOW_MS = 35000;
-const HOST_GONE_MS = 120000;
+const HOST_GONE_MS = 300000; // the host leaving on purpose sends "closed" right away
 const JOIN_TIMEOUT_MS = 9000;
 const MAX_SKEW_MS = 10 * 60 * 1000;
 
@@ -246,6 +246,8 @@ export class RoomSession {
       },
       (s) => {
         if (s === 'error') this.fail('connection');
+        // reconnected after a drop: resync now instead of waiting for the next heartbeat
+        else if (s === 'connected' && this.snapshot.state) this.resync();
       },
     );
     if (this.closed) return;
@@ -293,11 +295,26 @@ export class RoomSession {
   }
 
   /** Phones suspend pages when locked: resync the moment we're visible again. */
+  private hiddenAt = 0;
   private onWake = () => {
+    if (document.visibilityState === 'hidden') {
+      this.hiddenAt = Date.now();
+      return;
+    }
     if (document.visibilityState !== 'visible' || this.closed || !this.identity) return;
+    this.transport.wake?.(this.hiddenAt > 0 && Date.now() - this.hiddenAt > 3000);
+    // the page was asleep, so nobody could be heard: give everyone a fresh grace period
+    const now = Date.now();
+    if (this.isHost) for (const id of this.lastSeen.keys()) this.lastSeen.set(id, now);
+    else this.lastStateAt = now;
+    this.resync();
+  };
+
+  private resync() {
+    if (this.closed || !this.identity) return;
     if (this.isHost) this.broadcastState();
     else void this.post({ t: 'hello', name: this.me.name, color: this.me.color, key: this.identity.publicJwk, dh: this.dh?.publicJwk });
-  };
+  }
 
   /** Public key fingerprint of the host, for invite links. */
   async hostFingerprint(): Promise<string | null> {
@@ -494,7 +511,8 @@ export class RoomSession {
       if (!name) return;
       const exists = this.st.players.find((p) => p.id === from);
       if (!exists) {
-        if (this.st.locked) return this.deny(from, 'locked');
+        // a locked room still lets back someone who was here before (e.g. their phone slept)
+        if (this.st.locked && !this.keys.has(from)) return this.deny(from, 'locked');
         if (this.st.players.length >= MAX_ROOM_PLAYERS) return this.deny(from, 'full');
       }
       this.keys.set(from, body.key);
@@ -567,7 +585,8 @@ export class RoomSession {
     // every casino game starts fresh: everyone gets a new stack of chips
     this.miniState = kind ? initMini(kind, this.st.players, undefined, { ...opts, chips: {} }) : null;
     this.update({ chips: {}, mode, phase: 'playing', card: null, cardNo: 0, votes: {}, revealed: false, rules: [], turnId: null, mini: this.miniState?.pub ?? null, alerts: [] });
-    if (!kind) this.next();
+    // Own cards opens on a writing step: everyone adds cards anonymously, then the host deals
+    if (!kind && mode !== 'custom') this.next();
   }
 
   /** Table-game action: guests send it to the host, the host applies it. */

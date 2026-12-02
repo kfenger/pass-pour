@@ -5973,3 +5973,48 @@ textarea.text-field {
   color: var(--text-2);
   line-height: 1.3;
 }
+
+/* Own cards: anonymous writing step at the start of the game */
+.own-write {
+  flex: 1;
+  padding: 8px var(--gutter) calc(16px + var(--safe-bottom));
+}
+
+.own-write-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px;
+  border-radius: var(--radius-l);
+  background: var(--fill-2);
+  text-align: center;
+}
+
+.own-write-head p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.own-write-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.own-write-count b {
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 800;
+  animation: drink-pop 0.35s var(--spring);
+}
+
+.own-write-count span {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ModeIcon } from '../ui/ModeIcon';
 import qrcode from 'qrcode-generator';
-import { useApp } from '../app-context';
+import { useApp, useBackHandler } from '../app-context';
 import { APP_MODES, MODES, PLAYER_COLORS, modeMeta } from '../game/modes';
 import { ROOM_CODE_RE, randInt, cryptoRng, roomCode, uid } from '../game/random';
 import { MAX_CARD, MAX_NAME, cleanCard, cleanName } from '../sanitize';
@@ -254,6 +254,7 @@ function AlertWatcher({ snap }: { snap: RoomSnapshot }) {
 
 function RoomErrorView({ error, onExit }: { error: RoomError; onExit: () => void }) {
   const { t } = useApp();
+  useBackHandler(onExit);
   const msg: Record<RoomError, string> = {
     notFound: t.online.notFound,
     kicked: t.online.kicked,
@@ -409,6 +410,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   // Julebord is listed too: its games are one-phone only, so they show the leave-group warning
   const groups = APP_MODES.filter((a) => MODES.some((m) => !m.soon && m.app === a.id));
   const [tab, setTab] = useState<AppMode>(() => (groups.some((g) => g.id === appMode) ? appMode : modeMeta(st.mode).app));
+  useBackHandler(onLeave); // swiping back = "Leave group" (the lobby is the bottom of a group)
   // the host's background follows the mode being browsed
   useEffect(() => setAppMode(tab), [tab, setAppMode]);
   const onlineModes = MODES.filter((m) => m.online && m.app === tab);
@@ -503,10 +505,10 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
 
       {host && (
         <>
-          <h2 className="section-title">{t.online.chooseGame}</h2>
+          {groups.length > 1 && <h2 className="section-title">{t.online.chooseMode}</h2>}
           {groups.length > 1 && (
             // the three modes as big, clear cards: colour, emoji, name and how many games play in a group
-            <div className="lobby-modes" role="group" aria-label={t.online.chooseGame}>
+            <div className="lobby-modes" role="group" aria-label={t.online.chooseMode}>
               {groups.map((g) => {
                 const n = MODES.filter((m) => m.online && m.app === g.id).length;
                 return (
@@ -525,7 +527,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
               })}
             </div>
           )}
-          <div style={{ height: 14 }} />
+          <h2 className="section-title">{t.online.chooseGame}</h2>
           {onlineModes.length === 0 && <p className="footnote">📱 {t.online.onePhoneTab}</p>}
           <div className="mode-grid">
             {onlineModes.map((m) => (
@@ -615,6 +617,7 @@ function OnlineGame({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnap
   };
   const [rules, setRules] = useState(false);
   const [override, setOverride] = useState(false);
+  useBackHandler(host ? endGame : onLeave); // swiping back = the ✕ button
   const card = st.card;
   const myVote = st.votes[snap.myId];
   const voters = Object.keys(st.votes).length;

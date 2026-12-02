@@ -364,13 +364,15 @@ const EN: Record<ModeId, GameRules> = {
   },
   custom: {
     players: '2+ players in a group, each on their own phone',
-    needs: 'A group (create or join a room)',
+    needs: 'Nothing but your imagination',
     steps: [
-      ['📡', 'Create a room, let everyone join with the code, and the host starts “Own cards”.'],
-      ['✍️', 'The game starts with a writing round: everyone writes cards in secret on their own phone — dares, questions, “drink if…”. Nobody can see who wrote what.'],
-      ['🃏', 'When everyone is done, the host deals. The cards come up shuffled, completely anonymous.'],
+      ['🕶️', '100 % anonymous: nobody — not even the host — can see who wrote which card.'],
+      ['✍️', 'Writing round: everyone writes as many cards as they like on their own phone — dares, questions, rules, “drink if…”. The counter shows the deck growing.'],
+      ['🃏', 'When everyone is done, the host taps Start. The cards are shuffled and show up one at a time on every phone.'],
+      ['👉', 'Do what the card says. The host moves on to the next card.'],
     ],
     drinks: ['The cards decide — your cards, your rules.'],
+    tip: 'Write about the people in the room for the biggest laughs — but keep it kind.',
   },
 };
 
@@ -713,13 +715,15 @@ const NO: Record<ModeId, GameRules> = {
   },
   custom: {
     players: '2+ spillere i en gruppe, hver på sin mobil',
-    needs: 'En gruppe (lag eller bli med i et rom)',
+    needs: 'Bare fantasien',
     steps: [
-      ['📡', 'Lag et rom, la alle bli med med koden, og verten starter «Egne kort».'],
-      ['✍️', 'Spillet starter med en skriverunde: alle skriver kort i hemmelighet på sin egen mobil — utfordringer, spørsmål, «drikk hvis…». Ingen kan se hvem som skrev hva.'],
-      ['🃏', 'Når alle er ferdige, deler verten ut. Kortene kommer i tilfeldig rekkefølge, helt anonymt.'],
+      ['🕶️', '100 % anonymt: ingen — heller ikke verten — kan se hvem som skrev hvilket kort.'],
+      ['✍️', 'Skriverunde: alle skriver så mange kort de vil på sin egen mobil — utfordringer, spørsmål, regler, «drikk hvis…». Telleren viser bunken vokse.'],
+      ['🃏', 'Når alle er ferdige, trykker verten Start. Kortene stokkes og kommer opp ett og ett på alle mobilene.'],
+      ['👉', 'Gjør det kortet sier. Verten går videre til neste kort.'],
     ],
     drinks: ['Kortene bestemmer — deres kort, deres regler.'],
+    tip: 'Skriv om folka i rommet for de største latterkulene — men hold det snilt.',
   },
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from './icons';
 import { PLAYER_COLORS } from '../game/modes';
-import { useApp } from '../app-context';
+import { useApp, useBackHandler } from '../app-context';
 
 export function NavBar({ title, right, onBack, backLabel, left }: { title?: string; right?: ReactNode; onBack?: () => void; backLabel?: string; left?: ReactNode }) {
   const { back, t } = useApp();
@@ -103,8 +103,38 @@ export function Avatar({ name, color, size }: { name: string; color: number; siz
   );
 }
 
+let scrollLocks = 0;
+let lockedY = 0;
+
+/** Keep the page behind a popup still (iOS ignores overflow:hidden on body alone). */
+export function useScrollLock() {
+  useEffect(() => {
+    const b = document.body.style;
+    if (scrollLocks++ === 0) {
+      lockedY = window.scrollY;
+      b.position = 'fixed';
+      b.top = `-${lockedY}px`;
+      b.left = '0';
+      b.right = '0';
+      b.overflow = 'hidden';
+    }
+    return () => {
+      if (--scrollLocks === 0) {
+        b.position = '';
+        b.top = '';
+        b.left = '';
+        b.right = '';
+        b.overflow = '';
+        window.scrollTo(0, lockedY);
+      }
+    };
+  }, []);
+}
+
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useApp();
+  useScrollLock();
+  useBackHandler(onClose); // swiping back closes the popup
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

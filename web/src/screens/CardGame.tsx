@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../ui/ModeIcon';
-import { useApp } from '../app-context';
+import { useApp, useBackHandler } from '../app-context';
 import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare, scaleSips } from '../game/engine';
 import { modeMeta } from '../game/modes';
 import type { Player, Session } from '../game/types';
@@ -19,6 +19,7 @@ export function addMany(s: Session, entries: [string, number][]): Session {
 export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?: () => void; extra?: React.ReactNode }) {
   const { t, session } = useApp();
   const [rules, setRules] = useState(false);
+  useBackHandler(onEnd); // swiping back = the ✕ button
   if (!session) return null;
   return (
     <div className="game-top">

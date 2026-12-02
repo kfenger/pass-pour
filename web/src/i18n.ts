@@ -220,6 +220,7 @@ const en = {
     shareText: (code: string) => `Join my Vorslag room: ${code}`,
     waiting: 'Waiting for the host to start…',
     chooseGame: 'Choose a game',
+    chooseMode: 'Choose a mode',
     start: 'Start',
     lock: 'Lock room',
     locked: 'Room locked — no new players',
@@ -710,7 +711,7 @@ const en = {
     'c-redblack': { name: 'Red or Black', blurb: 'Pick a colour', how: 'Bet chips on the colour of the next card.' },
     'c-oddeven': { name: 'Odd or Even', blurb: 'Roll the dice', how: 'Bet chips on whether the dice total is odd or even.' },
     spin: { name: 'Spin the Bottle', blurb: 'Fate decides', how: 'Spin to pick a random player, who gets a random dare or challenge.' },
-    custom: { name: 'Own cards', blurb: 'Write cards anonymously on your phones', how: 'Everyone writes cards in secret on their own phone. Nobody knows who wrote what.' },
+    custom: { name: 'Own cards', blurb: '100 % anonymous cards you write yourselves', how: 'Everyone writes cards in secret on their own phone. Nobody knows who wrote what.' },
   } as Record<ModeId, ModeText>,
 };
 
@@ -908,6 +909,7 @@ const no: Strings = {
     shareText: (code: string) => `Bli med i Vorslag-rommet mitt: ${code}`,
     waiting: 'Venter på at verten starter…',
     chooseGame: 'Velg et spill',
+    chooseMode: 'Velg modus',
     start: 'Start',
     lock: 'Lås rommet',
     locked: 'Rommet er låst — ingen nye spillere',
@@ -1398,7 +1400,7 @@ const no: Strings = {
     'c-redblack': { name: 'Rødt eller svart', blurb: 'Velg en farge', how: 'Sats sjetonger på fargen på neste kort.' },
     'c-oddeven': { name: 'Oddetall eller partall', blurb: 'Kast terningene', how: 'Sats sjetonger på om terningsummen blir oddetall eller partall.' },
     spin: { name: 'Spinn flaska', blurb: 'Skjebnen bestemmer', how: 'Spinn for å velge en tilfeldig spiller, som får en tilfeldig utfordring.' },
-    custom: { name: 'Egne kort', blurb: 'Skriv kort anonymt på mobilene', how: 'Alle skriver kort i hemmelighet på sin egen mobil. Ingen vet hvem som skrev hva.' },
+    custom: { name: 'Egne kort', blurb: '100 % anonyme kort dere skriver selv', how: 'Alle skriver kort i hemmelighet på sin egen mobil. Ingen vet hvem som skrev hva.' },
   },
 };
 

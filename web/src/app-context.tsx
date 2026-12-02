@@ -67,6 +67,32 @@ interface AppValue {
 }
 
 const Ctx = createContext<AppValue | null>(null);
+
+/*
+ * Phone back gesture / back button = the screen's own close or back button.
+ * Screens and sheets register what their button does; the newest one wins.
+ */
+const backHandlers: { run: () => void }[] = [];
+/** our own history moves (back(), goHome()…) are real navigation, not a gesture to intercept */
+let ownNavUntil = 0;
+const ownNav = () => {
+  ownNavUntil = Date.now() + 1500;
+};
+
+export function useBackHandler(fn: (() => void) | null | undefined) {
+  const ref = useRef(fn);
+  ref.current = fn;
+  const on = !!fn;
+  useEffect(() => {
+    if (!on) return;
+    const h = { run: () => ref.current?.() };
+    backHandlers.push(h);
+    return () => {
+      const i = backHandlers.indexOf(h);
+      if (i >= 0) backHandlers.splice(i, 1);
+    };
+  }, [on]);
+}
 let historySeeded = false;
 
 export function useApp(): AppValue {
@@ -104,6 +130,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [appMode, setAppMode] = useState<AppMode>('fest');
   const [chips, setChips] = useState<Record<string, number>>({});
   const [dialog, setDialog] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
+  const dialogRef = useRef(dialog);
+  dialogRef.current = dialog;
   const [toastText, setToastText] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -164,15 +192,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const initial = stackRef.current;
     if (!historySeeded) {
       historySeeded = true; // React StrictMode runs effects twice in development
+      // we manage scroll ourselves (popups keep the page still; back gestures may be intercepted)
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       history.replaceState({ d: 0 }, '');
       for (let i = 1; i < initial.length; i++) history.pushState({ d: i }, '');
     }
     const onPop = (e: PopStateEvent) => {
       const d = typeof e.state?.d === 'number' ? e.state.d : 0;
       const s = stackRef.current;
+      // a back gesture while a popup or a game is open: do what its own button does instead
+      if (Date.now() > ownNavUntil && d < s.length - 1) {
+        const dlg = dialogRef.current;
+        const h = backHandlers[backHandlers.length - 1];
+        if (dlg || h) {
+          history.pushState({ d: s.length - 1 }, '');
+          if (dlg) {
+            dlg.resolve(false);
+            setDialog(null);
+          } else h.run();
+          return;
+        }
+      }
+      ownNavUntil = 0;
       // in a group the lobby is the bottom of the app: back/swipe can't leave it (only "Leave group" can)
       const lock = roomRef.current ? s.findIndex((r) => r.name === 'room') : -1;
       if (lock >= 0 && d < lock) {
+        ownNav();
         history.go(lock - d);
         return;
       }
@@ -198,14 +243,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [setNav],
   );
   const back = useCallback(() => {
-    if (stackRef.current.length > 1) history.back();
+    if (stackRef.current.length > 1) {
+      ownNav();
+      history.back();
+    }
   }, []);
   /** Go back to the first screen with this name (or the bottom of the stack). */
   const goTo = useCallback((name: Route['name'], fallbackToBottom = true) => {
     const i = stackRef.current.findIndex((r) => r.name === name);
     if (i < 0 && !fallbackToBottom) return false;
     const n = stackRef.current.length - 1 - Math.max(0, i);
-    if (n > 0) history.go(-n);
+    if (n > 0) {
+      ownNav();
+      history.go(-n);
+    }
     return true;
   }, []);
   /** Back to the game list (the screen after the mode picker). */

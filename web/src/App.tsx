@@ -71,8 +71,11 @@ export function App() {
   return (
     // the mode chooser is neutral; the Christmas look (and snow) only inside Christmas mode
     <div className={`app theme-${route.name === 'start' ? 'fest' : appMode}`}>
+      {/* full-window background on computers (CSS shows it only there) */}
+      <div className="app-bg" aria-hidden="true" />
       <RoomFollower />
       {appMode === 'jul' && route.name !== 'start' && <Snow />}
+      {appMode === 'casino' && route.name !== 'start' && <div className="casino-suits" aria-hidden="true" />}
       {screen}
     </div>
   );
@@ -80,7 +83,11 @@ export function App() {
 
 /** Gentle snowfall for the Christmas mode (pure CSS, two layers). */
 function Snow() {
-  return <div className="snow" aria-hidden="true" />;
+  return (
+    <div className="snow" aria-hidden="true">
+      <i className="snow-near" />
+    </div>
+  );
 }
 
 /** In a group but looking around the app? When the host starts a game, go to it. */

@@ -17,7 +17,7 @@ import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Switch, useWakeLock } from '../ui/kit';
 import { Close, Copy, RoomIcon, Share } from '../ui/icons';
 import { sfx } from '../feedback';
-import { LevelNote } from '../ui/Level';
+import { LevelNote, LevelPicker } from '../ui/Level';
 
 /* ------------------------------ Create / join ------------------------------ */
 
@@ -363,7 +363,8 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
   const host = snap.isHost;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
   // one group works across modes: Party games and Casino tables in the same room
-  const groups = APP_MODES.filter((a) => MODES.some((m) => m.online && m.app === a.id));
+  // Julebord is listed too: its games are one-phone only, so they show the leave-group warning
+  const groups = APP_MODES.filter((a) => MODES.some((m) => !m.soon && m.app === a.id));
   const [tab, setTab] = useState<AppMode>(() => modeMeta(st.mode).app ?? (groups.some((g) => g.id === appMode) ? appMode : 'fest'));
   const onlineModes = MODES.filter((m) => m.online && m.app === tab);
   const offline = MODES.filter((m) => !m.online && !m.soon && m.app === tab);
@@ -437,6 +438,21 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
         )}
       </div>
 
+      {host && modeMeta(st.mode).app !== 'casino' && (
+        <>
+          <h2 className="section-title">{t.setup.intensity}</h2>
+          <LevelPicker value={st.level} onChange={(level) => room.setOptions({ level })} />
+          <h2 className="section-title">🍺 {t.penaltyScale.title}</h2>
+          <Segmented<1 | 2 | 3>
+            label={t.penaltyScale.title}
+            value={st.scale}
+            options={([1, 2, 3] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
+            onChange={(scale) => room.setOptions({ scale })}
+          />
+          <p className="footnote">{t.penaltyScale.roomNote}</p>
+        </>
+      )}
+
       {modeMeta(st.mode).app === 'fest' && (
         <>
           <h2 className="section-title">✍️ {t.online.addCard} · {st.customCount}</h2>
@@ -457,6 +473,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
             />
           )}
           <div style={{ height: 10 }} />
+          {onlineModes.length === 0 && <p className="footnote">📱 {t.online.onePhoneTab}</p>}
           <div className="mode-grid">
             {onlineModes.map((m) => (
               <div key={m.id} className="tile-wrap">
@@ -479,7 +496,7 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                 </button>
               </div>
             ))}
-            {offline.length > 0 && (
+            {offline.length > 0 && onlineModes.length > 0 && (
               <div className="grid-divider" role="separator">
                 <span>📱 {t.home.onePhoneSection}</span>
               </div>
@@ -507,20 +524,6 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
                 </button>
               </div>
             </div>
-          )}
-          {appMode !== 'casino' && (
-            <>
-              <div style={{ height: 12 }} />
-              <LevelNote value={st.level} onChange={(level) => room.setOptions({ level })} />
-              <h2 className="section-title">🍺 {t.penaltyScale.title}</h2>
-              <Segmented<1 | 2 | 3>
-                label={t.penaltyScale.title}
-                value={st.scale}
-                options={([1, 2, 3] as const).map((v, i) => ({ value: v, label: t.penaltyScale.options[i] }))}
-                onChange={(scale) => room.setOptions({ scale })}
-              />
-              <p className="footnote">{t.penaltyScale.roomNote}</p>
-            </>
           )}
           <div className="spacer" />
           {short > 0 && (

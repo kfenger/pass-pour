@@ -70,7 +70,7 @@ export function useApp(): AppValue {
 }
 
 /** Deep link: #/join/ABC123 or #/join/ABC123/<hostKeyFingerprint> */
-/** The app opens straight in Fest; ‹ Modes leads to the mode chooser. */
+/** The app opens on the mode chooser (Fest / Julebord / Casino). */
 function initialRoutes(): Route[] {
   const m = location.hash.match(/^#\/join\/([A-Za-z0-9]{6})(?:\/([A-Za-z0-9_-]{8,32}))?$/);
   if (m) {
@@ -78,7 +78,7 @@ function initialRoutes(): Route[] {
     history.replaceState({ d: 0 }, '', location.pathname + location.search);
     if (ROOM_CODE_RE.test(code)) return [{ name: 'start' }, { name: 'home' }, { name: 'online', tab: 'join', code, pin: m[2] }];
   }
-  return [{ name: 'start' }, { name: 'home' }];
+  return [{ name: 'start' }];
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

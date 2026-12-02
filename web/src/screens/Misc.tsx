@@ -8,6 +8,7 @@ import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
 import { clearAll } from '../store';
 import { Avatar, Cell, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
 import { LevelPicker } from '../ui/Level';
+import { InstallSection } from '../ui/Install';
 import { CLASSICS, type ClassicGame } from '../content/rules';
 import { RulesBody } from '../ui/RulesSheet';
 import { Plus, Trash } from '../ui/icons';
@@ -158,6 +159,8 @@ export function SettingsScreen() {
           chevron
         />
       </div>
+
+      <InstallSection />
 
       <h2 className="section-title">{t.settings.privacy}</h2>
       <div className="group">

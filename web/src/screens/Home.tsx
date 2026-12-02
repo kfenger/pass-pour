@@ -1,32 +1,15 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
 import { APP_MODES, modeMeta, modesFor } from '../game/modes';
 import { onlineAvailable } from '../online/transport';
-import { Gear, RoomIcon, Users, Share } from '../ui/icons';
-import { Sheet } from '../ui/kit';
+import { Gear, RoomIcon, Users } from '../ui/icons';
 import { RulesSheet } from '../ui/RulesSheet';
 import type { ModeId } from '../game/types';
 import { sfx } from '../feedback';
 
-interface InstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-}
-
-let deferredInstall: InstallPromptEvent | null = null;
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstall = e as InstallPromptEvent;
-  });
-}
-
-const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
 export function Home() {
-  const { t, push, players, session, room, back, appMode } = useApp();
+  const { t, push, players, session, room, setRoom, back, appMode, confirm } = useApp();
   const appMeta = APP_MODES.find((m) => m.id === appMode)!;
   // Casino is a group game: every table is played in a room, each on their own phone
   const casino = appMode === 'casino';
@@ -44,18 +27,10 @@ export function Home() {
     const prev = games[i - 1];
     if (!prev) return null;
     if (m.soon && !prev.soon) return `⏳ ${t.home.soon}`;
-    if (!m.soon && fits(prev) && !fits(m)) return inRoom ? `📱 ${t.home.onePhoneSection}` : `👥 ${t.home.groupSection}`;
+    if (!m.soon && fits(prev) && !fits(m)) return inRoom ? t.home.onePhoneSection : t.home.groupSection;
     return null;
   };
-  const [install, setInstall] = useState(false);
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
-  const [canInstall, setCanInstall] = useState(!isStandalone());
-
-  useEffect(() => {
-    const onInstalled = () => setCanInstall(false);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => window.removeEventListener('appinstalled', onInstalled);
-  }, []);
 
   const resumable = session && session.history.length > 0 && modeMeta(session.mode).app === appMode;
 
@@ -82,7 +57,7 @@ export function Home() {
         </button>
       </div>
 
-      <div className="hero">
+      <div className={`hero hero-${appMode}`}>
         <span className="hero-logo mode-logo" style={{ ['--tile' as string]: appMeta.color }} aria-hidden="true">
           {appMeta.emoji}
         </span>
@@ -106,15 +81,16 @@ export function Home() {
         </button>
       )}
 
-      {appMode === 'jul' && (
-        <div className="xmas-lights" aria-hidden="true">
-          {['#e74c3c', '#e8c25a', '#2ecc71', '#5dade2', '#e74c3c', '#e8c25a', '#2ecc71', '#5dade2', '#e74c3c', '#e8c25a'].map((c, i) => (
-            <i key={i} style={{ ['--c' as string]: c, ['--d' as string]: `${(i % 4) * 0.8}s` }} />
-          ))}
-        </div>
-      )}
+      {appMode === 'jul' && <Garland />}
 
-      {appMode === 'casino' && <div className="banner casino-banner">🪙 {t.casino.intro}</div>}
+      {appMode === 'casino' && (
+        <>
+          <div className="marquee" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--i' as string]: i % 3 }} />)}
+          </div>
+          <div className="banner casino-banner">🪙 {t.casino.intro}</div>
+        </>
+      )}
 
       {onlineAvailable() && !inRoom && (appMode === 'fest' || appMode === 'casino') && (
         <>
@@ -136,7 +112,7 @@ export function Home() {
 
       {games.length > 0 && (
       <h2 className="section-title">
-        {casino ? t.home.casinoTables : inRoom ? t.home.gamesInGroup : `${t.home.games} · ${t.home.passPlaySub}`}
+        {casino ? t.home.casinoTables : inRoom ? t.home.gamesInGroup : t.home.games}
       </h2>
       )}
       <div className="mode-grid">
@@ -153,6 +129,8 @@ export function Home() {
           // in a group: one-phone games are dimmed; not in a group: group-only games are dimmed
           const needsGroup = !!m.onlineOnly && !inRoom;
           const onePhone = inRoom && !m.online && !m.soon;
+          // Casino is all group tables: no point greying them all out
+          const dim = (needsGroup && !casino) || onePhone;
           const wide = appMode === 'fest' ? m.id === 'mix' : i === 0;
           const divider = dividerAt(i);
           return (
@@ -162,7 +140,7 @@ export function Home() {
               <span>{divider}</span>
             </div>
           )}
-          <div className={`tile-wrap${wide ? ' wide' : ''}${m.soon ? ' soon' : ''}${needsGroup || onePhone ? ' dim' : ''}`}>
+          <div className={`tile-wrap${wide ? ' wide' : ''}${m.soon ? ' soon' : ''}${dim ? ' dim' : ''}`}>
             <button
               className="mode-tile"
               style={{ ['--tile' as string]: m.color }}
@@ -177,6 +155,14 @@ export function Home() {
                   // in a group: the host picks this game, everyone goes to the lobby
                   if (room.isHost) room.setOptions({ mode: m.id });
                   push({ name: 'room' });
+                } else if (inRoom && !m.online) {
+                  // one-phone game while in a group: explain, offer to leave the group
+                  void confirm({ title: t.modes[m.id].name, body: t.online.onePhoneWhy, ok: `🚪 ${t.online.leaveGroup}`, destructive: true }).then((ok) => {
+                    if (!ok) return;
+                    room.leave();
+                    setRoom(null);
+                    push({ name: 'setup', mode: m.id });
+                  });
                 } else if (m.onlineOnly) push({ name: 'online', tab: 'create', mode: m.id }); // needs a group: make one
                 else push({ name: 'setup', mode: m.id });
               }}
@@ -205,56 +191,12 @@ export function Home() {
         })}
       </div>
 
-      {canInstall && (
-        <>
-          <h2 className="section-title">App</h2>
-          <div className="group">
-            <button className="cell" onClick={() => setInstall(true)}>
-              <span className="cell-icon" style={{ background: 'var(--accent-grad)', color: '#fff' }}>
-                <Share width={18} height={18} />
-              </span>
-              <span className="cell-main">
-                <div className="cell-title">{t.home.install}</div>
-                <div className="cell-sub">{t.home.installSub}</div>
-              </span>
-            </button>
-          </div>
-        </>
-      )}
-
       <p className="footnote" style={{ textAlign: 'center', marginTop: 28 }}>
         {t.settings.responsible}
       </p>
 
       {rulesFor && <RulesSheet mode={rulesFor} onClose={() => setRulesFor(null)} />}
 
-      {install && (
-        <Sheet title={t.installHelp.title} onClose={() => setInstall(false)}>
-          {isIOS() ? (
-            <ol className="stack" style={{ paddingLeft: 22, margin: '8px 0 16px' }}>
-              {t.installHelp.ios.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-          ) : (
-            <div className="stack">
-              <p>{t.installHelp.android}</p>
-              {deferredInstall && (
-                <button
-                  className="btn btn-primary"
-                  onClick={async () => {
-                    await deferredInstall?.prompt();
-                    deferredInstall = null;
-                    setInstall(false);
-                  }}
-                >
-                  {t.installHelp.installNow}
-                </button>
-              )}
-            </div>
-          )}
-        </Sheet>
-      )}
     </main>
   );
 }
@@ -276,7 +218,7 @@ export function StartScreen() {
         <div className="brand-tagline">{t.tagline}</div>
         <div className="brand-sub">{t.start.title}</div>
       </div>
-      <div className="stack" style={{ gap: 14 }}>
+      <div className="stack start-modes" style={{ gap: 14 }}>
         {APP_MODES.map((m, i) => (
           <button
             key={m.id}
@@ -296,10 +238,40 @@ export function StartScreen() {
             <span className="app-mode-go" aria-hidden="true">›</span>
           </button>
         ))}
-        <p className="footnote" style={{ textAlign: 'center' }}>{t.start.more}</p>
+        <p className="footnote start-more" style={{ textAlign: 'center' }}>{t.start.more}</p>
       </div>
       <div className="spacer" />
       <p className="footnote" style={{ textAlign: 'center', marginTop: 24 }}>{t.settings.responsible}</p>
     </main>
+  );
+}
+
+/** A draped string of fairy lights (two swoops) that twinkle in a slow chase. */
+function Garland() {
+  const colors = ['#ff4d4d', '#ffd24d', '#3ddc84', '#4db8ff'];
+  const n = 17;
+  return (
+    <div className="garland" aria-hidden="true">
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none">
+        <path d="M0 2 Q25 22 50 2 Q75 22 100 2" />
+      </svg>
+      {Array.from({ length: n }, (_, i) => {
+        const x = i / (n - 1);
+        // follow the two swoops of the wire (quadratic curve ≈ parabola)
+        const u = (x % 0.5) * 2;
+        const y = 2 + 40 * u * (1 - u);
+        return (
+          <i
+            key={i}
+            style={{
+              left: `${x * 100}%`,
+              top: `${(y / 20) * 100}%`,
+              ['--c' as string]: colors[i % colors.length],
+              ['--d' as string]: `${(i % 6) * 0.35}s`,
+            }}
+          />
+        );
+      })}
+    </div>
   );
 }

@@ -8,7 +8,7 @@ import { RulesDemo } from '../ui/RulesDemo';
 import { Avatar, Cell, NavBar, Segmented, Switch } from '../ui/kit';
 import { ChevronRight } from '../ui/icons';
 import { sfx } from '../feedback';
-import { LevelNote } from '../ui/Level';
+import { LevelPicker } from '../ui/Level';
 
 /** Games whose cards come in intensity levels. */
 const LEVELED = new Set(['snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'hot-seat', 'spin']);
@@ -85,8 +85,8 @@ export function Setup() {
 
       {LEVELED.has(route.mode) && (
         <>
-          <div style={{ height: 12 }} />
-          <LevelNote />
+          <h2 className="section-title">{t.setup.intensity}</h2>
+          <LevelPicker />
         </>
       )}
 

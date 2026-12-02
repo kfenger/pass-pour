@@ -5018,3 +5018,22 @@ textarea.text-field {
   font-weight: 700;
   color: var(--text);
 }
+
+/* spin the bottle: bottle stays, task card below */
+.spin-area {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bottle-wrap.small {
+  width: min(62vw, 250px);
+  transition: width 0.35s var(--spring);
+}
+
+.spin-area .spin-card {
+  padding: 18px 20px;
+}
+
+.spin-area .spin-card-text {
+  font-size: 21px;
+}

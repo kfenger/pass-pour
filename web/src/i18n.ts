@@ -567,6 +567,8 @@ const en = {
     next: (p: string) => `${p} spins next`,
     ifNot: 'Won’t do it?',
     chug: 'finish your glass',
+    shot: 'a shot',
+    spinAgain: 'Spin again',
   },
   kings: {
     cup: "King's Cup",
@@ -1219,6 +1221,8 @@ const no: Strings = {
     next: (p: string) => `${p} spinner neste gang`,
     ifNot: 'Vil du ikke?',
     chug: 'tøm glasset',
+    shot: 'en shot',
+    spinAgain: 'Spinn igjen',
   },
   kings: {
     cup: 'Kongens beger',

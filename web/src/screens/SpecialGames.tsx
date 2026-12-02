@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
-import { fuseSeconds } from '../game/engine';
+import { fuseSeconds, scaleSips } from '../game/engine';
 import { SPIN_TASKS, type SpinTask } from '../content/spin';
 import { modeMeta } from '../game/modes';
 import { shuffle, cryptoRng } from '../game/random';
@@ -59,136 +59,107 @@ export function PickPlayer({ title, onPick }: { title: string; onPick: (p: Playe
 /* ------------------------------ Spin the bottle ------------------------------ */
 
 /**
- * Spin the bottle: the spinner spins, the bottle picks someone, that person
- * chooses truth or dare and gets a card made for them. Done = nothing,
- * refuse = 3 sips. The one the bottle picked spins next.
+ * Spin the bottle: the spinner spins, the bottle points at someone and the
+ * task + its penalty show under the bottle. No buttons to confirm — the one
+ * the bottle picked simply spins next. The bottle stays mounted so it
+ * animates on every spin.
  */
 export function SpinGame() {
   const { t, settings, session, players } = useApp();
   const [rotation, setRotation] = useState(0);
-  const [phase, setPhase] = useState<'idle' | 'spinning' | 'card' | 'done'>('idle');
+  const [spinning, setSpinning] = useState(false);
   const [spinner, setSpinner] = useState(() => Math.floor(Math.random() * Math.max(1, players.length)));
   const [target, setTarget] = useState<number | null>(null);
   const [task, setTask] = useState<SpinTask | null>(null);
   const bag = useRef<number[]>([]);
-  const [result, setResult] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!session) return null;
   const n = Math.max(1, players.length);
   const sp = players[spinner % n];
-  const tg = target !== null ? players[target] : null;
+  const tg = target !== null ? players[target % n] : null;
 
   const spin = () => {
-    if (players.length < 2) return;
+    if (players.length < 2 || spinning) return;
+    const from = spinner % n;
     // never the spinner themself
     let idx = Math.floor(Math.random() * (players.length - 1));
-    if (idx >= spinner % n) idx += 1;
+    if (idx >= from) idx += 1;
     const angle = (idx * 360) / n;
     const current = ((rotation % 360) + 360) % 360;
     setRotation(rotation + 360 * 4 + ((angle - current + 360) % 360));
-    setPhase('spinning');
+    setSpinning(true);
     setTarget(null);
     setTask(null);
-    setResult(null);
     sfx.spin();
     timer.current = setTimeout(() => {
-      // a task for the one the bottle picked — every task once before any repeats
+      // every task once before any repeats
       const all = SPIN_TASKS[settings.lang];
       if (!bag.current.length) bag.current = shuffle(cryptoRng, all.map((_, i) => i));
       const pickT = all[bag.current.pop()!];
-      setTask({ ...pickT, text: pickT.text.replace(/\{p\}/g, players[idx].name).replace(/\{s\}/g, players[spinner % n]?.name ?? '') });
+      setTask({
+        ...pickT,
+        text: pickT.text.replace(/\{p\}/g, players[idx].name).replace(/\{s\}/g, players[from]?.name ?? ''),
+      });
       setTarget(idx);
-      setPhase('card');
+      setSpinner(idx); // the one the bottle picked spins next
+      setSpinning(false);
       sfx.success();
     }, 3300);
   };
 
-  const penText = (p: SpinTask['pen']) => (p === 'chug' ? t.spin.chug : t.penalty(settings.drink, p));
-  const finish = (done: boolean) => {
-    if (!tg || !task) return;
-    if (!done) {
-      setResult(t.spin.refused(tg.name, penText(task.pen)));
-      sfx.fail();
-    } else {
-      setResult(t.spin.did(tg.name));
-      sfx.success();
-    }
-    setPhase('done');
-    // the one the bottle picked spins next
-    setSpinner(target ?? spinner);
-  };
+  const penText = (p: SpinTask['pen']) =>
+    p === 'chug' ? t.spin.chug : p === 'shot' ? t.spin.shot : t.penalty(settings.drink, scaleSips(p, settings.penaltyScale));
 
   return (
     <GameShell>
-      <div className="card-area" style={{ flexDirection: 'column', gap: 14 }}>
-        {phase === 'idle' || phase === 'spinning' ? (
-          <>
-            <div className="spin-who">{sp ? t.spin.turn(sp.name) : ''}</div>
-            <div className="bottle-wrap">
-              <div className="bottle-ring">
-                {players.map((p, i) => {
-                  const a = ((i * 360) / n - 90) * (Math.PI / 180);
-                  return (
-                    <span
-                      key={p.id}
-                      className={`bottle-name${i === spinner % n ? ' spinner' : ''}`}
-                      style={{ left: `${50 + 44 * Math.cos(a)}%`, top: `${50 + 44 * Math.sin(a)}%` }}
-                    >
-                      {p.name}
-                    </span>
-                  );
-                })}
-              </div>
-              <div className="bottle" style={{ transform: `rotate(${rotation}deg)` }}>
-                <svg viewBox="0 0 60 160" width="54" height="144" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="bt" x1="0" x2="1">
-                      <stop offset="0" stopColor="#1f8f5f" />
-                      <stop offset="0.5" stopColor="#34c77b" />
-                      <stop offset="1" stopColor="#1a7a50" />
-                    </linearGradient>
-                  </defs>
-                  <rect x="22" y="4" width="16" height="12" rx="3" fill="#FFC24B" />
-                  <path d="M23 16h14v30c0 8 15 14 15 32v68a10 10 0 01-10 10H18a10 10 0 01-10-10V78c0-18 15-24 15-32z" fill="url(#bt)" />
-                  <rect x="14" y="92" width="32" height="34" rx="4" fill="#fff" opacity=".9" />
-                </svg>
-              </div>
-            </div>
-          </>
-        ) : phase === 'card' && task && tg ? (
-          <div className="spin-card dare">
-            <div className="spin-card-who">
-              🍾 {t.spin.pointsAt(tg.name)}
-            </div>
+      <div className="card-area spin-area">
+        <div className="spin-who">{task && tg ? `🍾 ${t.spin.pointsAt(tg.name)}` : sp ? t.spin.turn(sp.name) : ''}</div>
+        <div className={`bottle-wrap${task ? ' small' : ''}`}>
+          <div className="bottle-ring">
+            {players.map((p, i) => {
+              const a = ((i * 360) / n - 90) * (Math.PI / 180);
+              const cls = task && i === target ? ' on' : !task && i === spinner % n ? ' spinner' : '';
+              return (
+                <span
+                  key={p.id}
+                  className={`bottle-name${cls}`}
+                  style={{ left: `${50 + 44 * Math.cos(a)}%`, top: `${50 + 44 * Math.sin(a)}%` }}
+                >
+                  {p.name}
+                </span>
+              );
+            })}
+          </div>
+          <div className="bottle" style={{ transform: `rotate(${rotation}deg)` }}>
+            <svg viewBox="0 0 60 160" width="54" height="144" aria-hidden="true">
+              <defs>
+                <linearGradient id="bt" x1="0" x2="1">
+                  <stop offset="0" stopColor="#1f8f5f" />
+                  <stop offset="0.5" stopColor="#34c77b" />
+                  <stop offset="1" stopColor="#1a7a50" />
+                </linearGradient>
+              </defs>
+              <rect x="22" y="4" width="16" height="12" rx="3" fill="#FFC24B" />
+              <path d="M23 16h14v30c0 8 15 14 15 32v68a10 10 0 01-10 10H18a10 10 0 01-10-10V78c0-18 15-24 15-32z" fill="url(#bt)" />
+              <rect x="14" y="92" width="32" height="34" rx="4" fill="#fff" opacity=".9" />
+            </svg>
+          </div>
+        </div>
+        {task && tg && (
+          <div className="spin-card dare" key={task.text}>
             <div className="spin-card-text">{task.text}</div>
             <div className="spin-card-pen">
               <span>{t.spin.ifNot}</span>
               <b>🍺 {penText(task.pen)}</b>
             </div>
           </div>
-        ) : (
-          <div className="spin-result">
-            <div className="result-big">{result}</div>
-            {sp && <div className="small-note">{t.spin.next(sp.name)}</div>}
-          </div>
         )}
       </div>
       <div className="game-bottom">
-        {phase === 'card' ? (
-          <>
-            <button className="btn btn-danger" onClick={() => finish(false)}>
-              ✗ {t.spin.refuse}
-            </button>
-            <button className="btn btn-primary" onClick={() => finish(true)}>
-              ✓ {t.spin.done}
-            </button>
-          </>
-        ) : (
-          <button className="btn btn-primary" onClick={spin} disabled={phase === 'spinning' || players.length < 2}>
-            🍾 {t.game.spin}
-          </button>
-        )}
+        <button className="btn btn-primary" onClick={spin} disabled={spinning || players.length < 2}>
+          🍾 {task ? `${t.spin.spinAgain} · ${sp?.name ?? ''}` : t.game.spin}
+        </button>
       </div>
     </GameShell>
   );

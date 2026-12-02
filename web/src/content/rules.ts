@@ -191,11 +191,11 @@ const EN: Record<ModeId, GameRules> = {
     needs: 'Nothing',
     steps: [
       ['🍾', 'The spinner taps Spin — the bottle points at someone (never the spinner).'],
-      ['🃏', 'The one it points at gets a party task: take a shot, sing, dance, toast with the spinner …'],
-      ['🍺', 'Every task shows its penalty — won’t do it? Drink that instead.'],
-      ['🔁', 'Whoever the bottle picked spins next.'],
+      ['🃏', 'The one it points at gets a task: shots with someone, drinking buddies, toasts, sips to hand out …'],
+      ['🍺', 'The penalty is shown under the task — won’t do it? Drink that instead.'],
+      ['🔁', 'No buttons to press: the one the bottle picked just spins next.'],
     ],
-    drinks: ['Won’t do the task = the penalty on the card (2–4 sips, or finish your glass).', 'Did it = nobody drinks.'],
+    drinks: ['Won’t do the task = the penalty on the card (sips, a shot, or finish your glass).', 'Sips follow the 1x/2x/3x setting.'],
   },
   'higher-lower': {
     players: '2+ players in a circle',
@@ -535,11 +535,11 @@ const NO: Record<ModeId, GameRules> = {
     needs: 'Ingenting',
     steps: [
       ['🍾', 'Den som spinner trykker Spinn — flaska peker på noen (aldri den som spant).'],
-      ['🃏', 'Den flaska peker på får en festoppgave: ta en shot, syng, dans, skål med den som spant …'],
-      ['🍺', 'Hver oppgave viser straffen — vil du ikke? Drikk den i stedet.'],
-      ['🔁', 'Den flaska valgte spinner neste gang.'],
+      ['🃏', 'Den flaska peker på får en oppgave: shots med noen, drikkebuddyer, skåler, slurker å dele ut …'],
+      ['🍺', 'Straffen står under oppgaven — vil du ikke? Drikk den i stedet.'],
+      ['🔁', 'Ingen knapper å trykke: den flaska valgte spinner bare neste gang.'],
     ],
-    drinks: ['Vil du ikke gjøre oppgaven = straffen på kortet (2–4 slurker, eller tøm glasset).', 'Gjort = ingen drikker.'],
+    drinks: ['Vil du ikke gjøre oppgaven = straffen på kortet (slurker, en shot eller tøm glasset).', 'Slurker følger 1x/2x/3x-innstillingen.'],
   },
   'higher-lower': {
     players: '2+ spillere i en ring',

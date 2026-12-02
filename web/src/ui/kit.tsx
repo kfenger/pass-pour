@@ -3,14 +3,16 @@ import { ChevronLeft, ChevronRight } from './icons';
 import { PLAYER_COLORS } from '../game/modes';
 import { useApp } from '../app-context';
 
-export function NavBar({ title, right, onBack, backLabel }: { title?: string; right?: ReactNode; onBack?: () => void; backLabel?: string }) {
+export function NavBar({ title, right, onBack, backLabel, left }: { title?: string; right?: ReactNode; onBack?: () => void; backLabel?: string; left?: ReactNode }) {
   const { back, t } = useApp();
   return (
     <header className="navbar">
-      <button className="nav-btn" onClick={onBack ?? back} aria-label={backLabel ?? t.common.back}>
-        <ChevronLeft />
-        <span>{backLabel ?? t.common.back}</span>
-      </button>
+      {left ?? (
+        <button className="nav-btn" onClick={onBack ?? back} aria-label={backLabel ?? t.common.back}>
+          <ChevronLeft />
+          <span>{backLabel ?? t.common.back}</span>
+        </button>
+      )}
       {title && <div className="navbar-title">{title}</div>}
       <div className="row" style={{ paddingRight: 4 }}>{right}</div>
     </header>

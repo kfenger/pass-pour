@@ -92,17 +92,20 @@ function Snow() {
 
 /** In a group but looking around the app? When the host starts a game, go to it. */
 function RoomFollower() {
-  const { room, route, push } = useApp();
+  const { room, route, push, goRoom } = useApp();
   const phase = useRef<string | null>(null);
   useEffect(() => {
     if (!room) return;
     phase.current = room.current?.state?.phase ?? null;
     return room.subscribe((snap) => {
       const now = snap.state?.phase ?? null;
-      if (now === 'playing' && phase.current !== 'playing' && routeRef.current !== 'room') push({ name: 'room' });
+      // settings opened from the lobby: close it; anywhere else: open the game
+      if (now === 'playing' && phase.current !== 'playing' && routeRef.current !== 'room') {
+        if (!goRoom()) push({ name: 'room' });
+      }
       phase.current = now;
     });
-  }, [room, push]);
+  }, [room, push, goRoom]);
   const routeRef = useRef(route.name);
   routeRef.current = route.name;
   return null;

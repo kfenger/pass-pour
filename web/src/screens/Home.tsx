@@ -27,7 +27,7 @@ export function Home() {
     const prev = games[i - 1];
     if (!prev) return null;
     if (m.soon && !prev.soon) return `⏳ ${t.home.soon}`;
-    if (!m.soon && fits(prev) && !fits(m)) return inRoom ? t.home.onePhoneSection : t.home.groupSection;
+    if (!m.soon && fits(prev) && !fits(m)) return inRoom ? `📱 ${t.home.onePhoneSection}` : `👥 ${t.home.groupSection}`;
     return null;
   };
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
@@ -110,10 +110,18 @@ export function Home() {
         </>
       )}
 
-      {games.length > 0 && (
-      <h2 className="section-title">
-        {casino ? t.home.casinoTables : inRoom ? t.home.gamesInGroup : t.home.games}
-      </h2>
+      {games.length > 0 && (casino || inRoom) && (
+        <h2 className="section-title">{casino ? t.home.casinoTables : t.home.gamesInGroup}</h2>
+      )}
+      {/* outside a group: say plainly that these are played on one phone passed around */}
+      {games.length > 0 && !casino && !inRoom && (
+        <div className="one-phone-head">
+          <span className="one-phone-icon" aria-hidden="true">📱</span>
+          <span>
+            <b>{t.home.onePhoneSection}</b>
+            <small>{t.home.onePhoneHint}</small>
+          </span>
+        </div>
       )}
       <div className="mode-grid">
         {appMode === 'fest' && (

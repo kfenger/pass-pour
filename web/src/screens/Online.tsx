@@ -15,7 +15,7 @@ import { RulesSheet } from '../ui/RulesSheet';
 import type { AppMode, ModeId } from '../game/types';
 import { DrinkOverlay, type DrinkItem } from '../ui/fx';
 import { Avatar, NavBar, Segmented, Switch, useWakeLock } from '../ui/kit';
-import { Close, Copy, RoomIcon, Share } from '../ui/icons';
+import { Close, Copy, Gear, RoomIcon, Share } from '../ui/icons';
 import { sfx } from '../feedback';
 import { LevelNote, LevelPicker } from '../ui/Level';
 
@@ -164,7 +164,7 @@ function useRoomSnapshot(room: RoomSession | null): RoomSnapshot | null {
 }
 
 export function RoomScreen() {
-  const { t, room, setRoom, goHome, confirm } = useApp();
+  const { t, room, setRoom, goStart, confirm } = useApp();
   const snap = useRoomSnapshot(room);
   useWakeLock();
 
@@ -172,7 +172,8 @@ export function RoomScreen() {
     if (snap?.error || (await confirm({ title: t.online.leave, body: t.online.leaveConfirm, ok: t.online.leave, destructive: true }))) {
       room?.leave();
       setRoom(null);
-      goHome();
+      // the group was the whole app; leaving it opens the mode picker again
+      goStart();
     }
   };
 
@@ -358,7 +359,7 @@ function AddCard({ room }: { room: RoomSession }) {
 }
 
 function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot; onLeave: () => void }) {
-  const { t, settings, appMode, goHome } = useApp();
+  const { t, settings, appMode, push } = useApp();
   const st = snap.state!;
   const host = snap.isHost;
   const [rulesFor, setRulesFor] = useState<ModeId | null>(null);
@@ -373,10 +374,13 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
 
   return (
     <main className="screen">
-      {/* back = look around the app; the group stays (📡 at the top brings you back) */}
+      {/* in a group the lobby is home: no way back to the modes without leaving the group */}
       <NavBar
-        onBack={goHome}
-        backLabel={t.online.browse}
+        left={
+          <button className="icon-btn" onClick={() => push({ name: 'settings' })} aria-label={t.common.settings}>
+            <Gear />
+          </button>
+        }
         title={t.online.lobby}
         right={
           <button className="leave-chip" onClick={onLeave}>
@@ -465,21 +469,35 @@ function Lobby({ room, snap, onLeave }: { room: RoomSession; snap: RoomSnapshot;
         <>
           <h2 className="section-title">{t.online.chooseGame}</h2>
           {groups.length > 1 && (
-            <Segmented<AppMode>
-              label={t.online.chooseGame}
-              value={tab}
-              options={groups.map((g) => ({ value: g.id, label: `${g.emoji} ${t.start[g.id].name}` }))}
-              onChange={setTab}
-            />
+            // the three modes as big, clear cards: colour, emoji, name and how many games play in a group
+            <div className="lobby-modes" role="group" aria-label={t.online.chooseGame}>
+              {groups.map((g) => {
+                const n = MODES.filter((m) => m.online && m.app === g.id).length;
+                return (
+                  <button
+                    key={g.id}
+                    className={`lobby-mode lm-${g.id}`}
+                    style={{ ['--tile' as string]: g.color }}
+                    aria-pressed={tab === g.id}
+                    onClick={() => setTab(g.id)}
+                  >
+                    <span className="lobby-mode-emoji" aria-hidden="true">{g.emoji}</span>
+                    <b>{t.start[g.id].name}</b>
+                    <small>{n > 0 ? t.online.groupGames(n) : `📱 ${t.home.onePhoneOnly}`}</small>
+                  </button>
+                );
+              })}
+            </div>
           )}
-          <div style={{ height: 10 }} />
+          <div style={{ height: 14 }} />
           {onlineModes.length === 0 && <p className="footnote">📱 {t.online.onePhoneTab}</p>}
           <div className="mode-grid">
             {onlineModes.map((m) => (
-              <div key={m.id} className="tile-wrap">
+              <div key={m.id} className={`tile-wrap${st.mode === m.id ? ' picked' : ''}`}>
+                {st.mode === m.id && <span className="picked-badge">✓ {t.online.pickedGame}</span>}
                 <button
                   className="mode-tile"
-                  style={{ ['--tile' as string]: m.color, minHeight: 96, outline: st.mode === m.id ? '3px solid var(--text)' : 'none', outlineOffset: 2 }}
+                  style={{ ['--tile' as string]: m.color, minHeight: 96 }}
                   aria-pressed={st.mode === m.id}
                   onClick={() => room.setOptions({ mode: m.id })}
                 >

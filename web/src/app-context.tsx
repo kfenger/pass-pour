@@ -45,6 +45,10 @@ interface AppValue {
   replace: (r: Route) => void;
   back: () => void;
   goHome: () => void;
+  /** back to the mode picker (used when leaving a group) */
+  goStart: () => void;
+  /** back to the group screen (closes settings opened from the lobby) */
+  goRoom: () => boolean;
   confirm: (o: ConfirmOpts) => Promise<boolean>;
   toast: (text: string) => void;
   drawCtx: () => DrawCtx;
@@ -88,7 +92,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState(store.loadSession);
   const [ageOk, setAgeOkState] = useState(store.loadAgeOk);
   const [stack, setStack] = useState<Route[]>(initialRoutes);
-  const [room, setRoom] = useState<RoomSession | null>(null);
+  const [room, setRoomState] = useState<RoomSession | null>(null);
+  // read synchronously by the back-button handler: while in a group you can't navigate out of it
+  const roomRef = useRef<RoomSession | null>(null);
+  const setRoom = useCallback((r: RoomSession | null) => {
+    roomRef.current = r;
+    setRoomState(r);
+  }, []);
   const [appMode, setAppMode] = useState<AppMode>('fest');
   const [chips, setChips] = useState<Record<string, number>>({});
   const [dialog, setDialog] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
@@ -158,6 +168,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onPop = (e: PopStateEvent) => {
       const d = typeof e.state?.d === 'number' ? e.state.d : 0;
       const s = stackRef.current;
+      // in a group the lobby is the bottom of the app: back/swipe can't leave it (only "Leave group" can)
+      const lock = roomRef.current ? s.findIndex((r) => r.name === 'room') : -1;
+      if (lock >= 0 && d < lock) {
+        history.go(lock - d);
+        return;
+      }
       if (d + 1 < s.length) setNav(s.slice(0, Math.max(1, d + 1)));
     };
     window.addEventListener('popstate', onPop);
@@ -182,12 +198,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const back = useCallback(() => {
     if (stackRef.current.length > 1) history.back();
   }, []);
-  /** Back to the game list (the screen after the mode picker). */
-  const goHome = useCallback(() => {
-    const home = stackRef.current.findIndex((r) => r.name === 'home');
-    const n = stackRef.current.length - 1 - Math.max(0, home);
+  /** Go back to the first screen with this name (or the bottom of the stack). */
+  const goTo = useCallback((name: Route['name'], fallbackToBottom = true) => {
+    const i = stackRef.current.findIndex((r) => r.name === name);
+    if (i < 0 && !fallbackToBottom) return false;
+    const n = stackRef.current.length - 1 - Math.max(0, i);
     if (n > 0) history.go(-n);
+    return true;
   }, []);
+  /** Back to the game list (the screen after the mode picker). */
+  const goHome = useCallback(() => void goTo('home'), [goTo]);
+  const goStart = useCallback(() => void goTo('start'), [goTo]);
+  const goRoom = useCallback(() => goTo('room', false), [goTo]);
 
   /* ---- dialogs & toasts ---- */
   const confirm = useCallback((o: ConfirmOpts) => new Promise<boolean>((resolve) => setDialog({ ...o, resolve })), []);
@@ -213,10 +235,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppValue>(
     () => ({
       t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession,
-      route: stack[stack.length - 1], push, replace, back, goHome, confirm, toast, drawCtx,
+      route: stack[stack.length - 1], push, replace, back, goHome, goStart, goRoom, confirm, toast, drawCtx,
       room, setRoom, ageOk, setAgeOk, appMode, setAppMode, chips, setChips,
     }),
-    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, confirm, toast, drawCtx, room, ageOk, setAgeOk, appMode, chips],
+    [t, settings, setSettings, players, setPlayers, custom, setCustom, session, setSession, stack, push, replace, back, goHome, goStart, goRoom, confirm, toast, drawCtx, room, setRoom, ageOk, setAgeOk, appMode, chips],
   );
 
   const close = (v: boolean) => {

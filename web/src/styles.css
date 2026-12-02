@@ -5863,3 +5863,113 @@ textarea.text-field {
     animation: none;
   }
 }
+
+/* ---------- Lobby: the three modes as clear cards ---------- */
+.lobby-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.lobby-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px 12px;
+  border-radius: 20px;
+  border: 2px solid color-mix(in srgb, var(--tile) 35%, transparent);
+  background: color-mix(in srgb, var(--tile) 14%, var(--surface));
+  color: var(--text);
+  text-align: center;
+  transition: transform 0.18s var(--ease), background 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.lobby-mode-emoji {
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.lobby-mode b {
+  font-size: 16px;
+}
+
+.lobby-mode small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  line-height: 1.25;
+}
+
+.lobby-mode[aria-pressed='true'] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 78%, #fff), var(--tile));
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #fff;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--tile) 50%, transparent);
+  transform: translateY(-2px);
+}
+
+.lobby-mode[aria-pressed='true'] small {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.lobby-mode:active {
+  transform: scale(0.97);
+}
+
+/* the game the host picked: bright ring + a "✓ Picked" badge */
+.tile-wrap.picked .mode-tile {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px #fff, 0 10px 28px color-mix(in srgb, var(--tile) 55%, transparent);
+}
+
+.picked-badge {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: drink-pop 0.35s var(--spring);
+}
+
+/* Home outside a group: a clear "one phone" header above the games */
+.one-phone-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--fill-2);
+}
+
+.one-phone-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 24px;
+}
+
+.one-phone-head b {
+  display: block;
+  font-size: 17px;
+}
+
+.one-phone-head small {
+  display: block;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.3;
+}

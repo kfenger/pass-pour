@@ -1150,6 +1150,8 @@ export function LocalTable({ kind }: { kind: MiniKind }) {
         let s = sessionRef.current;
         for (const d of res.drinks) if (s && real.some((p) => p.id === d.id)) s = addScore(s, d.id, d.chug ? 5 : d.n);
         if (s) setSession(s);
+        // the board game on one phone: the board itself says who drinks, no popups
+        if (kind === 'board') return;
         const items = drinkItems(res.drinks, players);
         clearTimeout(alertTimer.current);
         alertTimer.current = setTimeout(() => setAlert(items), res.st.pub.kind === 'board' ? boardAnimMs(res.st.pub) : ALERT_DELAY[kind]);

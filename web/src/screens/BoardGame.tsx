@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import {
   BOARD,
@@ -37,6 +37,7 @@ const LOOK: Record<SquareKind, { e: string; c: string }> = {
   swap: { e: '🔄', c: '#5250D6' },
   rule: { e: '📜', c: '#94754F' },
   challenge: { e: '⭐', c: '#C9A100' },
+  category: { e: '🧠', c: '#0E9C9C' },
 };
 
 /** square centre as CSS percentages of the board */
@@ -47,43 +48,107 @@ const at = (i: number) => {
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-/** A die that really tumbles: the faces flicker while it rolls, then it lands on the result. */
+/** cube rotation [x, y] that turns face n to the front */
+const ORIENT: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+/** where each face sits on the cube */
+const FACES: [number, string][] = [
+  [1, 'translateZ(var(--half))'],
+  [6, 'rotateY(180deg) translateZ(var(--half))'],
+  [3, 'rotateY(90deg) translateZ(var(--half))'],
+  [4, 'rotateY(-90deg) translateZ(var(--half))'],
+  [2, 'rotateX(90deg) translateZ(var(--half))'],
+  [5, 'rotateX(-90deg) translateZ(var(--half))'],
+];
+const tf = ([x, y]: [number, number]) => `rotateX(${x}deg) rotateY(${y}deg)`;
+
+/*
+ * One throw, choreographed: the die drops in, bounces lower and lower while
+ * it spins down, and every bounce has its knock in the sound (same timeline).
+ */
+const BOUNCES: { at: number; up: number }[] = [
+  { at: 0.27, up: 0.395 },
+  { at: 0.52, up: 0.61 },
+  { at: 0.7, up: 0.765 },
+  { at: 0.83, up: 0.875 },
+  { at: 0.92, up: 1 },
+];
+const HEIGHT = [52, 26, 13, 6, 2.5];
+const POWER = [1, 0.62, 0.38, 0.2, 0.1];
+const FALL = 'cubic-bezier(0.5, 0, 0.9, 0.5)';
+const RISE = 'cubic-bezier(0.1, 0.5, 0.5, 1)';
+
+function hopFrames(): Keyframe[] {
+  const x = (o: number) => -30 * (1 - o) ** 1.5;
+  const f: Keyframe[] = [{ offset: 0, transform: `translate(${x(0)}px, -${HEIGHT[0]}px)`, easing: FALL }];
+  BOUNCES.forEach((b, i) => {
+    f.push({ offset: b.at, transform: `translate(${x(b.at)}px, 0px) scale(1.06, 0.94)`, easing: RISE });
+    if (i < BOUNCES.length - 1) f.push({ offset: b.up, transform: `translate(${x(b.up)}px, -${HEIGHT[i + 1]}px)`, easing: FALL });
+  });
+  f.push({ offset: 1, transform: 'translate(0px, 0px)' });
+  return f;
+}
+
+function shadowFrames(): Keyframe[] {
+  const f: Keyframe[] = [{ offset: 0, transform: 'scale(0.45)', opacity: 0.25, easing: FALL }];
+  BOUNCES.forEach((b, i) => {
+    f.push({ offset: b.at, transform: 'scale(1)', opacity: 1, easing: RISE });
+    if (i < BOUNCES.length - 1) f.push({ offset: b.up, transform: `scale(${1 - HEIGHT[i + 1] / 70})`, opacity: 1 - HEIGHT[i + 1] / 60, easing: FALL });
+  });
+  f.push({ offset: 1, transform: 'scale(1)', opacity: 1 });
+  return f;
+}
+
+/** A real little 3D die: it falls, bounces and rolls to the result. */
 function BoardDie({ value, rolls }: { value: number; rolls: number }) {
-  const [face, setFace] = useState(value);
-  const [rolling, setRolling] = useState(false);
+  const cube = useRef<HTMLDivElement>(null);
+  const hop = useRef<HTMLDivElement>(null);
+  const shadow = useRef<HTMLSpanElement>(null);
   const last = useRef(rolls);
+  useLayoutEffect(() => {
+    if (cube.current) cube.current.style.transform = tf(ORIENT[value]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (rolls === last.current || rolls === 0) {
-      last.current = rolls;
-      setFace(value);
+    const el = cube.current;
+    if (!el || rolls === last.current) return;
+    const fresh = rolls === 0 || rolls < last.current;
+    last.current = rolls;
+    const target = ORIENT[value];
+    if (fresh || typeof el.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.style.transform = tf(target);
       return;
     }
-    last.current = rolls;
-    setRolling(true);
-    sfx.dice();
-    let prev = face;
-    const flick = setInterval(() => {
-      let f = 1 + Math.floor(Math.random() * 6);
-      if (f === prev) f = (f % 6) + 1;
-      prev = f;
-      setFace(f);
-    }, 95);
-    const stop = setTimeout(() => {
-      clearInterval(flick);
-      setFace(value);
-      setRolling(false);
-    }, ROLL_MS);
+    const from = el.style.transform || tf(ORIENT[1]);
+    const sx = Math.random() < 0.5 ? -1 : 1;
+    const spun: [number, number] = [target[0] + sx * 720, target[1] + 1080];
+    sfx.dice(BOUNCES.map((b, i) => [b.at * ROLL_MS, POWER[i]]));
+    const spin = el.animate([{ transform: from }, { transform: tf(spun) }], { duration: ROLL_MS, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'forwards' });
+    const h = hop.current?.animate(hopFrames(), { duration: ROLL_MS });
+    const sh = shadow.current?.animate(shadowFrames(), { duration: ROLL_MS });
+    spin.onfinish = () => {
+      el.style.transform = tf(target); // same face, without the extra turns
+      spin.cancel();
+    };
     return () => {
-      clearInterval(flick);
-      clearTimeout(stop);
+      spin.cancel();
+      h?.cancel();
+      sh?.cancel();
+      el.style.transform = tf(target);
     };
   }, [rolls]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`bdie-wrap${rolling ? ' rolling' : ''}`}>
-      <div key={rolling ? 'r' : `l${rolls}`} className={`die bdie${rolling ? ' rolling' : rolls ? ' landed' : ''}`} role="img" aria-label={String(face)}>
-        {Array.from({ length: 9 }, (_, i) => (PIPS[face].includes(i) ? <i key={i} /> : <span key={i} />))}
+    <div className="bdie-wrap" role="img" aria-label={String(value)}>
+      <span ref={shadow} className="bdie-shadow" aria-hidden="true" />
+      <div ref={hop} className="bdie-hop">
+        <div className="bdie-tilt">
+          <div ref={cube} className="bdie-cube">
+            {FACES.map(([n, t]) => (
+              <div key={n} className={`bdie-face${n === 3 ? ' three' : ''}`} style={{ transform: t }}>
+                {Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i) ? <i key={i} /> : <span key={i} />))}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <span className="bdie-shadow" aria-hidden="true" />
     </div>
   );
 }
@@ -166,10 +231,9 @@ export function BoardView(props: TableProps) {
     if (stage !== 'event') return s;
     for (const e of pub.events) {
       if (e.k === 'drink' || e.k === 'slide') s.add(e.id);
-      if (e.k === 'duo' || e.k === 'neighbors' || e.k === 'bump') e.ids?.forEach((id) => s.add(id));
+      if (e.k === 'duo' || e.k === 'neighbors' || e.k === 'bump' || e.k === 'along') e.ids?.forEach((id) => s.add(id));
       if (e.k === 'all') players.forEach((p) => s.add(p.id));
       if (e.k === 'goal') players.forEach((p) => p.id !== e.id && s.add(p.id));
-      if (e.k === 'give' && e.target) s.add(e.target);
       if (e.k === 'buddy' && e.target) [e.id, e.target].forEach((id) => s.add(id));
     }
     return s;
@@ -223,20 +287,23 @@ export function BoardView(props: TableProps) {
       case 'again': return t.board.ev.again(p);
       case 'skip': return t.board.ev.skip(p);
       case 'rule': return t.board.ev.rule(p);
-      case 'give': return e.target ? t.board.ev.gave(p, name(e.target)) : t.board.ev.give(p);
+      case 'give': return t.board.ev.give(p);
       case 'buddy': return e.target ? t.board.ev.buddied(p, name(e.target)) : t.board.ev.buddy(p);
       case 'swap': return e.target ? t.board.ev.swapped(p, name(e.target)) : t.board.ev.swap(p);
       case 'bump': return t.board.ev.bump(names(e.ids));
       case 'goal': return t.board.ev.goal(p);
       case 'challenge': return t.board.challengeTitle(p);
+      case 'category': return t.board.ev.category(p);
+      case 'along': return t.board.ev.along(names(e.ids));
       default: return '';
     }
   };
 
   const main = pub.events[0];
-  const look = main && main.k !== 'bump' ? LOOK[main.k] : null;
+  const look = main && main.k !== 'bump' && main.k !== 'along' ? LOOK[main.k] : null;
   const challenge = pub.events.find((e) => e.k === 'challenge');
-  const pickEv = pub.events.find((e) => e.k === 'give' || e.k === 'buddy' || e.k === 'swap');
+  const category = pub.events.find((e) => e.k === 'category');
+  const pickEv = pub.events.find((e) => e.k === 'buddy');
   const winner = pub.winner ? players.find((p) => p.id === pub.winner) : null;
   const myTurn = props.online && !!turn && turn.id === props.me;
 
@@ -249,12 +316,17 @@ export function BoardView(props: TableProps) {
             {p.name}
             {props.online && p.id === props.me && <small>({t.board.youAre})</small>}
             <b>{(shown[p.id] ?? 0) === BOARD_GOAL ? '🏁' : shown[p.id] ?? 0}</b>
+            {pub.buddies[p.id] && (
+              <span className="bp-buddy" title={name(pub.buddies[p.id])}>
+                🤝<i style={{ background: color(players.find((q) => q.id === pub.buddies[p.id])?.color ?? 0) }}>{Array.from(name(pub.buddies[p.id]))[0]}</i>
+              </span>
+            )}
             {pub.skip.includes(p.id) && <span aria-hidden="true">🛑</span>}
           </span>
         ))}
       </div>
 
-      <div className={`board${busy ? ' busy' : ''}${resetting ? ' resetting' : ''}`} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
+      <div className={`vboard${busy ? ' busy' : ''}${resetting ? ' resetting' : ''}`} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
         <svg className="board-lines" viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} aria-hidden="true">
           <path d={track} className="board-road" />
           <path d={track} className="board-road-line" />
@@ -318,6 +390,12 @@ export function BoardView(props: TableProps) {
                     <small>{t.board.challengeRefuse}</small>
                   </>
                 )}
+                {category && category.ch !== undefined && (
+                  <>
+                    <span className="be-challenge">🧠 {t.board.categories[category.ch % t.board.categories.length]}</span>
+                    <small>{t.board.categoryHow}</small>
+                  </>
+                )}
               </span>
             </div>
           ) : (
@@ -332,7 +410,7 @@ export function BoardView(props: TableProps) {
             <div className="board-pick">
               <b>
                 {!props.online && turn ? `${turn.name}: ` : ''}
-                {pickEv.k === 'give' ? t.board.pickGive : pickEv.k === 'buddy' ? t.board.pickBuddy : t.board.pickSwap}
+                {t.board.pickBuddy}
               </b>
               <div className="board-pick-grid">
                 {players.filter((p) => p.id !== turn?.id).map((p) => (

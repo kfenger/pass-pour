@@ -219,21 +219,19 @@ export const sfx = {
     tone(90, 0.6, 'sine', 0.3, 40);
     vibrate([200, 60, 300]);
   },
-  /** a die rattling in a hand, then tumbling and settling on the table */
-  dice() {
-    let at = 0;
-    for (let i = 0; i < 7; i++) {
-      at += 0.045 + Math.random() * 0.05;
-      clack(0.35 + Math.random() * 0.2, 2600 + Math.random() * 1400, at);
-    }
-    // thrown: a few bounces, each softer and closer together
-    const bounces = [0.32, 0.2, 0.13, 0.08, 0.05];
-    at += 0.18;
-    bounces.forEach((gap, i) => {
-      at += gap;
-      clack(0.9 - i * 0.16, 1500 - i * 120, at);
+  /**
+   * A die bouncing on the table. `hits` are the moments (ms from now) the die
+   * lands in the animation, with how hard: the sound is scheduled on the audio
+   * clock so every knock lines up with a bounce.
+   */
+  dice(hits: [number, number][]) {
+    hits.forEach(([ms, power], i) => {
+      clack(0.25 + power * 0.75, 1350 + i * 140 + Math.random() * 200, ms / 1000);
+      // a corner touches down a moment after the face: the double "tak-tak" of a real die
+      if (power > 0.3) clack(power * 0.35, 2300 + Math.random() * 500, ms / 1000 + 0.028 + Math.random() * 0.02);
     });
-    setTimeout(() => vibrate(12), Math.round(at * 1000));
+    const last = hits[hits.length - 1];
+    if (last) setTimeout(() => vibrate(12), last[0]);
   },
   /** a pawn tapping down on the board */
   hop() {

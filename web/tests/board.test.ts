@@ -32,7 +32,7 @@ describe('board game', () => {
       expect(p.y).toBeLessThan(BOARD_H - 5);
     }
     for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y)).toBeGreaterThan(11.8);
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y)).toBeGreaterThan(12.6);
     // start bottom left, goal top right
     expect(pts[0].y).toBeGreaterThan(pts[BOARD_GOAL].y);
     expect(pts[0].x).toBeLessThan(pts[BOARD_GOAL].x);
@@ -72,19 +72,43 @@ describe('board game', () => {
     expect(applyBoard(win.pub, { a: 'boardNew' }, 'a', players, host(1))!.pub.phase).toBe('roll');
   });
 
-  it('give / swap wait for a pick', () => {
+  it('give is said out loud and swap is automatic: no buttons', () => {
     const g = applyBoard(start(), { a: 'boardRoll' }, 'a', players, host(4))!; // square 4: give
-    expect(g.pub.phase).toBe('pick');
-    expect(applyBoard(g.pub, { a: 'boardRoll' }, 'a', players, host(1))).toBeNull();
-    expect(applyBoard(g.pub, { a: 'boardPick', id: 'a' }, 'a', players, host(1))).toBeNull();
-    const p = applyBoard(g.pub, { a: 'boardPick', id: 'c' }, 'a', players, host(1))!;
-    expect(p.drinks).toEqual([{ id: 'c', n: 2 }]);
-    expect(p.pub.phase).toBe('roll');
-    expect(boardTurn(p.pub, players)!.id).toBe('b');
+    expect(g.pub.phase).toBe('roll');
+    expect(g.drinks).toEqual([]);
+    expect(boardTurn(g.pub, players)!.id).toBe('b');
+    // 14: swap with the leader (b on 20)
+    const s1 = applyBoard(start({ pos: { a: 13, b: 20, c: 5 } }), { a: 'boardRoll' }, 'a', players, host(1))!;
+    expect(s1.pub.pos).toMatchObject({ a: 20, b: 14, c: 5 });
+    // leading already: swap with whoever is last
+    const s2 = applyBoard(start({ pos: { a: 13, b: 2, c: 5 } }), { a: 'boardRoll' }, 'a', players, host(1))!;
+    expect(s2.pub.pos).toMatchObject({ a: 2, b: 14, c: 5 });
+  });
 
-    const s = applyBoard(start({ pos: { a: 13, b: 20, c: 0 } }), { a: 'boardRoll' }, 'a', players, host(1))!; // 14: swap
-    const sw = applyBoard(s.pub, { a: 'boardPick', id: 'b' }, 'a', players, host(1))!;
-    expect(sw.pub.pos).toMatchObject({ a: 20, b: 14 });
+  it('drinking buddies are picked and drink along for the rest of the game', () => {
+    const b = applyBoard(start({ pos: { a: 10, b: 0, c: 0 } }), { a: 'boardRoll' }, 'a', players, host(1))!; // 11: buddy
+    expect(b.pub.phase).toBe('pick');
+    expect(applyBoard(b.pub, { a: 'boardPick', id: 'a' }, 'a', players, host(1))).toBeNull();
+    expect(applyBoard(b.pub, { a: 'boardPick', id: 'c' }, 'b', players, host(1))).toBeNull();
+    const p = applyBoard(b.pub, { a: 'boardPick', id: 'c' }, 'a', players, host(1))!;
+    expect(p.pub.buddies).toEqual({ a: 'c', c: 'a' });
+    expect(p.drinks).toEqual([{ id: 'a', n: 1 }, { id: 'c', n: 1 }]);
+    expect(boardTurn(p.pub, players)!.id).toBe('b');
+    // later: a drinks 2 on square 1, and buddy c drinks along
+    const d = applyBoard({ ...p.pub, turn: 0, pos: { a: 0, b: 0, c: 0 } }, { a: 'boardRoll' }, 'a', players, host(1))!;
+    expect(d.drinks).toEqual([{ id: 'a', n: 2 }, { id: 'c', n: 2 }]);
+    expect(d.pub.events.at(-1)).toMatchObject({ k: 'along', ids: ['c'] });
+    // a new buddy replaces the old one
+    const b2 = applyBoard({ ...d.pub, turn: 1, pos: { a: 0, b: 10, c: 0 } }, { a: 'boardRoll' }, 'b', players, host(1))!;
+    const p2 = applyBoard(b2.pub, { a: 'boardPick', id: 'a' }, 'b', players, host(1))!;
+    expect(p2.pub.buddies).toEqual({ a: 'b', b: 'a' });
+  });
+
+  it('category squares name a category and move on', () => {
+    const c = applyBoard(start({ pos: { a: 7, b: 0, c: 0 } }), { a: 'boardRoll' }, 'a', players, host(1))!; // 8
+    expect(c.pub.events[0]).toMatchObject({ k: 'category' });
+    expect(c.pub.events[0].ch).toBeGreaterThanOrEqual(0);
+    expect(c.pub.phase).toBe('roll');
   });
 
   it('challenges need no answer: the game moves on', () => {

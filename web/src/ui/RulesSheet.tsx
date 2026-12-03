@@ -70,6 +70,22 @@ export function RulesBody({ rules, color }: { rules: GameRules; color: string })
           </ul>
         </>
       )}
+      {rules.squares && (
+        <>
+          <h3 className="rules-h">🟪 {t.rules.squares}</h3>
+          <ul className="rules-cards rules-squares">
+            {rules.squares.map(([icon, title, text]) => (
+              <li key={title}>
+                <span className="rc-card rc-square" aria-hidden="true">{icon}</span>
+                <div>
+                  <b>{title}</b>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {rules.more?.map((m) => (
         <div key={m.title}>
           <h3 className="rules-h">⚖️ {m.title}</h3>

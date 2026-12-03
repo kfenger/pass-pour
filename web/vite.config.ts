@@ -14,7 +14,8 @@ function csp(supabaseUrl: string | undefined): Plugin {
   const policy = [
     "default-src 'self'",
     // YouTube player for the real "Opus" song
-    "script-src 'self' https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
+    // 'unsafe-inline': Cloudflare Bot Fight Mode adds a small inline bot-detection script to each page
+    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://i.ytimg.com",

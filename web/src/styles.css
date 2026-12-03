@@ -6058,60 +6058,57 @@ textarea.text-field {
   color: #fff;
 }
 
-/* Classic "The Long Finger", seen from the side: the hand is hooked over the table edge,
-   only the middle finger lies on top; the other fingers grip under the table top.
-   The finger reaches the glass, and the hand pushes it further in. */
+/* Classic "The Long Finger", seen from above: only the middle finger lies on the table, the
+   rest of the hand stays off it and the knuckles stop at the edge. The finger pushes the glass
+   in, but only as far as the fingertip reaches. */
+.demo-edge {
+  background: #121016;
+}
 .demo-edge svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.demo-edge .edge-leg {
-  fill: #5a381c;
+.demo-edge .edge-reach {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 4;
+  opacity: 0;
+  animation: edge-reach 5.5s ease;
 }
-.demo-edge .skin,
-.demo-edge .sleeve {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+@keyframes edge-reach {
+  0%, 48% { opacity: 0; }
+  54%, 84% { opacity: 1; }
+  92%, 100% { opacity: 0; }
 }
-.demo-edge .skin { stroke: #f0c08a; }
-.demo-edge .skin-fill { fill: #f0c08a; }
-.demo-edge .arm { stroke-width: 26px; }
-.demo-edge .sleeve { stroke: #2b3a78; stroke-width: 34px; }
-.demo-edge .finger { stroke-width: 9px; }
-.demo-edge .under,
-.demo-edge .under2 { stroke: #d9a674; }
-.demo-edge .thumb { stroke: #e2b07c; stroke-width: 11px; }
-.demo-edge .nail { fill: #fff1e4; }
 .demo-edge .edge-glass {
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
-  animation: edge-glass 5s var(--ease);
+  animation: edge-glass 5.5s var(--ease);
 }
 @keyframes edge-glass {
-  0%, 56% { transform: none; opacity: 1; }
-  70%, 92% { transform: translateX(-40px); opacity: 1; }
-  100% { transform: translateX(-40px); opacity: 0; }
+  0%, 30% { transform: none; opacity: 1; }
+  50%, 92% { transform: translateY(-26px); opacity: 1; }
+  100% { transform: translateY(-26px); opacity: 0; }
 }
-/* the hand comes up from below, hooks on, holds still (the test), pushes the glass in, leaves */
+/* the hand comes in from below, the fingertip meets the glass, then it pushes until the
+   knuckles stop at the edge (the furthest the finger goes), then it leaves */
 .demo-edge .edge-hand {
-  animation: edge-hand 5s var(--ease);
+  animation: edge-hand 5.5s var(--ease);
 }
 @keyframes edge-hand {
-  0%, 6% { transform: translate(120px, 90px); }
-  26%, 54% { transform: none; }
-  68%, 74% { transform: translate(-40px, 0); }
-  84% { transform: translate(0, 0); }
-  100% { transform: translate(120px, 90px); }
+  0% { transform: translateY(110px); }
+  24%, 30% { transform: translateY(26px); }
+  50%, 76% { transform: none; }
+  94%, 100% { transform: translateY(110px); }
 }
 .demo-edge .edge-pop {
   left: 50%;
-  margin-left: -70px;
-  top: 18px;
+  margin-left: 40px;
+  top: 30px;
   font-size: 20px;
   color: #ffd35c;
-  animation: pop-late 5s ease;
+  animation: pop-late 5.5s ease;
 }
 
 /* ---------- Vorsløypa: the board game mode ---------- */

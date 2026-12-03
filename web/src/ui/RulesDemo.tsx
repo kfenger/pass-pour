@@ -364,36 +364,54 @@ export function ClassicDemo({ id }: { id: string }) {
   if (id !== 'edge') return null;
   return (
     <figure className="demo-wrap" aria-label={t.rules.demo}>
-      {/* seen from the side: the hand is hooked over the table edge. Only the middle finger lies
-          on top (no stretching); the other fingers and the thumb grip under the table top.
-          The finger reaches the glass, so the glass gets pushed further in. */}
+      {/* seen from above: only the middle finger lies on the table; the rest of the hand stays
+          off the table and the knuckles stop at the edge. The finger pushes the glass in, but only
+          as far as the fingertip reaches when the hand is right up against the edge. */}
       <div className="demo demo-edge">
-        <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <linearGradient id="edge-wood" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#b07a44" />
-              <stop offset="0.2" stopColor="#8a5a32" />
-              <stop offset="1" stopColor="#6e4524" />
+              <stop offset="0" stopColor="#7a4c28" />
+              <stop offset="1" stopColor="#9a6538" />
             </linearGradient>
+            <linearGradient id="edge-skin" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#e3a873" />
+              <stop offset="0.5" stopColor="#f6cf9f" />
+              <stop offset="1" stopColor="#e3a873" />
+            </linearGradient>
+            <radialGradient id="edge-beer" cx="0.4" cy="0.4" r="0.7">
+              <stop offset="0" stopColor="#fff6dc" />
+              <stop offset="0.55" stopColor="#f3e2b4" />
+              <stop offset="1" stopColor="#d9b56a" />
+            </radialGradient>
           </defs>
-          <rect className="edge-leg" x="120" y="108" width="12" height="60" />
-          <rect x="-10" y="92" width="240" height="18" rx="3" fill="url(#edge-wood)" />
+          {/* the table (top) and the floor below the edge */}
+          <rect x="0" y="0" width="360" height="112" fill="url(#edge-wood)" />
+          <path d="M0 30 H360 M0 62 H360 M0 94 H360" stroke="rgba(0,0,0,0.12)" strokeWidth="2" />
+          <rect x="0" y="109" width="360" height="4" fill="#b98250" />
+          {/* the reach of the finger when the hand is at the edge */}
+          <path className="edge-reach" d="M150 58 H210" />
+          {/* the glass, seen from above */}
           <g className="edge-glass">
-            <text x="150" y="90" fontSize="30">🍺</text>
+            <circle cx="180" cy="72" r="15" fill="rgba(255,255,255,0.35)" />
+            <circle cx="180" cy="72" r="12.5" fill="url(#edge-beer)" />
           </g>
           <g className="edge-hand">
-            {/* sleeve and forearm, coming up from below */}
-            <path className="sleeve" d="M372 190 L318 150" />
-            <path className="skin arm" d="M322 154 L254 108" />
-            {/* the other fingers and the thumb: down over the edge, gripping under the table top */}
-            <path className="skin finger under" d="M238 100 L235 118 L214 119" />
-            <path className="skin finger under2" d="M246 104 L243 125 L222 127" />
-            <path className="skin thumb" d="M256 116 L246 136 L226 136" />
-            {/* back of the hand, hooked over the corner */}
-            <ellipse className="skin-fill" cx="245" cy="102" rx="17" ry="15" />
-            {/* the middle finger: flat on top of the table, pointing in */}
-            <path className="skin finger mid" d="M238 87.5 L186 87.5" />
-            <ellipse className="nail" cx="187" cy="85.8" rx="4.5" ry="1.8" />
+            {/* sleeve and wrist */}
+            <rect x="152" y="150" width="58" height="30" rx="6" fill="#2b3a78" />
+            {/* thumb, bent down under the table */}
+            <path d="M158 140 C148 136 146 126 150 120" fill="none" stroke="#dca06b" strokeWidth="10" strokeLinecap="round" />
+            {/* the back of the hand, off the table */}
+            <path d="M157 118 Q157 112 164 112 H198 Q205 112 205 118 L203 148 Q181 156 159 148 Z" fill="url(#edge-skin)" />
+            {/* the other fingers bend down over the edge: only their knuckles show */}
+            <circle cx="166" cy="116" r="6" fill="#efc08c" />
+            <circle cx="192" cy="116" r="6" fill="#efc08c" />
+            <circle cx="201" cy="118" r="5" fill="#e8b47f" />
+            <path d="M172 118 v10 M186 118 v10" stroke="rgba(150,90,50,0.35)" strokeWidth="1.5" strokeLinecap="round" />
+            {/* the middle finger: flat on the table, pointing in */}
+            <rect x="174" y="58" width="12" height="62" rx="6" fill="url(#edge-skin)" />
+            <rect x="176.5" y="60" width="7" height="8" rx="3.5" fill="#fff0e2" />
+            <path d="M176 84 h8 M176 101 h8" stroke="rgba(150,90,50,0.35)" strokeWidth="1.2" strokeLinecap="round" />
           </g>
         </svg>
         <span className="pop edge-pop">👉 ✓</span>

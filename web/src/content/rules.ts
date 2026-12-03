@@ -878,8 +878,8 @@ const CLASSICS_EN: ClassicGame[] = [
     id: 'edge', emoji: '🥃', name: 'The Long Finger', players: 'Everyone, all night', needs: 'A table with drinks on it',
     steps: [
       ['🛟', 'An all-night rule against spills: a drink must never stand too close to the table edge.'],
-      ['📏', 'The test: anyone who spots a drink near the edge hooks their hand over the table edge. The middle finger lies flat on top of the table and points in towards the drink, while the other fingers and the thumb bend down over the edge and grip under the table top. Only the middle finger is on top, and no stretching.'],
-      ['👉', 'If the tip of the middle finger reaches the drink, it stood too close: push it further in onto the table.'],
+      ['📏', 'The test: anyone who spots a drink near the edge lays their middle finger flat on the table, pointing in towards the drink. The rest of the hand stays off the table: the other fingers and the thumb bend down over the edge, and the knuckles stop at the table edge. No stretching.'],
+      ['👉', 'If the middle finger reaches the drink, it stood too close: push it in with the finger until the hand is right up against the edge. It goes no further than the fingertip reaches.'],
       ['😇', 'If the finger doesn’t reach, the drink was safe. The owner was good and nothing happens.'],
       ['✋', 'Once the hand is on the table, the owner may not touch the drink. Glasses, cans and bottles all count.'],
     ],
@@ -963,8 +963,8 @@ const CLASSICS_NO: ClassicGame[] = [
     id: 'edge', emoji: '🥃', name: 'Langfingeren', players: 'Alle, hele kvelden', needs: 'Et bord med drikke på',
     steps: [
       ['🛟', 'En regel hele kvelden mot søl: ingen drikke skal stå for nær bordkanten.'],
-      ['📏', 'Testen: den som ser en drikke nær kanten, hekter hånden over bordkanten. Langfingeren ligger flatt oppå bordet og peker inn mot drikken, mens de andre fingrene og tommelen bøyes ned over kanten og tar tak under bordplata. Bare langfingeren er oppå, og ingen strekking.'],
-      ['👉', 'Når tuppen av langfingeren frem til drikken, sto den for nær: skyv den lenger inn på bordet.'],
+      ['📏', 'Testen: den som ser en drikke nær kanten, legger langfingeren flatt på bordet og peker inn mot drikken. Resten av hånden blir utenfor bordet: de andre fingrene og tommelen bøyes ned over kanten, og knokene stopper mot bordkanten. Ingen strekking.'],
+      ['👉', 'Når langfingeren når frem til drikken, sto den for nær: skyv den inn med fingeren til hånden står helt inntil kanten. Lenger enn fingertuppen når, kommer den ikke.'],
       ['😇', 'Når ikke fingeren frem, sto drikken trygt. Eieren har vært flink, og ingenting skjer.'],
       ['✋', 'Når hånden ligger på bordet, får ikke eieren røre drikken. Glass, bokser og flasker gjelder alle.'],
     ],

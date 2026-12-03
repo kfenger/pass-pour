@@ -10,7 +10,6 @@ import { OnlineStart, RoomScreen } from './screens/Online';
 import { LocalTable } from './screens/TableGames';
 import { MINI_OF } from './game/minigames';
 import { Classics } from './screens/Misc';
-import { setStatsScreen } from './stats';
 
 function Play() {
   const { session, goHome } = useApp();
@@ -31,12 +30,7 @@ function Play() {
 }
 
 export function App() {
-  const { route, ageOk, appMode, inMode, session, room } = useApp();
-  // anonymous dashboard stats: which screen and game is open (see stats.ts)
-  const game = route.name === 'play' ? session?.mode ?? '' : route.name === 'setup' ? route.mode : '';
-  useEffect(() => {
-    setStatsScreen({ screen: ageOk ? route.name : 'age', game, mode: appMode, online: !!room });
-  }, [route.name, game, appMode, room, ageOk]);
+  const { route, ageOk, appMode, inMode } = useApp();
   if (!ageOk) return <div className="app"><AgeGate /></div>;
   const theme = route.name !== 'start' && inMode ? appMode : 'fest';
   let screen;

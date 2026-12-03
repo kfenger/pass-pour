@@ -23,8 +23,6 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // the owner's dashboard and the stats API are never cached
-  if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/')) return;
   // audio is streamed with range requests (iPhone needs real 206 answers): never from the cache
   if (req.headers.has('range') || url.pathname.endsWith('.mp3')) return;
 

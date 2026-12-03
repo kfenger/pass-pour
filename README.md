@@ -26,7 +26,6 @@ works offline (except online rooms).
 - [Branches, releases and backups](#branches-releases-and-backups)
 - [Develop locally](#develop-locally)
 - [Repository layout](#repository-layout)
-- [Monitoring and dashboard](#monitoring-and-dashboard)
 - [Security and privacy](#security-and-privacy)
 
 ---
@@ -149,13 +148,22 @@ players are connected.
   every push to `main`:
   - root directory: `/web`
   - build command: `npm ci && npm run build`
-  - deploy command: `npx wrangler@4 deploy` (reads `web/wrangler.jsonc`)
+  - deploy command: `npx wrangler@4 deploy` (reads `web/wrangler.jsonc`;
+    the worker is called **vorstid**)
   - build variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NODE_VERSION=22`
-- `web/wrangler.jsonc` describes the worker: the static app from `./dist`, plus
-  a small worker (`web/worker/`) that only runs for `/api/*` and `/admin`
-  (see [Monitoring and dashboard](#monitoring-and-dashboard)).
+- `web/wrangler.jsonc` describes the same static-assets worker.
 - `web/public/_headers` sets security headers and caching (the app shell and
   service worker are never cached; hashed files are cached for a year).
+- **Monitoring (all inside Cloudflare):**
+  - Web Analytics (Analytics & Logs → Web Analytics): anonymous, cookie-free
+    visitor counts by country, device, browser and page. The small Cloudflare
+    script is in `web/index.html`.
+  - Security → Analytics / Events: blocked and suspicious requests with
+    country, network and user agent.
+  - Protection: DDoS protection (always on), Bot Fight Mode, security level
+    medium, and a rate-limiting rule that blocks anyone sending more than 60
+    requests in 10 seconds.
+  - Email alerts (Notifications): HTTP DDoS attack and Security Insights.
 - **vorstid.no** is the only address of the app. **vorslag.no** (the old
   name) is no longer connected to the worker: a Cloudflare redirect rule on
   the vorslag.no zone forwards every request (301, same path and query) to
@@ -256,69 +264,15 @@ web/                 the Vorstid web app (everything live comes from here)
   public/            logo, icons, manifest, service worker, Opus song, _headers
   supabase/          database migrations (keep-alive function only)
   tests/             vitest unit tests
-  worker/            Cloudflare worker: anonymous visit stats + /admin dashboard
   wrangler.jsonc     Cloudflare Workers config
 ```
 
 ---
 
-## Monitoring and dashboard
-
-**Owner dashboard: [vorstid.no/admin](https://vorstid.no/admin)** (password protected).
-
-- **On the site now**: country, city, network provider, device, OS, browser,
-  installed app or browser, which screen and game is open, and how long they
-  have been there.
-- **Visitors**: visits per day and per hour, countries, cities, network
-  providers, devices, browsers, languages and the most played games.
-- **Unusual activity**: automated browsers, visitors that send far too many
-  requests, requests sent from other websites, and wrong dashboard passwords.
-- **Cloudflare (all requests, also bots that never open the app)**: requests
-  and threats per hour, countries, blocked requests, automated clients,
-  scanners looking for weak spots (e.g. `/.env`) and known bots. This part
-  needs a read-only API token: create a Custom token with
-  `Zone · Analytics · Read` for vorstid.no, then add it to the worker as a
-  secret named `CF_API_TOKEN` (Workers & Pages → vorstid → Settings →
-  Variables and Secrets).
-
-How it works:
-
-- The app (live site only, `src/stats.ts`) sends a small anonymous ping when it
-  opens, when the screen changes and once a minute while it is visible. It
-  holds a random id for the browser tab — no cookies, nothing personal.
-- The worker (`web/worker/`) adds country, city and network from Cloudflare and
-  device/OS/browser from the user agent, and saves it in the **D1 database
-  `vorstid-stats`** (EU jurisdiction, schema in `web/worker/schema.sql`).
-  **IP addresses are never stored.** A daily job deletes visits after 90 days
-  and events after 30.
-- The dashboard password is the worker secret `ADMIN_PASSWORD` (change it in
-  Workers & Pages → vorstid → Settings → Variables and Secrets; changing it
-  signs everyone out). Sign-ins last 12 hours; 8 wrong passwords from the same
-  network locks it for 15 minutes.
-
-Also in Cloudflare:
-
-- **Web Analytics** (Analytics & Logs → Web Analytics): cookie-free page views,
-  countries, devices and Core Web Vitals. The app loads the beacon itself.
-- **Security → Events**: every blocked or challenged request, with IP,
-  country, network and user agent.
-- **Protection**: DDoS protection (always on), Bot Fight Mode, security level
-  medium, and a rate-limiting rule that blocks anyone sending more than 60
-  requests in 10 seconds (for 10 seconds).
-- **Email alerts** (Notifications): HTTP DDoS attack, and Security Insights.
-
-Run the worker locally: `npm run build`, then
-`npx wrangler d1 execute vorstid-stats --local --file worker/schema.sql`, put
-`ADMIN_PASSWORD=...` in `web/.dev.vars`, and run `npx wrangler dev`.
-
----
-
 ## Security and privacy
 
-- **No accounts, no ads, no cookies.** Players and custom cards are stored
+- **No accounts, no tracking, no ads.** Players and custom cards are stored
   only in the browser (localStorage), and everything read back is validated.
-  Visits are counted anonymously for the owner's dashboard (no IP addresses,
-  deleted after 90 days).
 - **No database for game data.** Rooms use Realtime broadcast only, so there
   are no tables anyone could read or change.
 - **Signed messages.** Each device makes an ECDSA P-256 key pair; every room

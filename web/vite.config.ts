@@ -19,7 +19,7 @@ function csp(supabaseUrl: string | undefined): Plugin {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://i.ytimg.com",
     "font-src 'self' data:",
-    // Cloudflare Web Analytics (anonymous, cookie-free visitor counts)
+    // Cloudflare Web Analytics
     `connect-src 'self'${realtime} https://cloudflareinsights.com`,
     "media-src 'self' blob:",
     "manifest-src 'self'",

@@ -5,7 +5,6 @@ import './styles.css';
 import { AppProvider } from './app-context';
 import { App } from './App';
 import { unlockAudio } from './feedback';
-import { startStats } from './stats';
 
 /**
  * Fit the app to the screen on tablets (iPad, Android tablets).
@@ -47,9 +46,6 @@ createRoot(document.getElementById('root')!).render(
     </AppProvider>
   </StrictMode>,
 );
-
-// anonymous visit counter for the owner's dashboard (live site only)
-startStats();
 
 // Offline support + "Add to Home Screen" (production only).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

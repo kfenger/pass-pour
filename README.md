@@ -12,9 +12,9 @@ Chrome's **Install app**. It then opens full-screen like a normal app and
 works offline (except online rooms).
 
 > Vorstid was called **Vorslag** (vorslag.no) and before that **Pass & Pour**.
-> The repository is still named `vorslag` (renamed from `pass-pour`; old links
-> redirect). The last Vorslag version is kept in the protected branch
-> `version/vorslag`.
+> The repository is now `kfenger/vorstid` (renamed from `pass-pour`, then
+> `vorslag`; old links redirect). vorslag.no forwards to vorstid.no, and the
+> last Vorslag version is kept in the protected branch `version/vorslag`.
 
 ---
 
@@ -137,9 +137,9 @@ players are connected.
 
 | What | Where |
 | --- | --- |
-| **Production** | Cloudflare Workers (static assets), worker `pass-pour` → **vorstid.no** and **www.vorstid.no** (old: vorslag.no, www.vorslag.no) (also `pass-pour.kfenger.workers.dev`) |
-| **Test site** | GitHub Pages — `https://kfenger.github.io/vorslag/` |
-| **Domain** | `vorstid.no` (and the old `vorslag.no`), bought at Webhuset, DNS on Cloudflare (nameservers `magnolia` / `randy.ns.cloudflare.com`) |
+| **Production** | Cloudflare Workers (static assets), worker `pass-pour` → **vorstid.no** and **www.vorstid.no** (also `pass-pour.kfenger.workers.dev`) |
+| **Test site** | GitHub Pages — `https://kfenger.github.io/vorstid/` |
+| **Domain** | `vorstid.no` and the old `vorslag.no`, both bought at Webhuset, DNS on Cloudflare (nameservers `magnolia` / `randy.ns.cloudflare.com`) |
 | **Online rooms** | Supabase project `cuzoomohtgxskfzuimot` (Realtime broadcast only, no tables) |
 
 ### Cloudflare (production)
@@ -153,8 +153,10 @@ players are connected.
 - `web/wrangler.jsonc` describes the same static-assets worker.
 - `web/public/_headers` sets security headers and caching (the app shell and
   service worker are never cached; hashed files are cached for a year).
-- **vorstid.no** is the main address. **vorslag.no** (the old name) points to
-  the same app, so old links and home-screen shortcuts keep working.
+- **vorstid.no** is the only address of the app. **vorslag.no** (the old
+  name) is no longer connected to the worker: a Cloudflare redirect rule on
+  the vorslag.no zone forwards every request (301, same path and query) to
+  vorstid.no, so old links and QR codes still work.
 - The domain has HTTPS certificates for `vorstid.no` / `*.vorstid.no` (and the same for vorslag.no), and
   **Always Use HTTPS** is on.
 
@@ -190,6 +192,7 @@ test site before they go to production. All asset paths are relative
 | `mvp-v1` | The first version (MVP): the original "Pass & Pour" Expo / React Native app made with Rork (the `expo/` folder, removed from `main`). **Must never be deleted.** |
 | `version/v2`, `version/v3`, … | A backup of `main` taken right before each merge. |
 | `version/vorslag` | The last version under the old name **Vorslag**, kept before the rename to Vorstid. |
+| `version/vorstid-mvp` | The first Vorstid release (MVP) on vorstid.no. |
 
 **Release routine:** before every merge into `main`, the current `main` is
 copied to the next `version/vN` branch, then the work branch is merged.

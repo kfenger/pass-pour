@@ -55,10 +55,29 @@ The app opens on a **mode picker**. Each mode has its own games.
 | Egne kort / Own cards | Players write anonymous cards — group (online) only. |
 | Ring of Fire | Rules for the classic with every card explained; the in-app version is *coming soon*. |
 
+**Klassikere (classics):** rule pages for games you play without the app:
+Beerpong, Flip Cup, Tommelen (The Thumb Game), Søk dekning, president!,
+Thunderstruck, Rattlin' Bog, Icing and Langfingeren (The Long Finger: a drink
+too close to the table edge gets pushed in).
+
 ### 🎄 Julebord (Christmas)
 
 Christmas Mix, Christmas Quiz (flip cards), Never Have I Ever: Christmas and
 Most Likely: Christmas — with a snowy Christmas theme.
+
+### 🎲 Brettspill (board game): Vorsløypa
+
+One big drinking board game on a snake-shaped trail of 36 squares that fits
+an iPhone screen without scrolling. Roll the 3D die (with matching dice
+sounds) and hop your pawn forward. Squares include drink, give out,
+everyone drinks, neighbours, duo (two random players, everyone gets picked
+once per round), shortcuts up and slides down, roll again, skip, swap places,
+new rule, challenges (only the penalty for refusing is shown), category
+rounds and **drinking buddies** (chosen with a button and tracked for the
+rest of the game). Landing on someone costs them a sip; first to the goal
+wins and the board resets for the next game.
+Playable on **one phone** (only the board, no buttons for who drinks) or in
+an online group.
 
 ### 🎰 Casino (virtual chips only — never real money)
 
@@ -72,6 +91,10 @@ Horse Race, High Card, Higher or Lower, Red or Black and Odd or Even.
 - **Drinking amount 1x / 2x / 3x:** multiplies every number of sips. In an
   online room the host's setting applies to the whole room.
 - **Language:** Norsk and English. Light and dark theme.
+- **Sound and vibration**, plus **"Lyd også på lydløs"** (sound on silent,
+  on by default): on iPhone the sound effects play even when the phone is on
+  silent. Turn it off to let your own music keep playing (the effects then
+  follow the silent switch).
 - **How to play (ⓘ):** every game has rules and an animated demo.
 
 ---
@@ -131,6 +154,8 @@ players are connected.
 - `web/wrangler.jsonc` describes the same static-assets worker.
 - `web/public/_headers` sets security headers and caching (the app shell and
   service worker are never cached; hashed files are cached for a year).
+- **vorstid.no** is the main address. **vorslag.no** (the old name) points to
+  the same app, so old links and home-screen shortcuts keep working.
 - The domain has HTTPS certificates for `vorstid.no` / `*.vorstid.no` (and the same for vorslag.no), and
   **Always Use HTTPS** is on.
 
@@ -165,6 +190,7 @@ test site before they go to production. All asset paths are relative
 | `claude/drinking-game-modernize-i99num` | Work branch — changes land here first and show up on the GitHub Pages test site. |
 | `mvp-v1` | The first version (MVP). **Must never be deleted.** |
 | `version/v2`, `version/v3`, … | A backup of `main` taken right before each merge. |
+| `version/vorslag` | The last version under the old name **Vorslag**, kept before the rename to Vorstid. |
 
 **Release routine:** before every merge into `main`, the current `main` is
 copied to the next `version/vN` branch, then the work branch is merged.
@@ -226,7 +252,7 @@ web/                 the Vorstid web app (everything live comes from here)
   supabase/          database migrations (keep-alive function only)
   tests/             vitest unit tests
   wrangler.jsonc     Cloudflare Workers config
-expo/                v1 — the original Expo / React Native app, kept for reference
+expo/                v1: the original "Pass & Pour" Expo / React Native app (made with Rork), kept for reference only, not deployed
 ```
 
 ---

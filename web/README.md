@@ -1,6 +1,6 @@
-# Vorslag — web app
+# Vorstid — web app
 
-This folder is the Vorslag app that runs on [vorslag.no](https://vorslag.no).
+This folder is the Vorstid app that runs on [vorstid.no](https://vorstid.no).
 See the [main README](../README.md) for what the app is, how it works, hosting,
 branches and backups.
 
@@ -22,5 +22,5 @@ npm run build      # production build in dist/
 - Regenerate icons after editing `public/logo.svg`:
   `node scripts/make-icons.mjs` (needs Playwright).
 
-Pushing to `main` deploys to Cloudflare (vorslag.no). Pushing to the work
+Pushing to `main` deploys to Cloudflare (vorstid.no). Pushing to the work
 branch deploys only to the GitHub Pages test site.

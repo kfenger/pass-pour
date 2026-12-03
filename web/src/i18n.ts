@@ -21,8 +21,8 @@ export const LANGS: { code: Lang; label: string; flag: string }[] = [
 type ModeText = { name: string; blurb: string; how: string };
 
 const en = {
-  appName: 'Vorslag',
-  tagline: 'The pre-party game',
+  appName: 'Vorstid',
+  tagline: "It's pre-party time!",
   common: {
     back: 'Back',
     next: 'Next',
@@ -60,7 +60,7 @@ const en = {
   },
   age: {
     title: 'Before we pour…',
-    body: 'Vorslag contains drinking games for adults of legal drinking age. Play responsibly, drink water, and never drink and drive. Every game also works without alcohol.',
+    body: 'Vorstid contains drinking games for adults of legal drinking age. Play responsibly, drink water, and never drink and drive. Every game also works without alcohol.',
     confirm: "I'm of legal drinking age",
     sober: 'Play without alcohol (points)',
   },
@@ -91,7 +91,7 @@ const en = {
     customDeckSub: (n: number) => (n ? `${n} cards` : 'Write your own questions'),
   },
   installHelp: {
-    title: 'Install Vorslag',
+    title: 'Install Vorstid',
     ios: [
       'Open this page in Safari',
       'Tap the Share button',
@@ -219,7 +219,7 @@ const en = {
     lobby: 'Lobby',
     inviteTitle: 'Invite friends',
     inviteSub: 'Scan the code or share the link',
-    shareText: (code: string) => `Join my Vorslag room: ${code}`,
+    shareText: (code: string) => `Join my Vorstid room: ${code}`,
     waiting: 'Waiting for the host to start…',
     chooseGame: 'Choose a game',
     chooseMode: 'Choose a mode',
@@ -790,8 +790,8 @@ const en = {
 export type Strings = typeof en;
 
 const no: Strings = {
-  appName: 'Vorslag',
-  tagline: 'Kveldens beste forslag',
+  appName: 'Vorstid',
+  tagline: 'Det er vorstid!',
   common: {
     back: 'Tilbake',
     next: 'Neste',
@@ -829,7 +829,7 @@ const no: Strings = {
   },
   age: {
     title: 'Før vi skjenker…',
-    body: 'Vorslag inneholder drikkeleker for voksne over lovlig alder. Drikk ansvarlig, drikk vann, og kjør aldri i påvirket tilstand. Alle spillene fungerer også uten alkohol.',
+    body: 'Vorstid inneholder drikkeleker for voksne over lovlig alder. Drikk ansvarlig, drikk vann, og kjør aldri i påvirket tilstand. Alle spillene fungerer også uten alkohol.',
     confirm: 'Jeg er over lovlig alder',
     sober: 'Spill uten alkohol (poeng)',
   },
@@ -860,7 +860,7 @@ const no: Strings = {
     customDeckSub: (n: number) => (n ? `${n} kort` : 'Skriv egne spørsmål'),
   },
   installHelp: {
-    title: 'Installer Vorslag',
+    title: 'Installer Vorstid',
     ios: ['Åpne siden i Safari', 'Trykk på Del‑knappen', 'Velg «Legg til på Hjem‑skjerm»'],
     android: 'Trykk «Installer» i nettlesermenyen, eller bruk knappen under.',
     installNow: 'Installer nå',
@@ -980,7 +980,7 @@ const no: Strings = {
     lobby: 'Lobby',
     inviteTitle: 'Inviter venner',
     inviteSub: 'Skann koden eller del lenken',
-    shareText: (code: string) => `Bli med i Vorslag-rommet mitt: ${code}`,
+    shareText: (code: string) => `Bli med i Vorstid-rommet mitt: ${code}`,
     waiting: 'Venter på at verten starter…',
     chooseGame: 'Velg et spill',
     chooseMode: 'Velg modus',

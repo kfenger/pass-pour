@@ -130,7 +130,7 @@ export const drinkChallengesNo: Tiered = {
     "{p} og {p2} teller til 3 og sier et tall fra 1–5. Samme tall: alle tar {n1}!",
     "Alle som har sjekket mobilen det siste minuttet, tar {n1}.",
     "Minifoss! Alle drikker til {p} stopper.",
-    "{p}, si «vors-slag, forslag, vorslag» ti ganger fort. Feil = {n2}.",
+    "{p}, si «vorstid, vorspill, forstid» ti ganger fort. Feil = {n2}.",
     "{p}, velg to spillere som tar en shot sammen.",
     "Alle som kom for sent i kveld, tar {n2}.",
     "{p}, stein, saks, papir mot {p2}. Taperen tar en shot.",

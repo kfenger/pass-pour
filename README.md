@@ -1,18 +1,20 @@
-# Vorslag 🍻
+# Vorstid 🍻
 
-**Kveldens beste forslag** — the all-in-one party and drinking game for the
+**Det er vorstid!** — the all-in-one party and drinking game for the
 pre-party (*vorspiel*). Card games, table games, a Christmas party mode and a
 virtual casino, on one phone or with everyone on their own phone.
 
-**▶ Play: [vorslag.no](https://vorslag.no)**
+**▶ Play: [vorstid.no](https://vorstid.no)**
 
 It is a web app (PWA), so there is nothing to download from an app store.
 On iPhone open it in Safari → Share → **Add to Home Screen**; on Android use
 Chrome's **Install app**. It then opens full-screen like a normal app and
 works offline (except online rooms).
 
-> Vorslag was called **Pass & Pour** before. The repository was renamed from
-> `pass-pour` to `vorslag`; old links redirect.
+> Vorstid was called **Vorslag** (vorslag.no) and before that **Pass & Pour**.
+> The repository is still named `vorslag` (renamed from `pass-pour`; old links
+> redirect). The last Vorslag version is kept in the protected branch
+> `version/vorslag`.
 
 ---
 
@@ -113,9 +115,9 @@ players are connected.
 
 | What | Where |
 | --- | --- |
-| **Production** | Cloudflare Workers (static assets), worker `pass-pour` → **vorslag.no** and **www.vorslag.no** (also `pass-pour.kfenger.workers.dev`) |
+| **Production** | Cloudflare Workers (static assets), worker `pass-pour` → **vorstid.no** and **www.vorstid.no** (old: vorslag.no, www.vorslag.no) (also `pass-pour.kfenger.workers.dev`) |
 | **Test site** | GitHub Pages — `https://kfenger.github.io/vorslag/` |
-| **Domain** | `vorslag.no`, bought at Webhuset, DNS on Cloudflare (nameservers `magnolia` / `randy.ns.cloudflare.com`) |
+| **Domain** | `vorstid.no` (and the old `vorslag.no`), bought at Webhuset, DNS on Cloudflare (nameservers `magnolia` / `randy.ns.cloudflare.com`) |
 | **Online rooms** | Supabase project `cuzoomohtgxskfzuimot` (Realtime broadcast only, no tables) |
 
 ### Cloudflare (production)
@@ -129,7 +131,7 @@ players are connected.
 - `web/wrangler.jsonc` describes the same static-assets worker.
 - `web/public/_headers` sets security headers and caching (the app shell and
   service worker are never cached; hashed files are cached for a year).
-- The domain has HTTPS certificates for `vorslag.no` and `*.vorslag.no`, and
+- The domain has HTTPS certificates for `vorstid.no` / `*.vorstid.no` (and the same for vorslag.no), and
   **Always Use HTTPS** is on.
 
 ### GitHub Pages (test site)
@@ -159,7 +161,7 @@ test site before they go to production. All asset paths are relative
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Production — what runs on vorslag.no. |
+| `main` | Production — what runs on vorstid.no. |
 | `claude/drinking-game-modernize-i99num` | Work branch — changes land here first and show up on the GitHub Pages test site. |
 | `mvp-v1` | The first version (MVP). **Must never be deleted.** |
 | `version/v2`, `version/v3`, … | A backup of `main` taken right before each merge. |
@@ -214,7 +216,7 @@ number of sips that follows the 1x/2x/3x setting.
 
 ```
 .github/workflows/   GitHub Pages deploy + Supabase keep-alive
-web/                 the Vorslag web app (everything live comes from here)
+web/                 the Vorstid web app (everything live comes from here)
   src/content/       card text, rules texts (Norsk + English)
   src/game/          game engine (pure and unit-tested), modes, randomness
   src/online/        room protocol, message signing, transports
@@ -249,4 +251,4 @@ expo/                v1 — the original Expo / React Native app, kept for refer
 ---
 
 **Drink responsibly.** Know your limits, drink water, and never drink and
-drive. Vorslag is for adults of legal drinking age.
+drive. Vorstid is for adults of legal drinking age.

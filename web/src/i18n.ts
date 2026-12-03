@@ -22,7 +22,7 @@ type ModeText = { name: string; blurb: string; how: string };
 
 const en = {
   appName: 'Vorstid',
-  tagline: "It's pre-party time!",
+  tagline: 'The pre-party game',
   common: {
     back: 'Back',
     next: 'Next',
@@ -791,7 +791,7 @@ export type Strings = typeof en;
 
 const no: Strings = {
   appName: 'Vorstid',
-  tagline: 'Det er vorstid!',
+  tagline: 'Kveldens beste forslag',
   common: {
     back: 'Tilbake',
     next: 'Neste',

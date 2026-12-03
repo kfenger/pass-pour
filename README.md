@@ -1,6 +1,6 @@
 # Vorstid 🍻
 
-**Det er vorstid!** — the all-in-one party and drinking game for the
+**Kveldens beste forslag** — the all-in-one party and drinking game for the
 pre-party (*vorspiel*). Card games, table games, a Christmas party mode and a
 virtual casino, on one phone or with everyone on their own phone.
 

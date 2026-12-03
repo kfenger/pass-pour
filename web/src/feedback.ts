@@ -24,6 +24,10 @@ export function setAudioSession(type: 'ambient' | 'playback') {
   }
 }
 
+// share the speaker with Spotify and other music from the very first moment, before any sound
+// is made (Safari decides how to treat the page when its audio starts)
+setAudioSession('ambient');
+
 let songPlaying = false;
 export function setSongPlaying(on: boolean) {
   songPlaying = on;

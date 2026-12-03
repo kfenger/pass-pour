@@ -1981,7 +1981,8 @@ textarea.text-field {
   bottom: 0;
   margin: 20px calc(-1 * var(--gutter)) calc(-1 * var(--safe-bottom) - 28px);
   padding: 14px var(--gutter) calc(var(--safe-bottom) + 16px);
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  /* fade into the mode's own background colour, not plain black */
+  background: linear-gradient(to top, var(--page-bg, var(--bg)) 55%, transparent);
   z-index: 5;
 }
 
@@ -5741,6 +5742,7 @@ textarea.text-field {
 
 /* ---------- Casino: felt table, gold, marquee lights ---------- */
 .app.theme-casino {
+  --page-bg: #04120d;
   background:
     radial-gradient(120% 60% at 50% -5%, rgba(20, 140, 100, 0.45), transparent 65%),
     radial-gradient(80% 50% at 50% 110%, rgba(212, 172, 13, 0.12), transparent 70%),
@@ -5748,6 +5750,7 @@ textarea.text-field {
 }
 
 :root[data-theme='light'] .app.theme-casino {
+  --page-bg: var(--bg);
   background:
     radial-gradient(120% 60% at 50% -5%, rgba(20, 140, 100, 0.25), transparent 65%),
     var(--bg);
@@ -6143,6 +6146,7 @@ textarea.text-field {
 }
 
 .app.theme-board {
+  --page-bg: #0d0820;
   background:
     radial-gradient(120% 60% at 50% -5%, rgba(108, 63, 209, 0.5), transparent 65%),
     radial-gradient(80% 50% at 50% 110%, rgba(48, 176, 199, 0.16), transparent 70%),
@@ -6150,6 +6154,7 @@ textarea.text-field {
 }
 
 :root[data-theme='light'] .app.theme-board {
+  --page-bg: var(--bg);
   background:
     radial-gradient(120% 60% at 50% -5%, rgba(108, 63, 209, 0.22), transparent 65%),
     var(--bg);
@@ -6935,4 +6940,12 @@ textarea.text-field {
 
 .opus-die3d.six .bdie-shadow {
   background: rgba(255, 214, 10, 0.55);
+}
+
+/* wide screens: the page background runs full width, so fade the start bar's sides too */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .sticky-cta {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+  }
 }

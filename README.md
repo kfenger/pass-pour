@@ -91,10 +91,9 @@ Horse Race, High Card, Higher or Lower, Red or Black and Odd or Even.
 - **Drinking amount 1x / 2x / 3x:** multiplies every number of sips. In an
   online room the host's setting applies to the whole room.
 - **Language:** Norsk and English. Light and dark theme.
-- **Sound and vibration**, plus **"Lyd også på lydløs"** (sound on silent,
-  on by default): on iPhone the sound effects play even when the phone is on
-  silent. Turn it off to let your own music keep playing (the effects then
-  follow the silent switch).
+- **Sound and vibration.** The sound effects mix with other music, so Spotify
+  and other apps keep playing (on iPhone the silent switch mutes the effects).
+  Only the Opus song pauses other music while it plays.
 - **How to play (ⓘ):** every game has rules and an animated demo.
 
 ---

@@ -145,11 +145,6 @@ export function SettingsScreen() {
         <Cell icon="🔊" iconBg="#FF375F" title={t.settings.sound}>
           <Switch label={t.settings.sound} checked={settings.sound} onChange={(sound) => setSettings({ sound })} />
         </Cell>
-        {settings.sound && (
-          <Cell icon="🔕" iconBg="#8E8E93" title={t.settings.soundSilent} sub={t.settings.soundSilentSub}>
-            <Switch label={t.settings.soundSilent} checked={settings.soundSilent} onChange={(soundSilent) => setSettings({ soundSilent })} />
-          </Cell>
-        )}
         <Cell icon="📳" iconBg="#5E5CE6" title={t.settings.haptics}>
           <Switch label={t.settings.haptics} checked={settings.haptics} onChange={(haptics) => setSettings({ haptics })} />
         </Cell>

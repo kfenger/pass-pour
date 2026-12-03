@@ -4,21 +4,16 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let enabledSound = true;
 let enabledHaptics = true;
-/** play even when the iPhone is on silent (that pauses other music apps) */
-let onSilent = true;
-
-export function configureFeedback(sound: boolean, haptics: boolean, silent = true) {
+export function configureFeedback(sound: boolean, haptics: boolean) {
   enabledSound = sound;
   enabledHaptics = haptics;
-  onSilent = silent;
   mediaSession();
 }
 
 /**
- * iPhone audio session. "ambient" mixes with other apps (Spotify keeps
- * playing) but the silent switch mutes it. "playback" is heard even on
- * silent, but pauses other music. The Opus song always uses "playback";
- * the effects use it when "sound on silent" is on (the default).
+ * iPhone audio session. "ambient" mixes with other apps, so Spotify and other
+ * music keep playing (the silent switch mutes the effects). "playback" pauses
+ * other music: only the Opus song uses it, while it plays.
  */
 export function setAudioSession(type: 'ambient' | 'playback') {
   try {
@@ -36,7 +31,7 @@ export function setSongPlaying(on: boolean) {
 }
 
 function mediaSession() {
-  setAudioSession(songPlaying || (enabledSound && onSilent) ? 'playback' : 'ambient');
+  setAudioSession(songPlaying ? 'playback' : 'ambient');
 }
 
 /** wake the sound up again: iPhone suspends or "interrupts" it (calls, other apps, the lock screen) */
@@ -73,30 +68,6 @@ const out = (a: AudioContext) => master ?? a.destination;
  * it after the iPhone paused it (a call, another app, the Opus song, the lock screen).
  */
 let primed = false;
-let silentEl: HTMLAudioElement | null = null;
-
-/** Older iPhones without the audio-session API: a silent media element moves sound out of the silent-switch category. */
-function silentTrack() {
-  if (silentEl || !onSilent || (navigator as Navigator & { audioSession?: unknown }).audioSession) return;
-  try {
-    const n = 2205;
-    const buf = new ArrayBuffer(44 + n * 2);
-    const v = new DataView(buf);
-    const w = (o: number, str: string) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
-    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true);
-    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-    silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
-    silentEl.loop = true;
-    silentEl.setAttribute('playsinline', '');
-    void silentEl.play().catch(() => {
-      silentEl = null;
-    });
-  } catch {
-    silentEl = null;
-  }
-}
-
 export function unlockAudio() {
   if (typeof document === 'undefined') return;
   const go = () => {
@@ -112,7 +83,6 @@ export function unlockAudio() {
       primed = true;
     }
     wake(a);
-    silentTrack();
   };
   document.addEventListener('pointerdown', go, true);
   document.addEventListener('touchend', go, true);

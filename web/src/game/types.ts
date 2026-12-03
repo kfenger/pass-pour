@@ -58,8 +58,6 @@ export interface Settings {
   /** insert a water-break card every N cards (0 = off) */
   waterEvery: number;
   sound: boolean;
-  /** iPhone: sounds even on silent (pauses other music apps) */
-  soundSilent: boolean;
   haptics: boolean;
   theme: Theme;
   /** penalty size for party games: 1 = normal, 2 = double (rounded) */

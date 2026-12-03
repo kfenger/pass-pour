@@ -2,36 +2,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app-context';
 import { fuseSeconds, scaleSips } from '../game/engine';
 import { SPIN_TASKS, type SpinTask } from '../content/spin';
-import { modeMeta } from '../game/modes';
 import { shuffle, cryptoRng } from '../game/random';
 import { PACKS } from '../i18n';
 import { Avatar, useWakeLock } from '../ui/kit';
 import { sfx } from '../feedback';
-import { GameTop, Scoreboard } from './CardGame';
+import { GameTop } from './CardGame';
 import type { Player } from '../game/types';
 
 export function GameShell({ children, extraTop }: { children: React.ReactNode; extraTop?: React.ReactNode }) {
-  const { t, session, setSession, confirm, replace, goHome } = useApp();
-  const [board, setBoard] = useState(false);
+  const { t, session, setSession, confirm, goHome } = useApp();
   useWakeLock();
   if (!session) return null;
-  const meta = modeMeta(session.mode);
   const end = async () => {
     if (!(await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true }))) return;
-    // games without a scoreboard just end — no results screen
-    if (meta.scoring) replace({ name: 'summary' });
-    else {
-      goHome();
-      // clear the game once we're back home (clearing first would also pop the play screen)
-      setTimeout(() => setSession(null), 400);
-    }
+    goHome();
+    // clear the game once we're back home (clearing first would also pop the play screen)
+    setTimeout(() => setSession(null), 400);
   };
   return (
     <div className="game">
-      <GameTop onEnd={end} onBoard={meta.scoring ? () => setBoard(true) : undefined} />
+      <GameTop onEnd={end} />
       {extraTop}
       {children}
-      {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
     </div>
   );
 }

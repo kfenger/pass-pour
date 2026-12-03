@@ -15,7 +15,6 @@ export type Route =
   | { name: 'players'; then?: ModeId }
   | { name: 'setup'; mode: ModeId }
   | { name: 'play' }
-  | { name: 'summary' }
   | { name: 'settings' }
   | { name: 'custom' }
   | { name: 'classics' }

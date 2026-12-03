@@ -5,14 +5,6 @@ import { useApp } from '../app-context';
  * Short looping animations that show how a game works — a tiny "video"
  * made of CSS, so it costs no download and works offline.
  */
-/** every game has its own little demo */
-export const DEMO_MODES: ModeId[] = [
-  'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'higher-lower', 'opus', 'b2b', 'bomb', 'kings', 'bus', 'dice', 'spin', 'custom',
-  'jul-mix', 'jul-quiz', 'jul-never', 'jul-likely',
-  'c-roulette', 'c-blackjack', 'c-poker', 'horse', 'c-highcard', 'c-updown', 'c-redblack', 'c-oddeven',
-  'board',
-];
-
 const Card = ({ v, red, className = '' }: { v: string; red?: boolean; className?: string }) => (
   <span className={`demo-card ${red ? 'red' : ''} ${className}`}>{v}</span>
 );

@@ -5,7 +5,7 @@ import { Players } from './screens/Players';
 import { Setup } from './screens/Setup';
 import { CardGame } from './screens/CardGame';
 import { BombGame, SpinGame } from './screens/SpecialGames';
-import { AgeGate, CustomCards, SettingsScreen, Summary } from './screens/Misc';
+import { AgeGate, CustomCards, SettingsScreen } from './screens/Misc';
 import { OnlineStart, RoomScreen } from './screens/Online';
 import { LocalTable } from './screens/TableGames';
 import { MINI_OF } from './game/minigames';
@@ -49,9 +49,6 @@ export function App() {
       break;
     case 'play':
       screen = <Play />;
-      break;
-    case 'summary':
-      screen = <Summary />;
       break;
     case 'settings':
       screen = <SettingsScreen />;

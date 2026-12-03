@@ -24,7 +24,6 @@ export interface ContentPack {
   /** Dares. May contain {p2} (another player). */
   dare: Tiered;
   /** Quick questions for the Hot Seat round. */
-  hotSeat: string[];
   /** Categories for the Bomb round ("Name a … "). */
   categories: string[];
   /**

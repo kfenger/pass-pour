@@ -5,7 +5,7 @@
  * and on the room host's phone; hidden cards stay in `priv`.
  */
 import type { Player } from './types';
-import { fullDeck, isRed, udValue, type PlayingCard } from './engine';
+import { fullDeck, udValue, type PlayingCard } from './engine';
 import { randInt, type Rng } from './random';
 import { casinoAct, initCasino, type CasinoAction, type CasinoGame, type CasinoState } from './casino';
 
@@ -838,13 +838,6 @@ function bjSettle(pub: BlackjackPub) {
   pub.rounds += 1;
 }
 
-/** What one player may see privately (poker hole cards). */
-export function casinoPrivate(st: { pub: CasinoPub; priv: CasinoPriv }, id: string): { holes: PlayingCard[] } | null {
-  if (st.pub.kind !== 'poker') return null;
-  const h = st.priv.holes?.[id];
-  return h ? { holes: h } : null;
-}
-
 /* ------------------------- network validation ------------------------- */
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -936,5 +929,3 @@ export function validCasinoMove(v: unknown): CasinoMove | null {
       return null; // spins, deals and next rounds are host-only
   }
 }
-
-export const isRedCard = isRed;

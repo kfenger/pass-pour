@@ -561,10 +561,6 @@ button.cell:active {
   transform: scale(0.97);
 }
 
-.choice-card .ico {
-  font-size: 26px;
-}
-
 .choice-card b {
   font-size: 16px;
 }
@@ -647,16 +643,6 @@ textarea.text-field {
   padding: 12px 16px;
   resize: none;
   line-height: 1.35;
-}
-
-.code-field {
-  text-transform: uppercase;
-  letter-spacing: 0.35em;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-weight: 700;
-  font-size: 26px;
-  text-align: center;
-  height: 64px;
 }
 
 .delete-btn {
@@ -1405,23 +1391,6 @@ textarea.text-field {
   font-weight: 800;
   color: var(--text-2);
   text-align: center;
-}
-
-.confetti {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 30;
-  overflow: hidden;
-}
-
-.confetti i {
-  position: absolute;
-  top: -20px;
-  width: 9px;
-  height: 14px;
-  border-radius: 2px;
-  animation: fall linear forwards;
 }
 
 @keyframes fall {
@@ -2980,13 +2949,7 @@ textarea.text-field {
 .op-boom { position: absolute; left: 76%; top: 40px; font-size: 44px; opacity: 0; animation: boom-at 4s ease; }
 
 /* quiz */
-.qz-q { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font: 900 22px var(--font-round); }
-.qz-a { position: absolute; top: 60px; width: 26%; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; background: rgba(255,255,255,.12); }
-.qz-a.a1 { left: 6%; } .qz-a.a2 { left: 37%; } .qz-a.a3 { left: 68%; }
-.qz-a.right { animation: qz-right 4s ease; }
-.qz-a.wrong { animation: qz-wrong 4s ease; }
-@keyframes qz-right { 0%, 50% { background: rgba(255,255,255,.12); } 58%, 100% { background: #30d158; } }
-@keyframes qz-wrong { 0%, 25% { background: rgba(255,255,255,.12); } 30%, 50% { background: #0a84ff; } 58%, 100% { background: #ff453a; } }
+
 .pop-quiz { left: 50%; top: 116px; transform: translateX(-50%); animation: pop-late 4s ease; }
 
 /* roulette */
@@ -3175,35 +3138,6 @@ textarea.text-field {
   text-align: center;
 }
 
-.gift-btn {
-  position: relative;
-  font-size: 18px;
-}
-
-.gift-count {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: #c0392b;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-}
-
-.quiz-answer {
-  text-align: center;
-  padding: 12px;
-  border-radius: 16px;
-  background: color-mix(in srgb, #2471a3 22%, transparent);
-  font-size: 18px;
-  animation: drink-pop 0.4s var(--spring);
-}
-
 .theme-jul {
   /* deep red, pine green and warm gold — clean, not kitsch */
   --accent-1: #e8c25a;
@@ -3231,46 +3165,6 @@ textarea.text-field {
 }
 
 /* a string of fairy lights under the Christmas title */
-.xmas-lights {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  margin: 2px 4px 14px;
-  padding-top: 6px;
-}
-
-.xmas-lights::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 2px;
-  height: 10px;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.25);
-  border-radius: 50%;
-}
-
-.xmas-lights i {
-  position: relative;
-  width: 9px;
-  height: 13px;
-  border-radius: 50% 50% 45% 45%;
-  background: var(--c);
-  box-shadow: 0 0 10px var(--c);
-  animation: twinkle 3.2s ease-in-out infinite;
-  animation-delay: var(--d);
-}
-
-.xmas-lights i::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: -3px;
-  width: 5px;
-  height: 4px;
-  border-radius: 1px;
-  background: #6b6b6b;
-}
 
 @keyframes twinkle {
   0%,
@@ -3280,12 +3174,6 @@ textarea.text-field {
   50% {
     opacity: 0.45;
     box-shadow: 0 0 3px var(--c);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xmas-lights i {
-    animation: none;
   }
 }
 
@@ -4305,14 +4193,6 @@ textarea.text-field {
 }
 
 /* Opus: music toggle + build-up meter */
-.music-toggle {
-  margin-left: 8px;
-  font-size: 18px;
-  line-height: 1;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  padding: 4px 8px;
-}
 
 .opus-build {
   width: min(80vw, 320px);
@@ -4524,71 +4404,6 @@ textarea.text-field {
 }
 
 /* ---------- Opus: YouTube, rolling dice, the 6 hand-over ---------- */
-.opus-yt {
-  margin: 0 0 8px;
-}
-
-.yt-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #000;
-}
-
-.opus-yt.mini .yt-wrap {
-  /* keep playing but take less room once the game is on */
-  max-width: 220px;
-  border-radius: 12px;
-}
-
-.yt-frame,
-.yt-frame iframe {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
-  border: 0;
-}
-
-.yt-state {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  text-align: center;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.opus-die.spinning {
-  animation: opus-tumble 0.18s linear infinite;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent), var(--shadow);
-}
-
-.opus-die.landed {
-  animation: opus-land 0.35s var(--spring);
-}
-
-.opus-die.six {
-  box-shadow: 0 0 0 4px #ffd60a, 0 0 28px #ffd60a;
-}
-
-@keyframes opus-tumble {
-  0% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(180deg) translateY(-8px) scale(0.92); }
-  100% { transform: rotate(360deg) translateY(0); }
-}
-
-@keyframes opus-land {
-  0% { transform: scale(1.25) rotate(-8deg); }
-  100% { transform: none; }
-}
 
 .rolling-btn {
   opacity: 0.7;
@@ -4596,63 +4411,6 @@ textarea.text-field {
 
 .opus-holder {
   animation: drink-pop 0.45s var(--spring);
-}
-
-.opus-handoff {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  z-index: 30;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, #8e2de2, #ff2d55);
-  color: #fff;
-  font-size: 17px;
-  width: max-content;
-  max-width: calc(100% - 12px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  animation: handoff 1.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-  pointer-events: none;
-}
-
-.opus-handoff.me {
-  background: linear-gradient(135deg, #ffcc00, #ff9500);
-  color: #1c1c1e;
-  font-size: 20px;
-}
-
-.opus-handoff .oh-six {
-  font-size: 30px;
-  font-weight: 900;
-}
-
-.opus-handoff .oh-die {
-  font-size: 30px;
-  animation: oh-die 0.6s ease 2;
-}
-
-.opus-handoff .oh-arrow {
-  font-size: 26px;
-  animation: oh-arrow 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes handoff {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
-  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-  25%, 82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0; transform: translate(10%, -50%) scale(0.8); }
-}
-
-@keyframes oh-die {
-  50% { transform: rotate(180deg) scale(1.2); }
-}
-
-@keyframes oh-arrow {
-  to { transform: translateX(8px); }
 }
 
 .opus-dropped {
@@ -4745,12 +4503,6 @@ textarea.text-field {
   flex-shrink: 0;
 }
 
-.hint.nudge {
-  color: var(--text);
-  font-weight: 700;
-  animation: shake 0.5s ease;
-}
-
 /* Opus: calm hand-over line under the die + the song file picker */
 .opus-pass {
   min-height: 22px;
@@ -4796,13 +4548,6 @@ textarea.text-field {
   font-weight: 800;
   letter-spacing: 0.04em;
   animation: drink-pop 0.4s var(--spring);
-}
-
-.leave-room {
-  margin-top: 18px;
-  align-self: center;
-  color: var(--danger);
-  font-weight: 700;
 }
 
 .btn-plain {
@@ -4985,49 +4730,6 @@ textarea.text-field {
 .qf-hint {
   font-size: 13px;
   color: var(--text-2);
-}
-
-.quiz-stakes {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-.quiz-outcomes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.quiz-out {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 12px;
-  border-radius: 18px;
-  color: #fff;
-  text-align: center;
-}
-
-.quiz-out b {
-  font-size: 18px;
-}
-
-.quiz-out span {
-  font-size: 14px;
-  opacity: 0.92;
-}
-
-.quiz-out.bad {
-  background: #d93a30;
-}
-
-.quiz-out.good {
-  background: #1e8449;
 }
 
 /* spin the bottle */

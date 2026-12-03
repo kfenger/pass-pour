@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from './icons';
 import { PLAYER_COLORS } from '../game/modes';
 import { useApp, useBackHandler } from '../app-context';
@@ -152,36 +152,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
-  );
-}
-
-export function Confetti() {
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 70 }, (_, i) => ({
-        left: Math.random() * 100,
-        delay: Math.random() * 0.8,
-        dur: 2.2 + Math.random() * 1.8,
-        color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-        rot: Math.random() * 360,
-      })),
-    [],
-  );
-  return (
-    <div className="confetti" aria-hidden="true">
-      {pieces.map((p, i) => (
-        <i
-          key={i}
-          style={{
-            left: `${p.left}%`,
-            background: p.color,
-            animationDelay: `${p.delay}s`,
-            animationDuration: `${p.dur}s`,
-            transform: `rotate(${p.rot}deg)`,
-          }}
-        />
-      ))}
     </div>
   );
 }

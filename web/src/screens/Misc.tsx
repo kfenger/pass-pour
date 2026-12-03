@@ -1,12 +1,9 @@
 import { useState } from 'react';
-import { ModeIcon } from '../ui/ModeIcon';
 import { useApp } from '../app-context';
-import { isCasino, modeMeta } from '../game/modes';
-import { newSession } from '../game/engine';
 import { LANGS } from '../i18n';
 import { MAX_CARD, MAX_CUSTOM, cleanCard } from '../sanitize';
 import { clearAll } from '../store';
-import { Avatar, Cell, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
+import { Cell, NavBar, Segmented, Sheet, Switch } from '../ui/kit';
 import { LevelPicker } from '../ui/Level';
 import { InstallSection } from '../ui/Install';
 import { CLASSICS, type ClassicGame } from '../content/rules';
@@ -36,82 +33,6 @@ export function AgeGate() {
             {l.flag} {l.label}
           </button>
         ))}
-      </div>
-    </main>
-  );
-}
-
-/* ------------------------------ Summary ------------------------------ */
-
-export function Summary() {
-  const { t, session, setSession, players, settings, goHome, replace } = useApp();
-  if (!session) return null;
-  const meta = modeMeta(session.mode);
-  const casino = isCasino(session.mode);
-  const showScores = (meta.scoring || casino) && players.length > 0;
-  const [party, setParty] = useState(false);
-  const ranked = players
-    .map((p) => ({ ...p, score: session.scores[p.id] ?? 0 }))
-    .sort((a, b) => (settings.drink === 'points' ? a.score - b.score : b.score - a.score));
-  const minutes = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000));
-  const medals = ['🥇', '🥈', '🥉'];
-
-  return (
-    <main className="screen">
-      <div style={{ textAlign: 'center', marginTop: 24 }}>
-        <div style={{ fontSize: 64 }} aria-hidden="true"><ModeIcon id={session.mode} /></div>
-        <h1 className="large-title">{t.game.results}</h1>
-        <p className="subtitle">
-          {t.modes[session.mode].name}
-          {session.history.length > 0 && ` · ${t.game.cards(session.history.length)}`} · {t.game.minutes(minutes)}
-        </p>
-      </div>
-      {showScores && (
-        <>
-          <h2 className="section-title">{casino ? `🪙 ${t.casino.leaderboard}` : t.game.winner(settings.drink)}</h2>
-          <div className="podium">
-            {ranked.map((p, i) => (
-              <div className="cell" key={p.id}>
-                <span className="rank">{medals[i] ?? i + 1}</span>
-                <Avatar name={p.name} color={p.color} />
-                <span className="cell-main cell-title">{p.name}</span>
-                <span className="cell-value">
-                  {p.score} {casino ? t.casino.chips : t.game.sipsLabel(settings.drink)}
-                  {casino && party && i === ranked.length - 1 && ranked.length > 1 && ` · 🍺 ${t.penalty(settings.drink, 3)}`}
-                  {casino && party && i === ranked.length - 2 && ranked.length > 2 && ` · 🍺 ${t.penalty(settings.drink, 2)}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {casino && showScores && (
-        <div className="group" style={{ marginTop: 12 }}>
-          <Cell icon="🍺" iconBg="#FF9F0A" title={t.casino.partyPenalties} sub={t.casino.partyHint}>
-            <Switch label={t.casino.partyPenalties} checked={party} onChange={setParty} />
-          </Cell>
-        </div>
-      )}
-      <div className="spacer" />
-      <div className="stack" style={{ marginTop: 28 }}>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            setSession(newSession(session.mode, players));
-            replace({ name: 'play' });
-          }}
-        >
-          🔄 {t.game.playAgain}
-        </button>
-        <button
-          className="btn btn-secondary"
-          onClick={() => {
-            setSession(null);
-            goHome();
-          }}
-        >
-          {t.game.home}
-        </button>
       </div>
     </main>
   );

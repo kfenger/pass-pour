@@ -2,12 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../ui/ModeIcon';
 import { useApp, useBackHandler } from '../app-context';
 import { addScore, advance, goBack, replaceCurrent, resolveTruthOrDare, scaleSips } from '../game/engine';
-import { modeMeta } from '../game/modes';
 import type { Player, Session } from '../game/types';
 import { CardView } from '../ui/CardView';
-import { Avatar, Sheet, useWakeLock } from '../ui/kit';
+import { Avatar, useWakeLock } from '../ui/kit';
 import { RulesSheet } from '../ui/RulesSheet';
-import { ChevronLeft, Close, Trophy } from '../ui/icons';
+import { ChevronLeft, Close } from '../ui/icons';
 import { sfx } from '../feedback';
 
 /** Add sips/points to several players at once. */
@@ -16,7 +15,7 @@ export function addMany(s: Session, entries: [string, number][]): Session {
 }
 
 /** Top bar shared by every game: close, title, rules (i) and scoreboard. */
-export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?: () => void; extra?: React.ReactNode }) {
+export function GameTop({ onEnd, extra }: { onEnd: () => void; extra?: React.ReactNode }) {
   const { t, session } = useApp();
   const [rules, setRules] = useState(false);
   useBackHandler(onEnd); // swiping back = the ✕ button
@@ -35,11 +34,6 @@ export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?
         <button className="icon-btn" onClick={() => setRules(true)} aria-label={t.rules.open(t.modes[session.mode].name)} style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 800 }}>
           i
         </button>
-        {onBoard && (
-          <button className="icon-btn" onClick={onBoard} aria-label={t.game.scoreboard}>
-            <Trophy />
-          </button>
-        )}
       </div>
       {rules && <RulesSheet mode={session.mode} onClose={() => setRules(false)} />}
     </div>
@@ -48,9 +42,8 @@ export function GameTop({ onEnd, onBoard, extra }: { onEnd: () => void; onBoard?
 
 /** Card-stream games: Snusboksen, Party Mix, Drink If, Never, Most Likely, WYR, Truth or Dare, Back to Back, Hot Seat, House Rules. */
 export function CardGame() {
-  const { t, settings, session, setSession, drawCtx, players, confirm, replace, goHome } = useApp();
+  const { t, settings, session, setSession, drawCtx, players, confirm, goHome } = useApp();
   const [dir, setDir] = useState<1 | -1>(1);
-  const [board, setBoard] = useState(false);
   const [event, setEvent] = useState<string | null>(null);
   useWakeLock();
 
@@ -111,19 +104,14 @@ export function CardGame() {
 
   if (!session) return null;
   const card = session.history[session.pos];
-  const meta = modeMeta(session.mode);
   const latest = session.pos === session.history.length - 1;
   const finished = card?.kind === 'toast' && card.n >= 10;
 
   const end = async () => {
     if (await confirm({ title: t.common.endGame, body: t.common.endConfirm, ok: t.common.endGame, destructive: true })) {
-      // games without a scoreboard just end — no results screen
-      if (meta.scoring) replace({ name: 'summary' });
-      else {
-        goHome();
-        // clear the game once we're back home (clearing first would also pop the play screen)
-        setTimeout(() => setSession(null), 400);
-      }
+      goHome();
+      // clear the game once we're back home (clearing first would also pop the play screen)
+      setTimeout(() => setSession(null), 400);
     }
   };
 
@@ -203,10 +191,7 @@ export function CardGame() {
 
   return (
     <div className="game">
-      <GameTop
-        onEnd={end}
-        onBoard={meta.scoring ? () => setBoard(true) : undefined}
-      />
+      <GameTop onEnd={end} />
       {card?.kind === 'quiz' && latest && (
         <div className="quiz-for" key={session.pos}>
           <span className="qf-label">📣 {t.jul.quizFor}</span>
@@ -293,8 +278,8 @@ export function CardGame() {
               </button>
             )}
             {finished ? (
-              <button className="btn btn-primary" onClick={() => (meta.scoring ? replace({ name: 'summary' }) : goHome())}>
-                {meta.scoring ? `🏆 ${t.game.results}` : `🏁 ${t.common.done}`}
+              <button className="btn btn-primary" onClick={goHome}>
+                🏁 {t.common.done}
               </button>
             ) : (
               <button className="btn btn-primary" onClick={next}>
@@ -305,8 +290,6 @@ export function CardGame() {
           <p className="hint">{t.game.tapHint}</p>
         </>
       )}
-
-      {board && <Scoreboard session={session} onChange={setSession} onClose={() => setBoard(false)} />}
     </div>
   );
 }
@@ -353,62 +336,3 @@ function PickPlayerPanel({ title, players, onPick }: { title: string; players: P
 }
 
 
-export function ScoreStrip({ session, onChange }: { session: Session; onChange: (s: Session) => void }) {
-  const { players, settings, t } = useApp();
-  const [bumped, setBumped] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  return (
-    <div className="score-strip" aria-label={t.game.scoreHint(settings.drink)}>
-      {players.map((p) => (
-        <button
-          key={p.id}
-          className={`score-chip${bumped === p.id ? ' bump' : ''}`}
-          onClick={() => {
-            sfx.tap();
-            onChange(addScore(session, p.id, 1));
-            setBumped(p.id);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => setBumped(null), 400);
-          }}
-          aria-label={`${p.name}: ${session.scores[p.id] ?? 0} ${t.game.sipsLabel(settings.drink)}, +1`}
-        >
-          <Avatar name={p.name} color={p.color} />
-          {p.name}
-          <span className="n">{session.scores[p.id] ?? 0}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function Scoreboard({ session, onChange, onClose }: { session: Session; onChange: (s: Session) => void; onClose: () => void }) {
-  const { players, settings, t } = useApp();
-  return (
-    <Sheet title={t.game.scoreboard} onClose={onClose}>
-      <p className="footnote" style={{ marginBottom: 12 }}>
-        {t.game.scoreHint(settings.drink)}
-      </p>
-      {players.length === 0 ? (
-        <div className="empty">{t.players.empty}</div>
-      ) : (
-        <div className="group">
-          {[...players]
-            .sort((a, b) => (session.scores[b.id] ?? 0) - (session.scores[a.id] ?? 0))
-            .map((p) => (
-              <div className="cell" key={p.id}>
-                <Avatar name={p.name} color={p.color} />
-                <span className="cell-main cell-title">{p.name}</span>
-                <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, -1))} aria-label={`${p.name} −1`}>
-                  −
-                </button>
-                <span style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{session.scores[p.id] ?? 0}</span>
-                <button className="icon-btn" onClick={() => onChange(addScore(session, p.id, 1))} aria-label={`${p.name} +1`}>
-                  +
-                </button>
-              </div>
-            ))}
-        </div>
-      )}
-    </Sheet>
-  );
-}

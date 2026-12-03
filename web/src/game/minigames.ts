@@ -40,7 +40,6 @@ export const MINI_OF: Partial<Record<ModeId, MiniKind>> = {
   'c-highcard': 'ccard',
 };
 
-export const CASINO_KINDS = new Set<MiniKind>(['roulette', 'blackjack', 'poker', 'ccard', 'horse']);
 const CASINO_GAME: Partial<Record<ModeId, CasinoGame>> = { 'c-updown': 'updown', 'c-redblack': 'redblack', 'c-oddeven': 'oddeven', 'c-highcard': 'highcard' };
 export const casinoGameOf = (mode: ModeId) => CASINO_GAME[mode];
 

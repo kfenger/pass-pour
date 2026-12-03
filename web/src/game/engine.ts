@@ -17,14 +17,6 @@ export interface DrawCtx {
   rng?: Rng;
 }
 
-/** Modes that are a stream of cards (the rest have their own screens). */
-export const CARD_MODES: ModeId[] = [
-  'snus', 'mix', 'drink-if', 'never', 'most-likely', 'wyr', 'truth-dare', 'b2b', 'spin', 'custom',
-];
-
-/** Snusboksen: a toast every 10th question, final toast at 100. */
-export const SNUS_TOTAL = 100;
-
 /** The two players sitting back to back; a new pair every 4 questions. */
 export function b2bPair(players: Player[], questionNo: number): [Player | null, Player | null] {
   const n = players.length;
@@ -135,12 +127,6 @@ const gens: Record<string, Gen> = {
     return { kind: 'category', player: p?.name ?? c.someone, text: fromBag(d, 'category', c.pack.categories, r) };
   },
   'td-turn': (d, c) => ({ kind: 'td-turn', player: nextPlayer(d, c.players)?.name ?? c.someone }),
-  who: (d, c, r) => ({ kind: 'who', text: fromBag(d, 'who', tier(c.pack.who, c.level), r) }),
-  'hot-seat': (d, c, r) => {
-    const p = nextPlayer(d, c.players);
-    const questions = Array.from({ length: 6 }, () => fromBag(d, 'hotSeat', c.pack.hotSeat, r));
-    return { kind: 'hot-seat', player: p?.name ?? c.someone, questions };
-  },
   spin: (d, c, r) => {
     const p = c.players.length ? pick(r, c.players) : null;
     const p2 = otherPlayer(c.players, p, r);
@@ -279,12 +265,6 @@ function drawJul(s: Session, ctx: DrawCtx, rng: Rng): Card {
       return { kind: 'xmas', player: p?.name ?? ctx.someone, text: fill(fromBag(deck, 'julChallenge', jul.challenges, rng), ctx, p, p2) };
     }
   }
-}
-
-/** Christmas challenge card for a specific player (used by the "force a challenge" gift). */
-export function forcedChallenge(s: Session, ctx: DrawCtx, target: Player, rng: Rng = cryptoRng): Card {
-  const p2 = otherPlayer(ctx.players, target, rng);
-  return { kind: 'xmas', player: target.name, text: fill(fromBag(s.deck, 'julChallenge', ctx.jul!.challenges, rng), ctx, target, p2) };
 }
 
 function fromBagIndex(deck: Deck, key: string, size: number, rng: Rng): number {

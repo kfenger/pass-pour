@@ -34,7 +34,6 @@ describe('content packs', () => {
     truth: [p.truth[1].length, p.truth[2].length, p.truth[3].length],
     dare: [p.dare[1].length, p.dare[2].length, p.dare[3].length],
     challenges: [p.challenges[1].length, p.challenges[2].length, p.challenges[3].length],
-    hotSeat: p.hotSeat.length,
     categories: p.categories.length,
     rules: p.rules.length,
     kings: Object.keys(p.kings).length,

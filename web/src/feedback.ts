@@ -260,5 +260,3 @@ export const sfx = {
   },
 };
 
-/** Whether sound is switched on in the settings. */
-export const soundEnabled = () => enabledSound;

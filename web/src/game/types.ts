@@ -90,12 +90,10 @@ export type Card =
   | { kind: 'rule'; text: string }
   | { kind: 'category'; player: string; text: string }
   | { kind: 'custom'; text: string }
-  | { kind: 'hot-seat'; player: string; questions: string[] }
   | { kind: 'spin'; player: string; text: string }
   | { kind: 'water' }
   | { kind: 'snus'; n: number; text: string }
   | { kind: 'toast'; n: number }
-  | { kind: 'who'; text: string }
   | { kind: 'b2b'; a: string; b: string; text: string }
   // Christmas Party
   | { kind: 'xmas'; player: string; text: string }
@@ -104,7 +102,6 @@ export type Card =
   | { kind: 'santa-pen'; player: string; text: string }
   | { kind: 'chaos'; text: string };
 
-export type CardKind = Card['kind'];
 
 export interface Deck {
   /** shuffled remaining indices per pool, so nothing repeats until a pool is used up */
@@ -132,6 +129,4 @@ export interface Session {
   /** Christmas: who is Santa (player id) and for how many more cards */
   santa?: string | null;
   santaLeft?: number;
-  /** Christmas: gifts each player holds */
-  gifts?: Record<string, ('cancel' | 'give' | 'skip' | 'force')[]>;
 }

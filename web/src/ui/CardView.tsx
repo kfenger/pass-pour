@@ -17,12 +17,10 @@ export const KIND_STYLE: Record<Card['kind'], { color: string; emoji: string }> 
   rule: { color: '#5E5CE6', emoji: '📜' },
   category: { color: '#E5A000', emoji: '🧠' },
   custom: { color: '#AC8E68', emoji: '✍️' },
-  'hot-seat': { color: '#FF453A', emoji: '🔥' },
   spin: { color: '#00B5AD', emoji: '🍾' },
   water: { color: '#40C8E0', emoji: '💧' },
   snus: { color: '#1F8A70', emoji: '🫳' },
   toast: { color: '#E5A000', emoji: '🥂' },
-  who: { color: '#1F8A70', emoji: '🫵' },
   b2b: { color: '#8E44AD', emoji: '🪑' },
   xmas: { color: '#B3261E', emoji: '🎄' },
   quiz: { color: '#2471A3', emoji: '❄️' },
@@ -83,7 +81,7 @@ export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr,
     if (!d || d.id !== e.pointerId || !onSwipe) return;
     if (!d.moved) {
       // plain tap = next card (except on cards where you interact or a timer runs)
-      if (card.kind !== 'hot-seat' && card.kind !== 'td-turn') onSwipe(1);
+      if (card.kind !== 'td-turn') onSwipe(1);
       return;
     }
     const mx = e.clientX - d.x;
@@ -123,8 +121,6 @@ export function CardView({ card, t, drink, animKey, dir = 1, onTruthOrDare, wyr,
         {heading(card, t, drink) && <div className="card-heading">{heading(card, t, drink)}</div>}
         {card.kind === 'wyr' ? (
           <WyrOptions card={card} t={t} wyr={wyr} />
-        ) : card.kind === 'hot-seat' ? (
-          <HotSeat questions={card.questions} t={t} />
         ) : (
           text && <div className={`card-text${long ? ' long' : ''}`}>{text}</div>
         )}
@@ -170,8 +166,6 @@ function kicker(card: Card, t: Strings): string {
       return c.category;
     case 'custom':
       return c.custom;
-    case 'hot-seat':
-      return '🔥';
     case 'spin':
       return t.modes.spin.name;
     case 'water':
@@ -180,8 +174,6 @@ function kicker(card: Card, t: Strings): string {
       return t.snus.question(card.n);
     case 'toast':
       return card.n >= 10 ? t.snus.finalTitle : t.snus.toastTitle(card.n);
-    case 'who':
-      return t.modes.snus.name;
     case 'b2b':
       return t.modes.b2b.name;
     case 'xmas':
@@ -208,8 +200,6 @@ function heading(card: Card, t: Strings, drink: DrinkMode): string | null {
       return c.mostLikely;
     case 'wyr':
       return c.wyr;
-    case 'hot-seat':
-      return c.hotSeat(card.player);
     case 'spin':
       return c.spinFor(card.player);
     case 'b2b':
@@ -222,7 +212,6 @@ function heading(card: Card, t: Strings, drink: DrinkMode): string | null {
 function mainText(card: Card, t: Strings, drink: DrinkMode): string | null {
   switch (card.kind) {
     case 'wyr':
-    case 'hot-seat':
       return null;
     case 'td-turn':
       return t.cardTitle.tdTurn(card.player);
@@ -258,10 +247,6 @@ function footer(card: Card, t: Strings, drink: DrinkMode, online?: boolean, scal
       return c.forfeit(t.penalty(drink, scaleSips(3, scale)));
     case 'category':
       return c.categoryRule(card.player, t.penalty(drink, scaleSips(2, scale)));
-    case 'hot-seat':
-      return c.hotSeatRule;
-    case 'who':
-      return t.cardTitle.mostLikelyRule(drink);
     case 'b2b':
       return t.b2b.raise;
     default:
@@ -300,38 +285,3 @@ function WyrOptions({ card, t, wyr }: { card: Extract<Card, { kind: 'wyr' }>; t:
   );
 }
 
-function HotSeat({ questions, t }: { questions: string[]; t: Strings }) {
-  const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    if (left === null || left <= 0) return;
-    const id = setTimeout(() => {
-      setLeft(left - 1);
-      if (left - 1 <= 5 && left - 1 > 0) sfx.tick();
-      if (left - 1 === 0) sfx.fail();
-    }, 1000);
-    return () => clearTimeout(id);
-  }, [left]);
-  return (
-    <div className="stack" style={{ gap: 10 }}>
-      <ol style={{ margin: 0, paddingLeft: 22, fontSize: 19, fontWeight: 650, lineHeight: 1.45 }}>
-        {questions.map((q, i) => (
-          <li key={i}>{q}</li>
-        ))}
-      </ol>
-      {left === null ? (
-        <button className="card-btn" onClick={() => setLeft(30)}>
-          ⏱ {t.game.start} · 30s
-        </button>
-      ) : (
-        <div className="stack" style={{ gap: 6 }}>
-          <div className="timer" style={{ fontSize: 28, textAlign: 'center' }}>
-            {left > 0 ? `${left}s` : t.game.timeUp}
-          </div>
-          <div className="progress">
-            <i style={{ width: `${(left / 30) * 100}%` }} />
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}

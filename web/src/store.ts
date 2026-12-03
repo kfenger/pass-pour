@@ -116,8 +116,8 @@ export const loadOnlineName = () => cleanName(read(KEYS.name));
 export const saveOnlineName = (n: string) => write(KEYS.name, cleanName(n));
 
 const CARD_KINDS = new Set<Card['kind']>([
-  'drink-if', 'never', 'most-likely', 'wyr', 'td-turn', 'truth', 'dare', 'challenge', 'rule', 'category', 'custom', 'hot-seat', 'spin', 'water',
-  'snus', 'toast', 'who', 'b2b', 'xmas', 'quiz', 'santa', 'santa-pen', 'chaos',
+  'drink-if', 'never', 'most-likely', 'wyr', 'td-turn', 'truth', 'dare', 'challenge', 'rule', 'category', 'custom', 'spin', 'water',
+  'snus', 'toast', 'b2b', 'xmas', 'quiz', 'santa', 'santa-pen', 'chaos',
 ]);
 
 export function validCard(c: unknown): Card | null {
@@ -148,23 +148,9 @@ export function validCard(c: unknown): Card | null {
     case 'category':
     case 'spin':
       return { kind: c.kind, player: s('player', 40), text: s('text') };
-    case 'hot-seat': {
-      const qs = Array.isArray(c.questions) ? c.questions.filter((q): q is string => typeof q === 'string').slice(0, 10).map((q) => q.slice(0, 200)) : [];
-      return { kind: 'hot-seat', player: s('player', 40), questions: qs };
-    }
     default:
       return { kind: c.kind as 'drink-if', text: s('text') };
   }
-}
-
-function validGifts(v: unknown): Session['gifts'] {
-  const out: NonNullable<Session['gifts']> = {};
-  if (!isObj(v)) return out;
-  for (const [k, list] of Object.entries(v)) {
-    if (!Array.isArray(list)) continue;
-    out[k.slice(0, 64)] = list.filter((g): g is 'cancel' | 'give' | 'skip' | 'force' => g === 'cancel' || g === 'give' || g === 'skip' || g === 'force').slice(0, 10);
-  }
-  return out;
 }
 
 export function loadSession(): Session | null {
@@ -199,7 +185,6 @@ export function loadSession(): Session | null {
     holder: typeof v.holder === 'string' ? v.holder.slice(0, 64) : null,
     santa: typeof v.santa === 'string' ? v.santa.slice(0, 64) : null,
     santaLeft: typeof v.santaLeft === 'number' ? Math.max(0, Math.min(20, Math.floor(v.santaLeft))) : 0,
-    gifts: validGifts(v.gifts),
     startedAt: typeof v.startedAt === 'number' ? v.startedAt : Date.now(),
   };
 }

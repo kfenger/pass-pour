@@ -238,6 +238,3 @@ const no: JulPack = {
 };
 
 export const JUL: Record<Lang, JulPack> = { en, no };
-
-export type GiftType = 'cancel' | 'give' | 'skip' | 'force';
-export const GIFTS: GiftType[] = ['cancel', 'give', 'skip', 'force'];

@@ -15,7 +15,6 @@ export const ChevronLeft = (p: P) => (<svg {...base} {...p}><path d="M15 18l-6-6
 export const ChevronRight = (p: P) => (<svg {...base} {...p}><path d="M9 18l6-6-6-6" /></svg>);
 export const Close = (p: P) => (<svg {...base} {...p}><path d="M18 6L6 18M6 6l12 12" /></svg>);
 export const Plus = (p: P) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>);
-export const Minus = (p: P) => (<svg {...base} {...p}><path d="M5 12h14" /></svg>);
 export const Trash = (p: P) => (<svg {...base} {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" /></svg>);
 export const Gear = (p: P) => (
   <svg {...base} {...p}>
@@ -26,11 +25,8 @@ export const Gear = (p: P) => (
 export const Users = (p: P) => (<svg {...base} {...p}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8" /></svg>);
 export const Share = (p: P) => (<svg {...base} {...p}><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" /></svg>);
 export const Copy = (p: P) => (<svg {...base} {...p}><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>);
-export const Trophy = (p: P) => (<svg {...base} {...p}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" /></svg>);
 export const Shuffle = (p: P) => (<svg {...base} {...p}><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>);
 export const Lock = (p: P) => (<svg {...base} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>);
-export const Undo = (p: P) => (<svg {...base} {...p}><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 010 10h-3" /></svg>);
-export const Info = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>);
 
 /** The coloured "create room" / "join room" badges used on Home and the online screen. */
 export function RoomIcon({ kind }: { kind: 'create' | 'join' }) {

@@ -188,7 +188,7 @@ test site before they go to production. All asset paths are relative
 | --- | --- |
 | `main` | Production — what runs on vorstid.no. |
 | `claude/drinking-game-modernize-i99num` | Work branch — changes land here first and show up on the GitHub Pages test site. |
-| `mvp-v1` | The first version (MVP). **Must never be deleted.** |
+| `mvp-v1` | The first version (MVP): the original "Pass & Pour" Expo / React Native app made with Rork (the `expo/` folder, removed from `main`). **Must never be deleted.** |
 | `version/v2`, `version/v3`, … | A backup of `main` taken right before each merge. |
 | `version/vorslag` | The last version under the old name **Vorslag**, kept before the rename to Vorstid. |
 
@@ -252,7 +252,6 @@ web/                 the Vorstid web app (everything live comes from here)
   supabase/          database migrations (keep-alive function only)
   tests/             vitest unit tests
   wrangler.jsonc     Cloudflare Workers config
-expo/                v1: the original "Pass & Pour" Expo / React Native app (made with Rork), kept for reference only, not deployed
 ```
 
 ---

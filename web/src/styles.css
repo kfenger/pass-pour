@@ -6058,118 +6058,60 @@ textarea.text-field {
   color: #fff;
 }
 
-/* Classic "The Long Finger", seen from the side: only the middle finger lies on the table,
-   the other fingers curl down under the edge; it reaches the glass and pushes it in */
-.demo-edge {
-  --edge: 62%;
-}
-.demo-edge .edge-top {
+/* Classic "The Long Finger", seen from the side: the hand is hooked over the table edge,
+   only the middle finger lies on top; the other fingers grip under the table top.
+   The finger reaches the glass, and the hand pushes it further in. */
+.demo-edge svg {
   position: absolute;
-  left: 0;
-  width: var(--edge);
-  top: 92px;
-  height: 18px;
-  border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #a8743f 0 3px, #8a5a32 3px, #6e4524);
-  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .demo-edge .edge-leg {
-  position: absolute;
-  left: calc(var(--edge) - 80px);
-  top: 110px;
-  width: 12px;
-  height: 60px;
-  background: linear-gradient(90deg, #5a381c, #7a4d29);
+  fill: #5a381c;
 }
+.demo-edge .skin,
+.demo-edge .sleeve {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.demo-edge .skin { stroke: #f0c08a; }
+.demo-edge .skin-fill { fill: #f0c08a; }
+.demo-edge .arm { stroke-width: 26px; }
+.demo-edge .sleeve { stroke: #2b3a78; stroke-width: 34px; }
+.demo-edge .finger { stroke-width: 9px; }
+.demo-edge .under,
+.demo-edge .under2 { stroke: #d9a674; }
+.demo-edge .thumb { stroke: #e2b07c; stroke-width: 11px; }
+.demo-edge .nail { fill: #fff1e4; }
 .demo-edge .edge-glass {
-  position: absolute;
-  left: calc(var(--edge) - 64px);
-  top: 64px;
-  font-size: 28px;
-  line-height: 1;
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
-  animation: edge-glass 4.5s var(--ease);
+  animation: edge-glass 5s var(--ease);
 }
 @keyframes edge-glass {
-  0%, 46% { transform: none; opacity: 1; }
-  62%, 92% { transform: translateX(-34px); opacity: 1; }
-  100% { transform: translateX(-34px); opacity: 0; }
+  0%, 56% { transform: none; opacity: 1; }
+  70%, 92% { transform: translateX(-40px); opacity: 1; }
+  100% { transform: translateX(-40px); opacity: 0; }
 }
+/* the hand comes up from below, hooks on, holds still (the test), pushes the glass in, leaves */
 .demo-edge .edge-hand {
-  position: absolute;
-  left: var(--edge);
-  top: 0;
-  width: 120px;
-  height: 160px;
-  animation: edge-hand 4.5s var(--ease);
+  animation: edge-hand 5s var(--ease);
 }
 @keyframes edge-hand {
-  0%, 8% { transform: translateX(150px); }
-  28%, 86% { transform: none; }
-  100% { transform: translateX(150px); }
+  0%, 6% { transform: translate(120px, 90px); }
+  26%, 54% { transform: none; }
+  68%, 74% { transform: translate(-40px, 0); }
+  84% { transform: translate(0, 0); }
+  100% { transform: translate(120px, 90px); }
 }
-.demo-edge .edge-hand i {
-  position: absolute;
-  display: block;
-  background: linear-gradient(180deg, #f6cf9c, #e2a66d);
-}
-/* the forearm comes in from the right */
-.demo-edge .arm {
-  left: 18px;
-  top: 90px;
-  width: 110px;
-  height: 28px;
-  border-radius: 12px 0 0 12px;
-}
-/* back of the hand, right at the table edge */
-.demo-edge .palm {
-  left: 1px;
-  top: 82px;
-  width: 30px;
-  height: 46px;
-  border-radius: 10px 16px 16px 12px;
-  background: linear-gradient(90deg, #e9b27a, #f6cf9c 60%, #e9b27a);
-}
-/* the middle finger: the only one on top of the table */
-.demo-edge .mid {
-  right: calc(100% - 8px);
-  top: 83px;
-  width: 44px;
-  height: 9px;
-  border-radius: 6px 3px 3px 6px;
-  transform-origin: right center;
-  animation: edge-finger 4.5s var(--ease);
-}
-.demo-edge .mid::before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 1px;
-  width: 8px;
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(255, 235, 220, 0.9);
-}
-@keyframes edge-finger {
-  0%, 44% { transform: none; }
-  60%, 78% { transform: scaleX(1.75); }
-  88%, 100% { transform: none; }
-}
-/* the other fingers and the thumb curl down under the table top */
-.demo-edge .curl {
-  height: 8px;
-  border-radius: 6px 3px 3px 6px;
-  filter: brightness(0.82);
-}
-.demo-edge .c1 { right: calc(100% - 6px); top: 112px; width: 26px; }
-.demo-edge .c2 { right: calc(100% - 6px); top: 121px; width: 22px; }
-.demo-edge .c3 { right: calc(100% - 8px); top: 130px; width: 16px; }
 .demo-edge .edge-pop {
-  left: calc(var(--edge) - 90px);
-  top: 22px;
+  left: 50%;
+  margin-left: -70px;
+  top: 18px;
   font-size: 20px;
   color: #ffd35c;
-  animation: pop-late 4.5s ease;
+  animation: pop-late 5s ease;
 }
 
 /* ---------- Vorsløypa: the board game mode ---------- */

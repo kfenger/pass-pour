@@ -364,20 +364,38 @@ export function ClassicDemo({ id }: { id: string }) {
   if (id !== 'edge') return null;
   return (
     <figure className="demo-wrap" aria-label={t.rules.demo}>
-      {/* seen from the side: only the middle finger lies on the table, the other fingers go down
-          under the edge; the finger reaches the glass and pushes it further in */}
+      {/* seen from the side: the hand is hooked over the table edge. Only the middle finger lies
+          on top (no stretching); the other fingers and the thumb grip under the table top.
+          The finger reaches the glass, so the glass gets pushed further in. */}
       <div className="demo demo-edge">
-        <span className="edge-top" />
-        <span className="edge-leg" />
-        <span className="edge-glass">🍺</span>
-        <span className="edge-hand">
-          <i className="arm" />
-          <i className="palm" />
-          <i className="mid" />
-          <i className="curl c1" />
-          <i className="curl c2" />
-          <i className="curl c3" />
-        </span>
+        <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="edge-wood" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#b07a44" />
+              <stop offset="0.2" stopColor="#8a5a32" />
+              <stop offset="1" stopColor="#6e4524" />
+            </linearGradient>
+          </defs>
+          <rect className="edge-leg" x="120" y="108" width="12" height="60" />
+          <rect x="-10" y="92" width="240" height="18" rx="3" fill="url(#edge-wood)" />
+          <g className="edge-glass">
+            <text x="150" y="90" fontSize="30">🍺</text>
+          </g>
+          <g className="edge-hand">
+            {/* sleeve and forearm, coming up from below */}
+            <path className="sleeve" d="M372 190 L318 150" />
+            <path className="skin arm" d="M322 154 L254 108" />
+            {/* the other fingers and the thumb: down over the edge, gripping under the table top */}
+            <path className="skin finger under" d="M238 100 L235 118 L214 119" />
+            <path className="skin finger under2" d="M246 104 L243 125 L222 127" />
+            <path className="skin thumb" d="M256 116 L246 136 L226 136" />
+            {/* back of the hand, hooked over the corner */}
+            <ellipse className="skin-fill" cx="245" cy="102" rx="17" ry="15" />
+            {/* the middle finger: flat on top of the table, pointing in */}
+            <path className="skin finger mid" d="M238 87.5 L186 87.5" />
+            <ellipse className="nail" cx="187" cy="85.8" rx="4.5" ry="1.8" />
+          </g>
+        </svg>
         <span className="pop edge-pop">👉 ✓</span>
       </div>
       <figcaption>▶ {t.rules.demo}</figcaption>

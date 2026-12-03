@@ -14,12 +14,13 @@ function csp(supabaseUrl: string | undefined): Plugin {
   const policy = [
     "default-src 'self'",
     // YouTube player for the real "Opus" song
-    "script-src 'self' https://www.youtube.com https://s.ytimg.com",
+    "script-src 'self' https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://i.ytimg.com",
     "font-src 'self' data:",
-    `connect-src 'self'${realtime}`,
+    // Cloudflare Web Analytics (anonymous, cookie-free visitor counts)
+    `connect-src 'self'${realtime} https://cloudflareinsights.com`,
     "media-src 'self' blob:",
     "manifest-src 'self'",
     "worker-src 'self'",

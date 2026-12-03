@@ -1,11 +1,30 @@
-// Cloudflare Workers (static assets) config for the web app.
+// Cloudflare Workers config for the web app.
 // Cloudflare builds with `npm ci && npm run build` in this folder, then
-// `npx wrangler deploy` uploads the built app from ./dist.
+// `npx wrangler deploy` uploads the built app from ./dist plus the small
+// worker in ./worker (anonymous visit stats + the owner's /admin dashboard).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "pass-pour",
+  "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // only these paths run the worker; everything else is served as static files
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+  },
+  "d1_databases": [
+    {
+      // anonymous visit statistics (EU), schema in worker/schema.sql
+      "binding": "DB",
+      "database_name": "vorstid-stats",
+      "database_id": "a466348c-06b0-4f6e-974d-1fa030b537f9"
+    }
+  ],
+  "vars": {
+    "CF_ZONE_ID": "4221bf5d004031b2fe25ef1ae00e459f"
+  },
+  // daily clean-up of old statistics (03:17 UTC)
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
 }

@@ -663,7 +663,7 @@ const en = {
     waterEvery: (n: number) => (n ? `Every ${n} cards` : 'Off'),
     privacy: 'Privacy',
     privacyText:
-      'No accounts, no tracking, no ads. Players and your own cards are only saved on this device. Online rooms are temporary and nothing is stored on a server.',
+      'No accounts, no ads, no cookies. Players and your own cards are only saved on this device, and online rooms are temporary. To keep the site running well we count visits anonymously (country, city, device type and which game is open). No IP addresses or personal details are stored, and the numbers are deleted after 90 days.',
     reset: 'Reset all data',
     resetConfirm: 'Delete players, your cards and settings from this device?',
     responsible: 'Drink responsibly. Know your limits, drink water, and never drink and drive.',
@@ -1339,7 +1339,7 @@ const no: Strings = {
     waterEvery: (n: number) => (n ? `Hvert ${n}. kort` : 'Av'),
     privacy: 'Personvern',
     privacyText:
-      'Ingen kontoer, ingen sporing, ingen reklame. Spillere og egne kort lagres bare på denne enheten. Online‑rom er midlertidige, og ingenting lagres på en server.',
+      'Ingen kontoer, ingen reklame, ingen informasjonskapsler. Spillere og egne kort lagres bare på denne enheten, og online‑rom er midlertidige. For å holde siden i god drift teller vi besøk anonymt (land, by, enhetstype og hvilket spill som er åpent). Ingen IP‑adresser eller personopplysninger lagres, og tallene slettes etter 90 dager.',
     reset: 'Slett alle data',
     resetConfirm: 'Slette spillere, egne kort og innstillinger fra denne enheten?',
     responsible: 'Drikk ansvarlig. Kjenn grensene dine, drikk vann, og kjør aldri i påvirket tilstand.',

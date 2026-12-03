@@ -53,7 +53,7 @@ export const MODES: ModeMeta[] = [
   { id: 'c-redblack', emoji: '♦️', color: '#922B21', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
   { id: 'c-oddeven', emoji: '🎲', color: '#1F618D', min: 1, online: true, scoring: false, app: 'casino', onlineOnly: true },
   // Board game — one big drinking board game, everyone on their own phone
-  { id: 'board', emoji: '🎲', color: '#6C3FD1', min: 2, online: true, scoring: false, app: 'board', onlineOnly: true },
+  { id: 'board', emoji: '🎲', color: '#6C3FD1', min: 2, online: true, scoring: false, app: 'board' },
 ];
 
 export const APP_MODES: { id: AppMode; emoji: string; color: string }[] = [

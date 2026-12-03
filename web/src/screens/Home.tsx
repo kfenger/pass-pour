@@ -13,8 +13,7 @@ export function Home() {
   const appMeta = APP_MODES.find((m) => m.id === appMode)!;
   // Casino is a group game: every table is played in a room, each on their own phone
   const casino = appMode === 'casino';
-  // the board game is one group game as well
-  const groupOnly = casino || appMode === 'board';
+  const groupOnly = casino;
   const inRoom = !!room && !room.current?.error;
 
   // order: Party Mix, Snusboksen, the rest — games that aren't ready yet last
@@ -96,7 +95,7 @@ export function Home() {
 
       {appMode === 'board' && !inRoom && <div className="banner board-banner">🎲 {t.home.boardIntro}</div>}
 
-      {onlineAvailable() && !inRoom && (appMode === 'fest' || groupOnly) && (
+      {onlineAvailable() && !inRoom && (appMode === 'fest' || appMode === 'board' || groupOnly) && (
         <>
           <h2 className="section-title">{t.home.online}</h2>
           <div className="big-choice">
@@ -115,7 +114,7 @@ export function Home() {
       )}
 
       {games.length > 0 && (groupOnly || inRoom) && (
-        <h2 className="section-title">{casino ? t.home.casinoTables : appMode === 'board' ? t.home.boardGame : t.home.gamesInGroup}</h2>
+        <h2 className="section-title">{casino ? t.home.casinoTables : t.home.gamesInGroup}</h2>
       )}
       {/* outside a group: say plainly that these are played on one phone passed around */}
       {games.length > 0 && !groupOnly && !inRoom && (

@@ -122,6 +122,38 @@ function noise(dur: number, gain = 0.4) {
   src.start();
 }
 
+/** One hard little knock: a die hitting the table or another die. */
+function clack(gain: number, freq: number, at = 0) {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + at;
+  const len = Math.floor(a.sampleRate * 0.035);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4;
+  const src = a.createBufferSource();
+  const f = a.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = freq;
+  f.Q.value = 3.5;
+  const g = a.createGain();
+  g.gain.value = gain;
+  src.buffer = buf;
+  src.connect(f).connect(g).connect(out(a));
+  src.start(t0);
+  // the wooden "body" of the hit
+  const o = a.createOscillator();
+  const og = a.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq / 6, t0);
+  o.frequency.exponentialRampToValueAtTime(freq / 12, t0 + 0.05);
+  og.gain.setValueAtTime(gain * 0.12, t0);
+  og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+  o.connect(og).connect(out(a));
+  o.start(t0);
+  o.stop(t0 + 0.08);
+}
+
 /**
  * Vibration. Android has navigator.vibrate. iPhone Safari doesn't — but
  * since iOS 18, toggling a hidden switch control gives a small haptic tick.
@@ -186,6 +218,27 @@ export const sfx = {
     noise(0.9, 0.6);
     tone(90, 0.6, 'sine', 0.3, 40);
     vibrate([200, 60, 300]);
+  },
+  /** a die rattling in a hand, then tumbling and settling on the table */
+  dice() {
+    let at = 0;
+    for (let i = 0; i < 7; i++) {
+      at += 0.045 + Math.random() * 0.05;
+      clack(0.35 + Math.random() * 0.2, 2600 + Math.random() * 1400, at);
+    }
+    // thrown: a few bounces, each softer and closer together
+    const bounces = [0.32, 0.2, 0.13, 0.08, 0.05];
+    at += 0.18;
+    bounces.forEach((gap, i) => {
+      at += gap;
+      clack(0.9 - i * 0.16, 1500 - i * 120, at);
+    });
+    setTimeout(() => vibrate(12), Math.round(at * 1000));
+  },
+  /** a pawn tapping down on the board */
+  hop() {
+    clack(0.45, 1100);
+    vibrate(6);
   },
   spin() {
     for (let i = 0; i < 14; i++) setTimeout(() => tone(800 - i * 30, 0.03, 'square', 0.025), i * i * 9);

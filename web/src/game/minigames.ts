@@ -991,7 +991,6 @@ export function validAction(v: unknown): MiniAction | null {
       return { a: 'rebuy' };
     case 'boardRoll':
     case 'boardPick':
-    case 'boardChallenge':
     case 'boardNew':
       return validBoardMove(v);
     default:

@@ -375,18 +375,19 @@ const EN: Record<ModeId, GameRules> = {
     tip: 'Write about the people in the room for the biggest laughs — but keep it kind.',
   },
   board: {
-    players: '2+ players in a group, each on their own phone',
-    needs: 'A group (create or join a room)',
+    players: '2+ players: one phone passed around, or a group where everyone uses their own',
+    needs: 'Just the app',
     steps: [
       ['🎲', 'On your turn, roll the die. Your pawn hops forward square by square.'],
       ['🟪', 'Do what the square says: drink, hand out sips, cheers, a challenge, a drinking buddy, swap places, make a rule or skip a turn.'],
+      ['👯', '“Two of you drink”: the app picks two players. Everyone gets picked once before anyone is picked again.'],
       ['🚀', 'Shortcuts send you forward. Slides send you back, and you drink 1.'],
       ['💥', 'Land on someone? They drink 1.'],
-      ['⭐', 'Challenge: do it, or drink 3 instead.'],
+      ['⭐', 'Challenge: just do it. Refuse, and you drink 3.'],
       ['🏁', 'You must hit the goal exactly, extra steps bounce you back. First to the goal wins, and everyone else drinks 2.'],
     ],
     drinks: ['The squares decide: 1–3 sips at a time.', 'Sips follow the room’s 1x/2x/3x setting.'],
-    tip: 'Everyone sees the board on their own phone, and you get a big DRINK! when it’s you.',
+    tip: 'In a group everyone sees the board on their own phone, and you get a big DRINK! when it’s you.',
   },
 };
 
@@ -740,18 +741,19 @@ const NO: Record<ModeId, GameRules> = {
     tip: 'Skriv om folka i rommet for de største latterkulene — men hold det snilt.',
   },
   board: {
-    players: '2+ spillere i en gruppe, hver på sin mobil',
-    needs: 'En gruppe (lag eller bli med i et rom)',
+    players: '2+ spillere: én mobil som går rundt, eller en gruppe der alle bruker sin egen',
+    needs: 'Bare appen',
     steps: [
       ['🎲', 'Når det er din tur, kaster du terningen. Brikken hopper frem felt for felt.'],
       ['🟪', 'Gjør det feltet sier: drikk, del ut slurker, skål, utfordring, drikkekompis, bytt plass, lag en regel eller stå over.'],
+      ['👯', '«To av dere drikker»: appen trekker to spillere. Alle blir trukket én gang før noen blir trukket igjen.'],
       ['🚀', 'Snarveier sender deg frem. Sklier sender deg tilbake, og du drikker 1.'],
       ['💥', 'Lander du på noen? De drikker 1.'],
-      ['⭐', 'Utfordring: gjør den, eller drikk 3 i stedet.'],
+      ['⭐', 'Utfordring: bare gjør den. Nekter du, drikker du 3.'],
       ['🏁', 'Du må treffe mål nøyaktig, ekstra steg spretter deg tilbake. Først i mål vinner, og alle andre drikker 2.'],
     ],
     drinks: ['Feltene bestemmer: 1–3 slurker om gangen.', 'Slurkene følger rommets 1x/2x/3x-innstilling.'],
-    tip: 'Alle ser brettet på sin egen mobil, og du får en stor DRIKK! når det er deg.',
+    tip: 'I en gruppe ser alle brettet på sin egen mobil, og du får en stor DRIKK! når det er deg.',
   },
 };
 

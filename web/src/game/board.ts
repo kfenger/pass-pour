@@ -7,7 +7,6 @@ import { randInt, type Rng } from './random';
 
 export const BOARD_SIZE = 36; // squares 0 (start) … 35 (goal)
 export const BOARD_GOAL = BOARD_SIZE - 1;
-export const BOARD_COLS = 6;
 
 export type SquareKind =
   | 'start'
@@ -20,7 +19,7 @@ export type SquareKind =
   | 'slide' // slide back + drink 1
   | 'again' // roll again
   | 'skip' // skip your next turn
-  | 'water' // water break, safe
+  | 'duo' // two players (taken in turns from the whole group) drink 2
   | 'buddy' // pick a buddy: you both drink 1
   | 'swap' // swap places with someone (pick)
   | 'rule' // make a rule
@@ -36,15 +35,15 @@ const S = (k: SquareKind, to?: number): Square => (to === undefined ? { k } : { 
 
 /** The board, square by square (snaking up from the bottom left). */
 export const BOARD: Square[] = [
-  S('start'), S('drink'), S('neighbors'), S('ladder', 11), S('give'), S('all'),
-  S('water'), S('challenge'), S('drink'), S('slide', 4), S('again'), S('buddy'),
-  S('rule'), S('drink'), S('swap'), S('give'), S('ladder', 23), S('challenge'),
-  S('skip'), S('all'), S('drink'), S('slide', 13), S('neighbors'), S('water'),
+  S('start'), S('drink'), S('duo'), S('ladder', 11), S('give'), S('all'),
+  S('neighbors'), S('challenge'), S('drink'), S('slide', 4), S('again'), S('buddy'),
+  S('rule'), S('duo'), S('swap'), S('give'), S('ladder', 23), S('challenge'),
+  S('skip'), S('all'), S('drink'), S('slide', 13), S('duo'), S('neighbors'),
   S('give'), S('challenge'), S('again'), S('drink'), S('ladder', 32), S('swap'),
-  S('all'), S('slide', 22), S('buddy'), S('drink'), S('slide', 27), S('goal'),
+  S('duo'), S('slide', 22), S('buddy'), S('all'), S('slide', 27), S('goal'),
 ];
 
-export const BOARD_SIPS = { drink: 2, give: 2, all: 1, neighbors: 1, slide: 1, buddy: 1, challenge: 3, bump: 1, finish: 2 } as const;
+export const BOARD_SIPS = { drink: 2, give: 2, all: 1, neighbors: 1, slide: 1, buddy: 1, challenge: 3, bump: 1, finish: 2, duo: 2 } as const;
 export const BOARD_CHALLENGES = 16;
 
 export interface BoardEvent {
@@ -59,8 +58,6 @@ export interface BoardEvent {
   ch?: number;
   /** players already standing there (bump) */
   ids?: string[];
-  /** challenge: done or drank */
-  done?: boolean;
 }
 
 export interface BoardPub {
@@ -77,11 +74,13 @@ export interface BoardPub {
   /** ladder / slide target after the hops */
   jump: number | null;
   events: BoardEvent[];
-  /** roll = waiting for a roll; pick = the mover picks someone; challenge = do it or drink; done = someone won */
-  phase: 'roll' | 'pick' | 'challenge' | 'done';
+  /** roll = waiting for a roll; pick = the mover picks someone; done = someone won */
+  phase: 'roll' | 'pick' | 'done';
   /** players who skip their next turn */
   skip: string[];
   winner: string | null;
+  /** players not yet picked for a "duo" square this round (everyone gets a go before anyone twice) */
+  bag: string[];
   /** every applied move bumps this */
   seq: number;
 }
@@ -89,7 +88,6 @@ export interface BoardPub {
 export type BoardMove =
   | { a: 'boardRoll' }
   | { a: 'boardPick'; id: string }
-  | { a: 'boardChallenge'; done: boolean }
   | { a: 'boardNew' };
 
 export interface BoardDrink {
@@ -113,17 +111,73 @@ export function boardFresh(players: Player[], rng: Rng): BoardPub {
     phase: 'roll',
     skip: [],
     winner: null,
+    bag: [],
     seq: 0,
   };
 }
 
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
 
-/** grid cell of a square (row 0 = bottom); rows snake left→right, right→left */
-export function squareCell(i: number): { col: number; row: number } {
-  const row = Math.floor(i / BOARD_COLS);
-  const c = i % BOARD_COLS;
-  return { row, col: row % 2 === 0 ? c : BOARD_COLS - 1 - c };
+function shuffleIds(ids: string[], rng: Rng): string[] {
+  const a = ids.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(rng, i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/*
+ * The track: five lanes joined by round bends, winding up from the bottom
+ * left to the top right. Squares sit at equal steps along it. Coordinates are
+ * in a 100 × BOARD_H box (x from the left, y from the top).
+ */
+const LANES = 5;
+const LANE_GAP = 17;
+const X0 = 15;
+const X1 = 85;
+const EDGE = 8;
+export const BOARD_W = 100;
+export const BOARD_H = EDGE * 2 + LANE_GAP * (LANES - 1);
+const R = LANE_GAP / 2;
+const STRAIGHT = X1 - X0;
+const BEND = Math.PI * R;
+const TRACK = LANES * STRAIGHT + (LANES - 1) * BEND;
+const laneY = (k: number) => BOARD_H - EDGE - k * LANE_GAP;
+
+/** a point at distance d along the track */
+function along(d: number): { x: number; y: number } {
+  for (let k = 0; k < LANES; k++) {
+    const right = k % 2 === 0;
+    if (d <= STRAIGHT || k === LANES - 1) {
+      const x = right ? X0 + Math.min(d, STRAIGHT) : X1 - Math.min(d, STRAIGHT);
+      return { x, y: laneY(k) };
+    }
+    d -= STRAIGHT;
+    if (d <= BEND) {
+      const a = d / R;
+      const side = right ? 1 : -1;
+      return { x: (right ? X1 : X0) + side * R * Math.sin(a), y: laneY(k) - R + R * Math.cos(a) };
+    }
+    d -= BEND;
+  }
+  return { x: X1, y: laneY(LANES - 1) };
+}
+
+/** Centre of a square, in the 100 × BOARD_H box. */
+export function squarePos(i: number): { x: number; y: number } {
+  return along((i / BOARD_GOAL) * TRACK);
+}
+
+/** The track as an SVG path, in the same box. */
+export function trackPath(): string {
+  let d = `M${X0},${laneY(0)}`;
+  for (let k = 0; k < LANES; k++) {
+    const right = k % 2 === 0;
+    d += ` L${right ? X1 : X0},${laneY(k)}`;
+    if (k < LANES - 1) d += ` A${R},${R} 0 0 ${right ? 0 : 1} ${right ? X1 : X0},${laneY(k + 1)}`;
+  }
+  return d;
 }
 
 /** The player whose turn it is. */
@@ -190,6 +244,7 @@ export function applyBoard(
     let winner: string | null = null;
     let sameTurn = false;
     let skip = pub.skip.slice();
+    let bag = pub.bag.filter((id) => players.some((p) => p.id === id));
 
     // whoever already stands where you end up drinks 1 (not on start or goal)
     const there = players.filter((p) => p.id !== me.id && (pub.pos[p.id] ?? 0) === end && end !== 0 && end !== BOARD_GOAL).map((p) => p.id);
@@ -232,7 +287,21 @@ export function applyBoard(
         if (!skip.includes(me.id)) skip.push(me.id);
         events.push({ k: 'skip', sq: at, id: me.id });
         break;
-      case 'water':
+      case 'duo': {
+        // take two from the bag; refill it (shuffled) when it runs out, so everyone gets a turn
+        const ids: string[] = [];
+        while (ids.length < Math.min(2, n)) {
+          let i = bag.findIndex((id) => !ids.includes(id));
+          if (i < 0) {
+            bag = [...bag, ...shuffleIds(players.map((p) => p.id), o.rng)];
+            i = bag.findIndex((id) => !ids.includes(id));
+          }
+          ids.push(bag.splice(i, 1)[0]);
+        }
+        for (const id of ids) drinks.push({ id, n: BOARD_SIPS.duo });
+        events.push({ k: 'duo', sq: at, id: me.id, ids });
+        break;
+      }
       case 'rule':
         events.push({ k: sq.k, sq: at, id: me.id });
         break;
@@ -244,8 +313,8 @@ export function applyBoard(
         if (n > 1) phase = 'pick';
         break;
       case 'challenge':
+        // just do it: whoever refuses drinks 3 (the players sort that out themselves)
         events.push({ k: 'challenge', sq: at, id: me.id, ch: randInt(o.rng, BOARD_CHALLENGES) });
-        phase = 'challenge';
         break;
       case 'start':
         break;
@@ -257,7 +326,7 @@ export function applyBoard(
     let turn = pub.turn;
     if (phase === 'roll' && !sameTurn) ({ turn, skip } = nextTurn({ ...pub, skip }, players));
     return {
-      pub: { ...pub, pos, die, rolls: pub.rolls + 1, mover: me.id, hops, jump, events, phase, skip, winner, turn, seq: pub.seq + 1 },
+      pub: { ...pub, pos, die, rolls: pub.rolls + 1, mover: me.id, hops, jump, events, phase, skip, winner, turn, bag, seq: pub.seq + 1 },
       drinks,
     };
   }
@@ -276,13 +345,6 @@ export function applyBoard(
     return { pub: { ...pub, pos, events, phase: 'roll', turn, skip, seq: pub.seq + 1 }, drinks };
   }
 
-  if (act.a === 'boardChallenge') {
-    if (pub.phase !== 'challenge' || !me || !mine) return null;
-    if (!act.done) drinks.push({ id: me.id, n: BOARD_SIPS.challenge });
-    const events = pub.events.map((e) => (e.k === 'challenge' ? { ...e, done: act.done } : e));
-    const { turn, skip } = nextTurn(pub, players);
-    return { pub: { ...pub, events, phase: 'roll', turn, skip, seq: pub.seq + 1 }, drinks };
-  }
   return null;
 }
 
@@ -291,7 +353,7 @@ export function applyBoard(
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const id = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 64;
-const KINDS = new Set<string>(['start', 'goal', 'drink', 'give', 'all', 'neighbors', 'ladder', 'slide', 'again', 'skip', 'water', 'buddy', 'swap', 'rule', 'challenge', 'bump']);
+const KINDS = new Set<string>(['start', 'goal', 'drink', 'give', 'all', 'neighbors', 'ladder', 'slide', 'again', 'skip', 'duo', 'buddy', 'swap', 'rule', 'challenge', 'bump']);
 
 export function validBoardPub(v: Record<string, unknown>): BoardPub | null {
   if (!isObj(v.pos) || Object.keys(v.pos).length > 64) return null;
@@ -304,7 +366,8 @@ export function validBoardPub(v: Record<string, unknown>): BoardPub | null {
   if (!(v.mover === null || id(v.mover)) || !(v.winner === null || id(v.winner))) return null;
   if (!Array.isArray(v.hops) || v.hops.length > 6 || !v.hops.every((h) => int(h, 0, BOARD_GOAL))) return null;
   if (!(v.jump === null || int(v.jump, 0, BOARD_GOAL))) return null;
-  if (!['roll', 'pick', 'challenge', 'done'].includes(v.phase as string)) return null;
+  if (!['roll', 'pick', 'done'].includes(v.phase as string)) return null;
+  if (!Array.isArray(v.bag) || v.bag.length > 128 || !v.bag.every(id)) return null;
   if (!Array.isArray(v.skip) || v.skip.length > 64 || !v.skip.every(id)) return null;
   if (!Array.isArray(v.events) || v.events.length > 4) return null;
   const events: BoardEvent[] = [];
@@ -320,7 +383,6 @@ export function validBoardPub(v: Record<string, unknown>): BoardPub | null {
       ...(e.target !== undefined ? { target: e.target as string } : {}),
       ...(e.ch !== undefined ? { ch: e.ch as number } : {}),
       ...(e.ids !== undefined ? { ids: (e.ids as string[]).slice() } : {}),
-      ...(typeof e.done === 'boolean' ? { done: e.done } : {}),
     });
   }
   return {
@@ -336,6 +398,7 @@ export function validBoardPub(v: Record<string, unknown>): BoardPub | null {
     phase: v.phase as BoardPub['phase'],
     skip: (v.skip as string[]).slice(),
     winner: v.winner as string | null,
+    bag: (v.bag as string[]).slice(),
     seq: v.seq as number,
   };
 }
@@ -348,16 +411,17 @@ export function validBoardMove(v: Record<string, unknown>): BoardMove | null {
       return { a: 'boardNew' };
     case 'boardPick':
       return id(v.id) ? { a: 'boardPick', id: v.id as string } : null;
-    case 'boardChallenge':
-      return typeof v.done === 'boolean' ? { a: 'boardChallenge', done: v.done } : null;
     default:
       return null;
   }
 }
 
 /** How long the board animates a roll (die, hops, shortcut / slide); drink alerts wait for it. */
-export const BOARD_DIE_MS = 750;
-export const BOARD_HOP_MS = 300;
-export const BOARD_JUMP_MS = 800;
+/** the die tumbles this long… */
+export const BOARD_ROLL_MS = 1200;
+/** …then rests a moment before the pawn sets off */
+export const BOARD_DIE_MS = BOARD_ROLL_MS + 600;
+export const BOARD_HOP_MS = 430;
+export const BOARD_JUMP_MS = 1100;
 export const boardAnimMs = (pub: BoardPub) =>
-  BOARD_DIE_MS + pub.hops.length * BOARD_HOP_MS + (pub.jump !== null ? BOARD_JUMP_MS + 250 : 0) + 200;
+  BOARD_DIE_MS + pub.hops.length * BOARD_HOP_MS + (pub.jump !== null ? BOARD_JUMP_MS + 400 : 0) + 450;

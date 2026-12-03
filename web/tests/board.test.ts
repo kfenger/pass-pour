@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBoard, BOARD, BOARD_GOAL, boardFresh, boardTurn, squareCell, validBoardPub, type BoardPub } from '../src/game/board';
+import { applyBoard, BOARD, BOARD_GOAL, BOARD_H, BOARD_W, boardFresh, boardTurn, squarePos, validBoardPub, type BoardPub } from '../src/game/board';
 import { validAction, validMiniPub } from '../src/game/minigames';
 import type { Player } from '../src/game/types';
 
@@ -22,9 +22,20 @@ describe('board game', () => {
       if (s.k === 'ladder') expect(s.to!).toBeGreaterThan(i);
       if (s.k === 'slide') expect(s.to!).toBeLessThan(i);
     }
-    // snake: square 6 sits right above square 5
-    expect(squareCell(6)).toEqual({ row: 1, col: 5 });
-    expect(squareCell(5)).toEqual({ row: 0, col: 5 });
+    expect(BOARD.some((s) => (s.k as string) === 'water')).toBe(false);
+    // the winding track fits the box and no two squares overlap
+    const pts = BOARD.map((_, i) => squarePos(i));
+    for (const p of pts) {
+      expect(p.x).toBeGreaterThan(5);
+      expect(p.x).toBeLessThan(BOARD_W - 5);
+      expect(p.y).toBeGreaterThan(5);
+      expect(p.y).toBeLessThan(BOARD_H - 5);
+    }
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y)).toBeGreaterThan(11.8);
+    // start bottom left, goal top right
+    expect(pts[0].y).toBeGreaterThan(pts[BOARD_GOAL].y);
+    expect(pts[0].x).toBeLessThan(pts[BOARD_GOAL].x);
   });
 
   it('only the player whose turn it is may roll', () => {
@@ -76,11 +87,31 @@ describe('board game', () => {
     expect(sw.pub.pos).toMatchObject({ a: 20, b: 14 });
   });
 
-  it('challenges: do it or drink 3', () => {
+  it('challenges need no answer: the game moves on', () => {
     const c = applyBoard(start({ pos: { a: 5, b: 0, c: 0 } }), { a: 'boardRoll' }, 'a', players, host(2))!; // 7
-    expect(c.pub.phase).toBe('challenge');
-    expect(applyBoard(c.pub, { a: 'boardChallenge', done: false }, 'a', players, host(1))!.drinks).toEqual([{ id: 'a', n: 3 }]);
-    expect(applyBoard(c.pub, { a: 'boardChallenge', done: true }, 'a', players, host(1))!.drinks).toEqual([]);
+    expect(c.pub.events[0]).toMatchObject({ k: 'challenge' });
+    expect(c.pub.phase).toBe('roll');
+    expect(c.drinks).toEqual([]);
+    expect(boardTurn(c.pub, players)!.id).toBe('b');
+  });
+
+  it('"two of you drink" goes round the whole group before anyone is picked twice', () => {
+    const seen: string[] = [];
+    let pub = start({ pos: { a: 1, b: 0, c: 0 } });
+    for (let i = 0; i < 3; i++) {
+      // a lands on square 2 (duo) every time
+      const r = applyBoard({ ...pub, turn: 0, pos: { a: 1, b: 0, c: 0 }, phase: 'roll' }, { a: 'boardRoll' }, 'a', players, host(1))!;
+      expect(r.pub.pos.a).toBe(2);
+      const ids = r.pub.events[0].ids!;
+      expect(ids).toHaveLength(2);
+      expect(new Set(ids).size).toBe(2);
+      expect(r.drinks).toEqual(ids.map((id) => ({ id, n: 2 })));
+      seen.push(...ids);
+      pub = r.pub;
+    }
+    // draws 1–3 of 6: the first three picks are all different players
+    expect(new Set(seen.slice(0, 3)).size).toBe(3);
+    expect(new Set(seen.slice(3, 6)).size).toBe(3);
   });
 
   it('skip squares make you sit out one turn', () => {

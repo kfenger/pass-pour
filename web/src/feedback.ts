@@ -4,17 +4,21 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let enabledSound = true;
 let enabledHaptics = true;
+/** play even when the iPhone is on silent (that pauses other music apps) */
+let onSilent = true;
 
-export function configureFeedback(sound: boolean, haptics: boolean) {
+export function configureFeedback(sound: boolean, haptics: boolean, silent = true) {
   enabledSound = sound;
   enabledHaptics = haptics;
+  onSilent = silent;
+  mediaSession();
 }
 
 /**
- * iPhone audio session. "ambient" mixes with other apps: the music someone is
- * playing from Spotify keeps playing, and the app doesn't take over the
- * phone's media volume. Only the Opus song switches to "playback" while it
- * plays (see opusSong.ts).
+ * iPhone audio session. "ambient" mixes with other apps (Spotify keeps
+ * playing) but the silent switch mutes it. "playback" is heard even on
+ * silent, but pauses other music. The Opus song always uses "playback";
+ * the effects use it when "sound on silent" is on (the default).
  */
 export function setAudioSession(type: 'ambient' | 'playback') {
   try {
@@ -28,11 +32,16 @@ export function setAudioSession(type: 'ambient' | 'playback') {
 let songPlaying = false;
 export function setSongPlaying(on: boolean) {
   songPlaying = on;
-  setAudioSession(on ? 'playback' : 'ambient');
+  mediaSession();
 }
 
 function mediaSession() {
-  if (!songPlaying) setAudioSession('ambient');
+  setAudioSession(songPlaying || (enabledSound && onSilent) ? 'playback' : 'ambient');
+}
+
+/** wake the sound up again: iPhone suspends or "interrupts" it (calls, other apps, the lock screen) */
+function wake(a: AudioContext) {
+  if (a.state !== 'running') void a.resume().catch(() => {});
 }
 
 function audio(): AudioContext | null {
@@ -49,7 +58,7 @@ function audio(): AudioContext | null {
       const comp = ctx.createDynamicsCompressor();
       master.connect(comp).connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    wake(ctx);
     return ctx;
   } catch {
     return null;
@@ -59,34 +68,58 @@ function audio(): AudioContext | null {
 const out = (a: AudioContext) => master ?? a.destination;
 
 /**
- * Browsers only allow sound after a tap. On the first tap anywhere we wake
- * the audio up (and play a silent sound, which also moves iPhone's audio out
- * of the "silent switch" category), so every later effect is heard.
+ * Browsers only allow sound after a tap. On every tap we make sure the audio
+ * is awake: the first tap starts it (with a silent sound), later taps revive
+ * it after the iPhone paused it (a call, another app, the Opus song, the lock screen).
  */
-let unlocked = false;
+let primed = false;
+let silentEl: HTMLAudioElement | null = null;
+
+/** Older iPhones without the audio-session API: a silent media element moves sound out of the silent-switch category. */
+function silentTrack() {
+  if (silentEl || !onSilent || (navigator as Navigator & { audioSession?: unknown }).audioSession) return;
+  try {
+    const n = 2205;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const v = new DataView(buf);
+    const w = (o: number, str: string) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+    silentEl.loop = true;
+    silentEl.setAttribute('playsinline', '');
+    void silentEl.play().catch(() => {
+      silentEl = null;
+    });
+  } catch {
+    silentEl = null;
+  }
+}
+
 export function unlockAudio() {
-  if (unlocked || typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return;
   const go = () => {
+    if (!enabledSound) return;
     mediaSession();
     const a = audio();
-    if (a) {
-      const b = a.createBuffer(1, 1, 22050);
+    if (!a) return;
+    if (!primed) {
       const src = a.createBufferSource();
-      src.buffer = b;
+      src.buffer = a.createBuffer(1, 1, 22050);
       src.connect(a.destination);
       src.start(0);
-      void a.resume();
+      primed = true;
     }
-    unlocked = !!a && a.state !== 'suspended';
-    if (unlocked) {
-      document.removeEventListener('pointerdown', go, true);
-      document.removeEventListener('touchend', go, true);
-      document.removeEventListener('keydown', go, true);
-    }
+    wake(a);
+    silentTrack();
   };
   document.addEventListener('pointerdown', go, true);
   document.addEventListener('touchend', go, true);
   document.addEventListener('keydown', go, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx) wake(ctx);
+  });
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0.08, slideTo?: number) {
@@ -232,6 +265,16 @@ export const sfx = {
     });
     const last = hits[hits.length - 1];
     if (last) setTimeout(() => vibrate(12), last[0]);
+  },
+  /** shortcut: a little rocket going up */
+  whoosh() {
+    tone(260, 0.75, 'triangle', 0.06, 1300);
+    vibrate(10);
+  },
+  /** slide: a whistle going down */
+  slideDown() {
+    tone(1100, 0.95, 'sine', 0.05, 200);
+    vibrate([10, 60, 10]);
   },
   /** a pawn tapping down on the board */
   hop() {

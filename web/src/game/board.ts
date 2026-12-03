@@ -124,11 +124,11 @@ export function boardFresh(players: Player[], rng: Rng): BoardPub {
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
 
 /** Buddies drink along: adds their sips to `drinks` and returns who was added. */
-function withBuddies(drinks: BoardDrink[], buddies: Record<string, string>): string[] {
+function withBuddies(drinks: BoardDrink[], buddies: Record<string, string>, skip: string | null = null): string[] {
   const added: string[] = [];
   for (const d of drinks.slice()) {
     const b = buddies[d.id];
-    if (b && !drinks.some((x) => x.id === b)) {
+    if (b && b !== skip && !drinks.some((x) => x.id === b)) {
       drinks.push({ id: b, n: d.n });
       added.push(b);
     }
@@ -151,10 +151,10 @@ function shuffleIds(ids: string[], rng: Rng): string[] {
  * in a 100 × BOARD_H box (x from the left, y from the top).
  */
 const LANES = 6;
-const LANE_GAP = 16;
-const X0 = 13;
-const X1 = 87;
-const EDGE = 7.5;
+const LANE_GAP = 17.5;
+const X0 = 14.5;
+const X1 = 85.5;
+const EDGE = 6.5;
 export const BOARD_W = 100;
 export const BOARD_H = EDGE * 2 + LANE_GAP * (LANES - 1);
 const R = LANE_GAP / 2;
@@ -362,7 +362,7 @@ export function applyBoard(
       for (const id of there) drinks.push({ id, n: BOARD_SIPS.bump });
       events.push({ k: 'bump', sq: end, id: me.id, ids: there });
     }
-    const along = withBuddies(drinks, pub.buddies);
+    const along = withBuddies(drinks, pub.buddies, winner);
     if (along.length) events.push({ k: 'along', sq: end, id: me.id, ids: along });
     let turn = pub.turn;
     if (phase === 'roll' && !sameTurn) ({ turn, skip } = nextTurn({ ...pub, skip }, players));
@@ -472,9 +472,9 @@ export function validBoardMove(v: Record<string, unknown>): BoardMove | null {
 
 /** How long the board animates a roll (die, hops, shortcut / slide); drink alerts wait for it. */
 /** the die tumbles this long… */
-export const BOARD_ROLL_MS = 1200;
+export const BOARD_ROLL_MS = 1700;
 /** …then rests a moment before the pawn sets off */
-export const BOARD_DIE_MS = BOARD_ROLL_MS + 600;
+export const BOARD_DIE_MS = BOARD_ROLL_MS + 550;
 export const BOARD_HOP_MS = 430;
 export const BOARD_JUMP_MS = 1100;
 export const boardAnimMs = (pub: BoardPub) =>

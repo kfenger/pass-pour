@@ -33,9 +33,8 @@ describe('board game', () => {
     }
     for (let i = 0; i < pts.length; i++)
       for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y)).toBeGreaterThan(12.6);
-    // start bottom left, goal top right
+    // start at the bottom, goal at the top
     expect(pts[0].y).toBeGreaterThan(pts[BOARD_GOAL].y);
-    expect(pts[0].x).toBeLessThan(pts[BOARD_GOAL].x);
   });
 
   it('only the player whose turn it is may roll', () => {

@@ -188,7 +188,7 @@ export interface OpusDie {
 }
 
 /** how long one throw takes: no spamming the roll button */
-export const OPUS_ROLL_MS = 2600;
+export const OPUS_ROLL_MS = 2500;
 export interface OpusEvent {
   k: 'pass' | 'choose' | 'gave' | 'collision' | 'dropped' | 'drop';
   id?: string;

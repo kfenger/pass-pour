@@ -59,10 +59,33 @@ export function RedBlackIcon() {
   );
 }
 
+/** Odd or even: a casino chip split in two, an odd 1 on one side and an even 2 on the other. */
+export function OddEvenIcon() {
+  const notches = Array.from({ length: 8 }, (_, i) => i * 45);
+  return (
+    <svg className="ico-oddeven" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">
+      <defs>
+        <clipPath id="oe-l"><rect x="0" y="0" width="32" height="64" /></clipPath>
+        <clipPath id="oe-r"><rect x="32" y="0" width="32" height="64" /></clipPath>
+      </defs>
+      <circle cx="32" cy="32" r="29" fill="#1f2a44" clipPath="url(#oe-l)" />
+      <circle cx="32" cy="32" r="29" fill="#d4ac0d" clipPath="url(#oe-r)" />
+      {notches.map((a) => (
+        <rect key={a} x="29" y="3" width="6" height="8" rx="1.5" fill="#fff" opacity="0.9" transform={`rotate(${a + 22.5} 32 32)`} />
+      ))}
+      <circle cx="32" cy="32" r="19" fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="3 3" opacity="0.8" />
+      <line x1="32" y1="9" x2="32" y2="55" stroke="#fff" strokeWidth="2" />
+      <text x="21" y="40" textAnchor="middle" fontFamily="system-ui, sans-serif" fontWeight="900" fontSize="21" fill="#fff">1</text>
+      <text x="43" y="40" textAnchor="middle" fontFamily="system-ui, sans-serif" fontWeight="900" fontSize="21" fill="#1c1c1e">2</text>
+    </svg>
+  );
+}
+
 /** The game's icon: emoji for most games, a drawn icon where no emoji fits. */
 export function ModeIcon({ id }: { id: ModeId }) {
   if (id === 'snus') return <SnusIcon />;
   if (id === 'c-roulette') return <RouletteIcon />;
   if (id === 'c-redblack') return <RedBlackIcon />;
+  if (id === 'c-oddeven') return <OddEvenIcon />;
   return <>{modeMeta(id).emoji}</>;
 }

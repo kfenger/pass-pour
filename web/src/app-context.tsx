@@ -179,7 +179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = settings.lang === 'no' ? 'nb' : 'en';
   }, [settings.lang]);
 
-  useEffect(() => configureFeedback(settings.sound, settings.haptics), [settings.sound, settings.haptics]);
+  useEffect(() => configureFeedback(settings.sound, settings.haptics, settings.soundSilent), [settings.sound, settings.haptics, settings.soundSilent]);
 
   /* ---- navigation backed by browser history (Android back button / iOS swipe) ---- */
   const stackRef = useRef(stack);

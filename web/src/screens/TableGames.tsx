@@ -10,6 +10,7 @@ import type { Player } from '../game/types';
 import { Avatar } from '../ui/kit';
 import { boardAnimMs } from '../game/board';
 import { BoardView } from './BoardGame';
+import { Die3D } from '../ui/Die3D';
 import { DrinkOverlay, TurnBanner, type DrinkItem } from '../ui/fx';
 import { sfx, vibrate } from '../feedback';
 import { opusAudio, playOpus, stopOpus } from '../opusSong';
@@ -594,44 +595,25 @@ export function HlView(props: TableProps) {
 
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
-/** A die that tumbles through random faces for a moment before it lands. */
+/** The 3D die (same as the board game): it lands a moment before the roll lock ends. */
+const OPUS_DIE_MS = OPUS_ROLL_MS - 450;
 function RollingDie({ value, rollKey, highlight }: { value: number; rollKey: number; highlight?: boolean }) {
-  const [face, setFace] = useState(value);
-  const [rolling, setRolling] = useState(false);
-  const last = useRef(rollKey);
-  useEffect(() => {
-    // only a real throw animates — never a hand-over to the next player
-    if (rollKey === last.current) {
-      setFace(value);
-      return;
-    }
-    last.current = rollKey;
-    setRolling(true);
-    sfx.tick();
-    // the faces change fast at first, then slower and slower until the die lands (~2.4 s)
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = 0;
-    let delay = 45;
-    while (at + delay < OPUS_ROLL_MS - 250) {
-      at += delay;
-      timers.push(setTimeout(() => setFace((f) => ((f + Math.floor(Math.random() * 5)) % 6) + 1), at));
-      delay *= 1.18;
-    }
-    timers.push(
-      setTimeout(() => {
-        setFace(value);
-        setRolling(false);
-        if (value === 6) sfx.success();
-        else sfx.tap();
-      }, OPUS_ROLL_MS - 200),
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [rollKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = Math.min(6, Math.max(1, ((face - 1) % 6) + 1));
+  const [six, setSix] = useState(false);
+  useEffect(() => setSix(false), [rollKey]);
   return (
-    <div className={`die opus-die${rolling ? ' spinning' : ' landed'}${!rolling && value === 6 && highlight ? ' six' : ''}`} role="img" aria-label={rolling ? '…' : String(shown)}>
-      {Array.from({ length: 9 }, (_, k) => (PIPS[shown].includes(k) ? <i key={k} /> : <span key={k} />))}
-    </div>
+    <Die3D
+      value={value}
+      rollKey={rollKey}
+      duration={OPUS_DIE_MS}
+      size={84}
+      className={`opus-die3d${six && highlight ? ' six' : ''}`}
+      onLand={(v) => {
+        if (v === 6) {
+          setSix(true);
+          sfx.success();
+        }
+      }}
+    />
   );
 }
 

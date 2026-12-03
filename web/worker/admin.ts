@@ -164,7 +164,7 @@ export const ADMIN_JS = `(() => {
     const cf = d.cloudflare || {};
     h += '<div class="section-title">Cloudflare, last 24 hours (all requests, also bots)</div>';
     if (!cf.enabled) {
-      h += card('Not connected yet', '<p class="note">Add a read-only Cloudflare API token to show every request here: blocked attacks, automated clients, scanners and bots. In the Cloudflare dashboard: <b>My Profile → API Tokens → Create token → Custom token</b>, permission <code>Zone · Analytics · Read</code> for vorstid.no. Then <b>Workers &amp; Pages → pass-pour → Settings → Variables and Secrets → Add</b>, type <code>Secret</code>, name <code>CF_API_TOKEN</code>.</p>');
+      h += card('Not connected yet', '<p class="note">Add a read-only Cloudflare API token to show every request here: blocked attacks, automated clients, scanners and bots. In the Cloudflare dashboard: <b>My Profile → API Tokens → Create token → Custom token</b>, permission <code>Zone · Analytics · Read</code> for vorstid.no. Then <b>Workers &amp; Pages → vorstid → Settings → Variables and Secrets → Add</b>, type <code>Secret</code>, name <code>CF_API_TOKEN</code>.</p>');
     } else if (cf.error) {
       h += card('Cloudflare data unavailable', '<p class="note">' + esc(cf.error) + '</p>');
     } else {

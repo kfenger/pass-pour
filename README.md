@@ -278,7 +278,7 @@ web/                 the Vorstid web app (everything live comes from here)
   scanners looking for weak spots (e.g. `/.env`) and known bots. This part
   needs a read-only API token: create a Custom token with
   `Zone · Analytics · Read` for vorstid.no, then add it to the worker as a
-  secret named `CF_API_TOKEN` (Workers & Pages → pass-pour → Settings →
+  secret named `CF_API_TOKEN` (Workers & Pages → vorstid → Settings →
   Variables and Secrets).
 
 How it works:
@@ -292,7 +292,7 @@ How it works:
   **IP addresses are never stored.** A daily job deletes visits after 90 days
   and events after 30.
 - The dashboard password is the worker secret `ADMIN_PASSWORD` (change it in
-  Workers & Pages → pass-pour → Settings → Variables and Secrets; changing it
+  Workers & Pages → vorstid → Settings → Variables and Secrets; changing it
   signs everyone out). Sign-ins last 12 hours; 8 wrong passwords from the same
   network locks it for 15 minutes.
 

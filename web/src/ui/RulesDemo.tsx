@@ -364,19 +364,21 @@ export function ClassicDemo({ id }: { id: string }) {
   if (id !== 'edge') return null;
   return (
     <figure className="demo-wrap" aria-label={t.rules.demo}>
-      {/* seen from above: a glass near the table edge, the middle finger reaches it and pushes it in */}
+      {/* seen from the side: only the middle finger lies on the table, the other fingers go down
+          under the edge; the finger reaches the glass and pushes it further in */}
       <div className="demo demo-edge">
-        <span className="edge-table" />
-        <span className="edge-safe" />
+        <span className="edge-top" />
+        <span className="edge-leg" />
         <span className="edge-glass">🍺</span>
         <span className="edge-hand">
-          <i className="f f1" />
-          <i className="f f2" />
-          <i className="f f3" />
-          <i className="f f4" />
+          <i className="arm" />
           <i className="palm" />
+          <i className="mid" />
+          <i className="curl c1" />
+          <i className="curl c2" />
+          <i className="curl c3" />
         </span>
-        <span className="pop edge-pop">+1 🍺</span>
+        <span className="pop edge-pop">👉 ✓</span>
       </div>
       <figcaption>▶ {t.rules.demo}</figcaption>
     </figure>
